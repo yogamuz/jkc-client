@@ -1,12 +1,50 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { Plus, Trash2, ArrowUp, ArrowDown, Camera } from "lucide-react";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import { useWorkersColors, glow } from "../components/DataPages/workers.utils";
 import { useTheme } from "../context/ThemeContext";
-import { getSiteSettings, updateSiteSettings } from "../services/siteService";
+import {
+  getSiteSettings,
+  updateSiteSettings,
+  uploadSiteAvatar,
+} from "../services/siteService";
 import { Skeleton } from "../components/ui/Skeleton";
 
 const mono = { fontFamily: "'Courier New', monospace" };
+
+const LINK_TYPES = [
+  { value: "link", label: "LINK BIASA" },
+  { value: "pricelist", label: "LIST HARGA (otomatis)" },
+  { value: "wa", label: "WHATSAPP (isi pesan)" },
+];
+const SOCIAL_PLATFORMS = [
+  "instagram",
+  "tiktok",
+  "youtube",
+  "whatsapp",
+  "telegram",
+  "facebook",
+];
+
+const pick = (d) => ({
+  announcementText: d.announcementText || "",
+  waNumber: d.waNumber || "",
+  spenderTitle: d.spenderTitle || "",
+  profileName: d.profileName || "",
+  profileBio: d.profileBio || "",
+  links: (d.links || []).map((l) => ({
+    label: l.label || "",
+    type: l.type || "link",
+    url: l.url || "",
+    subtext: l.subtext || "",
+    isVisible: l.isVisible !== false,
+  })),
+  socialIcons: (d.socialIcons || []).map((s) => ({
+    platform: s.platform || "instagram",
+    url: s.url || "",
+  })),
+});
 
 const SiteSettingsPage = () => {
   const C = useWorkersColors();
@@ -16,21 +54,25 @@ const SiteSettingsPage = () => {
     announcementText: "",
     waNumber: "",
     spenderTitle: "",
+    profileName: "",
+    profileBio: "",
+    links: [],
+    socialIcons: [],
   });
+  const [avatar, setAvatar] = useState(null);
+  const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [flash, setFlash] = useState("");
+  const fileRef = useRef(null);
 
   useEffect(() => {
     getSiteSettings()
-      .then((res) =>
-        setForm({
-          announcementText: res.data.announcementText || "",
-          waNumber: res.data.waNumber || "",
-          spenderTitle: res.data.spenderTitle || "",
-        }),
-      )
+      .then((res) => {
+        setForm(pick(res.data));
+        setAvatar(res.data.avatar || null);
+      })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, []);
@@ -43,17 +85,72 @@ const SiteSettingsPage = () => {
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
+  const setLink = (i, key, val) =>
+    setForm((f) => ({
+      ...f,
+      links: f.links.map((l, idx) => (idx === i ? { ...l, [key]: val } : l)),
+    }));
+  const addLink = () =>
+    setForm((f) => ({
+      ...f,
+      links: [
+        ...f.links,
+        { label: "", type: "link", url: "", subtext: "", isVisible: true },
+      ],
+    }));
+  const removeLink = (i) =>
+    setForm((f) => ({ ...f, links: f.links.filter((_, idx) => idx !== i) }));
+  const moveLink = (i, dir) =>
+    setForm((f) => {
+      const j = i + dir;
+      if (j < 0 || j >= f.links.length) return f;
+      const links = [...f.links];
+      [links[i], links[j]] = [links[j], links[i]];
+      return { ...f, links };
+    });
+
+  const setSocial = (i, key, val) =>
+    setForm((f) => ({
+      ...f,
+      socialIcons: f.socialIcons.map((s, idx) =>
+        idx === i ? { ...s, [key]: val } : s,
+      ),
+    }));
+  const addSocial = () =>
+    setForm((f) => ({
+      ...f,
+      socialIcons: [...f.socialIcons, { platform: "instagram", url: "" }],
+    }));
+  const removeSocial = (i) =>
+    setForm((f) => ({
+      ...f,
+      socialIcons: f.socialIcons.filter((_, idx) => idx !== i),
+    }));
+
+  const handleAvatar = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploading(true);
+    setError("");
+    try {
+      const res = await uploadSiteAvatar(file);
+      setAvatar(res.data.avatar || null);
+      setFlash("Avatar berhasil diupload.");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const handleSave = async () => {
     setSaving(true);
     setError("");
     try {
       const res = await updateSiteSettings(form);
-      setForm({
-        announcementText: res.data.announcementText,
-        waNumber: res.data.waNumber,
-        spenderTitle: res.data.spenderTitle,
-      });
-      setFlash("Pengaturan tersimpan. Halaman harga langsung ikut berubah.");
+      setForm(pick(res.data));
+      setFlash("Pengaturan tersimpan. Halaman publik langsung ikut berubah.");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -83,12 +180,57 @@ const SiteSettingsPage = () => {
     outline: "none",
   };
   const hint = { ...mono, fontSize: "0.62rem", color: C.muted, marginTop: "5px" };
+  const panel = {
+    border: `1px solid ${C.border}`,
+    background: C.panel,
+    padding: "1.25rem",
+    display: "flex",
+    flexDirection: "column",
+    gap: "1.1rem",
+    minWidth: 0,
+  };
+  const section = {
+    ...mono,
+    fontSize: "0.62rem",
+    fontWeight: 900,
+    letterSpacing: "3px",
+    color: C.cyan,
+    borderBottom: `1px solid ${C.border}`,
+    paddingBottom: "0.5rem",
+  };
+  const iconBtn = (color = C.muted) => ({
+    background: "transparent",
+    border: `1px solid ${C.border}`,
+    color,
+    cursor: "pointer",
+    padding: "0 8px",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+  });
+  const dashedBtn = {
+    ...mono,
+    background: "transparent",
+    border: `1px dashed ${C.cyan}`,
+    color: C.cyan,
+    padding: "4px 12px",
+    fontSize: "0.62rem",
+    fontWeight: 900,
+    letterSpacing: "1.5px",
+    cursor: "pointer",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 6,
+    alignSelf: "flex-start",
+  };
 
   return (
     <div
       style={{
         padding: "clamp(1rem, 4vw, 2.5rem)",
         background: C.bg,
+        width: "100%",
+        boxSizing: "border-box",
         minHeight: "100vh",
         position: "relative",
         overflow: "hidden",
@@ -136,27 +278,258 @@ const SiteSettingsPage = () => {
         />
       </div>
 
+      <style>{`
+        .jc-site-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        @media (max-width: 900px) { .jc-site-grid { grid-template-columns: minmax(0, 1fr); } }
+      `}</style>
       <div
+        className="jc-site-grid"
         style={{
           position: "relative",
           zIndex: 1,
-          maxWidth: "640px",
-          border: `1px solid ${C.border}`,
-          background: C.panel,
-          padding: "1.25rem",
-          display: "flex",
-          flexDirection: "column",
-          gap: "1.1rem",
+          display: "grid",
+          width: "100%",
+          maxWidth: "none",
+          boxSizing: "border-box",
+          gap: "1.25rem",
+          alignItems: "start",
         }}
       >
         {loading ? (
-          <div style={{ display: "grid", gap: "1.1rem" }}>
+          <div style={panel}>
             <Skeleton h={110} />
             <Skeleton h={36} />
             <Skeleton h={36} />
           </div>
         ) : (
           <>
+            <div style={panel}>
+            {/* ── Halaman link (jokicalm.store) ── */}
+            <div style={section}>HALAMAN LINK (jokicalm.store)</div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+              <div
+                onClick={() => !uploading && fileRef.current?.click()}
+                title="Ganti avatar"
+                style={{
+                  width: 72,
+                  height: 72,
+                  borderRadius: "50%",
+                  border: `2px solid ${C.yellow}`,
+                  background: avatar
+                    ? `url(${avatar}) center/cover`
+                    : C.trackBg,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                  color: C.muted,
+                  flexShrink: 0,
+                }}
+              >
+                {!avatar && <Camera size={22} />}
+              </div>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={handleAvatar}
+                style={{ display: "none" }}
+              />
+              <div style={hint}>
+                {uploading
+                  ? "Mengupload..."
+                  : "Klik lingkaran untuk ganti foto profil (maks 2MB, otomatis dipotong persegi)."}
+              </div>
+            </div>
+
+            <div>
+              <label style={label}>Nama profil</label>
+              <input
+                value={form.profileName}
+                onChange={set("profileName")}
+                maxLength={40}
+                style={input}
+              />
+            </div>
+
+            <div>
+              <label style={label}>Bio</label>
+              <textarea
+                value={form.profileBio}
+                onChange={set("profileBio")}
+                rows={3}
+                maxLength={300}
+                style={{ ...input, resize: "vertical", lineHeight: 1.5 }}
+              />
+              <div style={hint}>
+                Enter = baris baru. ({form.profileBio.length}/300)
+              </div>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+              <label style={label}>Ikon sosmed (di bawah bio)</label>
+              {form.socialIcons.map((s, i) => (
+                <div key={i} style={{ display: "flex", gap: "0.4rem" }}>
+                  <select
+                    value={s.platform}
+                    onChange={(e) => setSocial(i, "platform", e.target.value)}
+                    style={{ ...input, width: "34%" }}
+                  >
+                    {SOCIAL_PLATFORMS.map((p) => (
+                      <option key={p} value={p}>
+                        {p.toUpperCase()}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    value={s.url}
+                    onChange={(e) => setSocial(i, "url", e.target.value)}
+                    placeholder={
+                      s.platform === "whatsapp"
+                        ? "kosong = pakai nomor WA order"
+                        : "https://..."
+                    }
+                    style={{ ...input, flex: 1 }}
+                  />
+                  <button
+                    type="button"
+                    title="Hapus"
+                    onClick={() => removeSocial(i)}
+                    style={iconBtn("#ff6b6b")}
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              ))}
+              <button type="button" onClick={addSocial} style={dashedBtn}>
+                <Plus size={12} /> TAMBAH IKON
+              </button>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
+              <label style={label}>Tombol link</label>
+              {form.links.map((l, i) => (
+                <div
+                  key={i}
+                  style={{
+                    border: `1px solid ${C.border}`,
+                    padding: "0.6rem",
+                    display: "grid",
+                    gap: "0.4rem",
+                    opacity: l.isVisible ? 1 : 0.6,
+                  }}
+                >
+                  <div style={{ display: "flex", gap: "0.4rem" }}>
+                    <input
+                      value={l.label}
+                      onChange={(e) => setLink(i, "label", e.target.value)}
+                      placeholder="Teks tombol"
+                      maxLength={60}
+                      style={{ ...input, flex: 1 }}
+                    />
+                    <select
+                      value={l.type}
+                      onChange={(e) => setLink(i, "type", e.target.value)}
+                      style={{ ...input, width: "40%" }}
+                    >
+                      {LINK_TYPES.map((t) => (
+                        <option key={t.value} value={t.value}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {l.type !== "pricelist" && (
+                    <input
+                      value={l.url}
+                      onChange={(e) => setLink(i, "url", e.target.value)}
+                      placeholder={
+                        l.type === "wa"
+                          ? "Isi pesan WhatsApp, mis: mau jokgen dong"
+                          : "https://..."
+                      }
+                      maxLength={500}
+                      style={input}
+                    />
+                  )}
+                  <input
+                    value={l.subtext}
+                    onChange={(e) => setLink(i, "subtext", e.target.value)}
+                    placeholder="Teks kecil di bawah tombol (mis: joki.calm · 35.9K followers)"
+                    maxLength={120}
+                    style={input}
+                  />
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "0.5rem",
+                    }}
+                  >
+                    <label
+                      style={{
+                        ...mono,
+                        fontSize: "0.65rem",
+                        color: C.muted,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        cursor: "pointer",
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={l.isVisible}
+                        onChange={(e) => setLink(i, "isVisible", e.target.checked)}
+                      />
+                      TAMPIL
+                    </label>
+                    <div style={{ display: "flex", gap: "0.3rem" }}>
+                      <button
+                        type="button"
+                        title="Naik"
+                        onClick={() => moveLink(i, -1)}
+                        style={iconBtn()}
+                      >
+                        <ArrowUp size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        title="Turun"
+                        onClick={() => moveLink(i, 1)}
+                        style={iconBtn()}
+                      >
+                        <ArrowDown size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        title="Hapus"
+                        onClick={() => removeLink(i)}
+                        style={iconBtn("#ff6b6b")}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+              <button type="button" onClick={addLink} style={dashedBtn}>
+                <Plus size={12} /> TAMBAH TOMBOL
+              </button>
+              <div style={hint}>
+                Jumlah followers diisi manual lewat teks kecil. Tidak bisa
+                otomatis tanpa API resmi Instagram/TikTok.
+              </div>
+            </div>
+
+            </div>
+
+            <div style={panel}>
+            {/* ── Halaman list harga ── */}
+            <div style={section}>LIST HARGA</div>
+
             <div>
               <label style={label}>Teks pengumuman</label>
               <textarea
@@ -195,6 +568,16 @@ const SiteSettingsPage = () => {
               />
             </div>
 
+            </div>
+
+            <div
+              style={{
+                gridColumn: "1 / -1",
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.75rem",
+              }}
+            >
             {error && (
               <div style={{ ...mono, fontSize: "0.72rem", color: "#ff6b6b" }}>{error}</div>
             )}
@@ -222,6 +605,7 @@ const SiteSettingsPage = () => {
               >
                 {saving ? "MENYIMPAN..." : "SIMPAN"}
               </button>
+            </div>
             </div>
           </>
         )}

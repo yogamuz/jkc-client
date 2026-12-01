@@ -5,6 +5,7 @@ import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import { useTheme } from "../context/ThemeContext"; // sesuaikan path
 import RateForm from "../components/RateConfig/RateForm";
+import RisingTierForm from "../components/RateConfig/RisingTierForm";
 import RateHistoryPanel from "../components/RateConfig/RateHistoryPanel";
 import SeasonDurationForm from "../components/RateConfig/SeasonDurationForm"; // ← baru
 import {
@@ -12,7 +13,7 @@ import {
   glow,
 } from "../components/RateConfig/rateConfig.utils";
 
-// ── Keyboard navigation helpers ───────────────────────────
+// ── Keyboard navigation helpers ───────────────────────────────
 const NAV_SKIP_TYPES = ["hidden", "checkbox", "radio", "button", "submit"];
 const TEXT_CARET_TYPES = ["text", "search", "tel", "url", "password", "email"];
 
@@ -39,7 +40,7 @@ const findSaveButtonFor = (el, container) => {
   return null;
 };
 
-// ── Main RateConfigPage ───────────────────────────────────
+// ── Main RateConfigPage ─────────────────────────────────────
 const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
   const C = useRateConfigColors();
   const { theme } = useTheme();
@@ -322,8 +323,12 @@ const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
             loading={loading}
           />
 
-          {/* Rate form */}
-          <div ref={formWrapRef} onKeyDown={handleFormKeyDown}>
+          {/* Rate form + tabel Rising Star */}
+          <div
+            ref={formWrapRef}
+            onKeyDown={handleFormKeyDown}
+            style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}
+          >
             <RateForm
               key={savedFlag}
               seasonId={selectedSeason.id}
@@ -341,6 +346,7 @@ const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
               }
               loading={loading}
             />
+            <RisingTierForm />
           </div>
 
           {/* History */}

@@ -27,8 +27,10 @@ import {
   Link,
   useLocation,
   useNavigate,
+  useParams,
 } from "react-router-dom";
 import PublicRatesPage from "./pages/PublicRatesPage";
+import LinkPage from "./pages/LinkPage";
 import PriceUpdateNotif from "./components/PriceUpdateNotif";
 import ShellSkeleton from "./components/skeletons/ShellSkeleton";
 
@@ -570,15 +572,23 @@ function AdminApp() {
   );
 }
 
+// /pricelist -> season aktif, /pricelist-s42 -> season S42
+const PricelistRoute = () => {
+  const { slug } = useParams();
+  const m = /^pricelist(?:-(.+))?$/i.exec(slug || "");
+  if (!m) return <NotFoundPage />;
+  return <PublicRatesPage seasonName={m[1] || null} />;
+};
+
 function App() {
   return (
     <Routes>
-      <Route path="/" element={<PublicRatesPage />} />
+      <Route path="/" element={<LinkPage />} />
       <Route path="/login" element={<AdminApp />} />
       <Route path="/admin/*" element={<AdminApp />} />
+      <Route path="/:slug" element={<PricelistRoute />} />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }
-
 export default App;

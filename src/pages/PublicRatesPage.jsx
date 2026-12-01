@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import CornerGlow from "../components/ui/CornerGlow";
-import CircuitBg from "../components//ui/CircuitBg";
-import ThemeToggle from "../components/ui/sidebar/ThemeToggle";
+import CircuitBg from "../components/ui/CircuitBg";
+import PricelistTabs from "../components/PricelistTabs";
 import { useTheme } from "../context/ThemeContext";
 import { getPublicRates } from "../services/seasonService";
 import { getPublicSite } from "../services/siteService";
@@ -37,6 +37,26 @@ const TIER_BONUS_COLOR = {
   HONOR: "#22D3EE", // cyan
   GLORY: "#FB923C", // oranye
   IMO: "#A78BFA", // ungu
+};
+
+// Warna aksen kartu Joki Rising mengikuti warna pialanya.
+const ICON_ACCENT = {
+  merah: "#FF5A5F",
+  emas: "#FFB800",
+  ungu: "#B56CFF",
+  biru: "#38A9FF",
+  hijau: "#2EE6A8",
+  coklat: "#FF9A3C",
+};
+
+// Nama file gambar piala per warna (ada di public/rising/)
+const RISING_IMG = {
+  merah: "/rising/rising-piala-merah-regional.png",
+  emas: "/rising/rising-piala-emas-subregional.png",
+  ungu: "/rising/rising-piala-ungu-provinsi.png",
+  biru: "/rising/rising-piala-biru-kota.png",
+  hijau: "/rising/rising-piala-hijau.png",
+  coklat: "/rising/rising-piala-coklat.png",
 };
 
 // Alias nama tier dari DB -> nama tier yang dipakai di tabel & tampilan.
@@ -196,6 +216,8 @@ const PUBLIC_CSS = `
   -webkit-text-fill-color: transparent;
   animation: jcShine 3s linear infinite;
 }
+.jc-rising-grid { display: grid; gap: 0.5rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (min-width: 640px) { .jc-rising-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; } }
 @media (prefers-reduced-motion: reduce) {
   .jc-spender, .jc-first, .jc-avatar-first, .jc-rank { animation: none !important; }
 }
@@ -253,7 +275,7 @@ const PODIUM_COLORS = { 1: "#FFD700", 2: "#C0C0C0", 3: "#CD7F32" };
 const SpenderCard = ({ s, cardBg, textPrimary, textMuted }) => {
   const color = PODIUM_COLORS[s.rank] || "#888";
   const first = s.rank === 1;
-  const size = first ? 76 : 60;
+  const size = first ? 52 : 42;
   const [avatarReady, setAvatarReady] = useState(!s.avatar);
   useEffect(() => {
     if (!s.avatar) return undefined;
@@ -280,55 +302,57 @@ const SpenderCard = ({ s, cardBg, textPrimary, textMuted }) => {
         textAlign: "center",
         background: `radial-gradient(ellipse at 50% 0%, ${color}22 0%, ${cardBg}00 65%), ${cardBg}`,
         border: `1px solid ${color}66`,
-        borderRadius: "10px",
-        padding: first ? "1.1rem 0.5rem 1rem" : "0.8rem 0.4rem 0.8rem",
+        borderRadius: "8px",
+        padding: first ? "0.55rem 0.3rem 0.5rem" : "0.4rem 0.25rem 0.4rem",
       }}
     >
       <div
         className={first ? "jc-rank" : undefined}
         style={{
-          fontSize: "0.7rem",
+          fontSize: "0.58rem",
           fontWeight: 900,
           color,
           letterSpacing: "1px",
-          marginBottom: "0.5rem",
+          marginBottom: "0.3rem",
         }}
       >
         TOP {s.rank}
       </div>
       {!avatarReady ? (
-        <Skel w={size} h={size} r={999} style={{ margin: "0 auto 0.5rem" }} />
+        <Skel w={size} h={size} r={999} style={{ margin: "0 auto 0.3rem" }} />
       ) : (
-      <div
-        className={first ? "jc-avatar-first" : undefined}
-        style={{
-          width: size,
-          height: size,
-          borderRadius: "50%",
-          margin: "0 auto 0.5rem",
-          border: `2px solid ${color}`,
-          background: s.avatar ? `url(${s.avatar}) center/cover` : `${color}22`,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontWeight: 900,
-          fontSize: first ? "1.6rem" : "1.2rem",
-          color,
-        }}
-      >
-        {!s.avatar && s.name.charAt(0).toUpperCase()}
-      </div>
+        <div
+          className={first ? "jc-avatar-first" : undefined}
+          style={{
+            width: size,
+            height: size,
+            borderRadius: "50%",
+            margin: "0 auto 0.3rem",
+            border: `2px solid ${color}`,
+            background: s.avatar
+              ? `url(${s.avatar}) center/cover`
+              : `${color}22`,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontWeight: 900,
+            fontSize: first ? "1.1rem" : "0.9rem",
+            color,
+          }}
+        >
+          {!s.avatar && s.name.charAt(0).toUpperCase()}
+        </div>
       )}
       <div
         style={{
           fontWeight: 800,
-          fontSize: "clamp(0.65rem, 3vw, 0.85rem)",
+          fontSize: "clamp(0.55rem, 2.6vw, 0.7rem)",
           color: textPrimary,
           textTransform: "uppercase",
           overflow: "hidden",
           textOverflow: "ellipsis",
           whiteSpace: "nowrap",
-          padding: "0 0.25rem",
+          padding: "0 0.2rem",
         }}
       >
         {s.name}
@@ -337,9 +361,9 @@ const SpenderCard = ({ s, cardBg, textPrimary, textMuted }) => {
         <div
           style={{
             fontWeight: 800,
-            fontSize: "clamp(0.6rem, 2.8vw, 0.78rem)",
+            fontSize: "clamp(0.5rem, 2.4vw, 0.62rem)",
             color,
-            marginTop: "0.2rem",
+            marginTop: "0.1rem",
           }}
         >
           {formatRupiah(s.total)}
@@ -351,8 +375,8 @@ const SpenderCard = ({ s, cardBg, textPrimary, textMuted }) => {
             display: "flex",
             flexWrap: "wrap",
             justifyContent: "center",
-            gap: "0.3rem",
-            marginTop: "0.55rem",
+            gap: "0.2rem",
+            marginTop: "0.35rem",
           }}
         >
           {s.socials.map((soc) => (
@@ -362,13 +386,13 @@ const SpenderCard = ({ s, cardBg, textPrimary, textMuted }) => {
               target="_blank"
               rel="noopener noreferrer"
               style={{
-                fontSize: "0.55rem",
+                fontSize: "0.48rem",
                 fontWeight: 800,
                 color: textMuted,
                 textDecoration: "none",
                 border: `1px solid ${color}55`,
                 borderRadius: "999px",
-                padding: "2px 7px",
+                padding: "1px 5px",
                 textTransform: "uppercase",
               }}
             >
@@ -381,16 +405,145 @@ const SpenderCard = ({ s, cardBg, textPrimary, textMuted }) => {
   );
 };
 
-const PublicRatesPage = () => {
+/* ── Kartu Joki Rising (piala + harga + tombol order) ── */
+const RisingCard = ({
+  t,
+  accentFallback,
+  cardBg,
+  textPrimary,
+  textMuted,
+  waNumber,
+}) => {
+  const c = ICON_ACCENT[t.icon] || accentFallback;
+  const [ready, setReady] = useState(false);
+  const disabled = !(t.price > 0);
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        minWidth: 0,
+        borderRadius: "12px",
+        overflow: "hidden",
+        background: `radial-gradient(ellipse at 70% 0%, ${c}22 0%, ${cardBg}00 60%), ${cardBg}`,
+        border: `1px solid ${c}55`,
+        transition:
+          "border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease",
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.borderColor = c;
+        e.currentTarget.style.boxShadow = `0 0 18px ${c}35`;
+        e.currentTarget.style.transform = "translateY(-3px)";
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.borderColor = `${c}55`;
+        e.currentTarget.style.boxShadow = "none";
+        e.currentTarget.style.transform = "translateY(0)";
+      }}
+    >
+      <div
+        style={{
+          position: "relative",
+          aspectRatio: "3 / 4",
+          background: `${c}18`,
+        }}
+      >
+        {!ready && (
+          <Skel
+            w="100%"
+            h="100%"
+            r={0}
+            style={{ position: "absolute", inset: 0 }}
+          />
+        )}
+        <img
+          src={RISING_IMG[t.icon] || RISING_IMG.merah}
+          alt={t.name}
+          loading="lazy"
+          onLoad={() => setReady(true)}
+          onError={() => setReady(true)}
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            objectPosition: "50% 35%",
+            display: "block",
+            opacity: ready ? 1 : 0,
+            transition: "opacity 0.3s ease",
+          }}
+        />
+      </div>
+
+      <div
+        style={{
+          padding: "clamp(0.45rem, 2vw, 0.8rem) clamp(0.3rem, 1.8vw, 0.75rem) clamp(0.5rem, 2vw, 0.9rem)",
+          textAlign: "center",
+        }}
+      >
+        <div
+          style={{
+            fontSize: "clamp(0.55rem, 2.6vw, 0.95rem)",
+            fontWeight: 900,
+            color: textPrimary,
+            textTransform: "uppercase",
+            letterSpacing: "0.5px",
+            overflowWrap: "anywhere",
+          }}
+        >
+          {t.name}
+        </div>
+        <div
+          style={{
+            marginTop: "4px",
+            fontSize: "clamp(0.55rem, 2.4vw, 0.85rem)",
+            fontWeight: 800,
+            color: disabled ? textMuted : c,
+          }}
+        >
+          {formatRupiah(t.price)}
+        </div>
+        {!disabled && (
+          <a
+            href={buildWaLink(`mau joki rising ${t.name}`, waNumber)}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: "block",
+              marginTop: "clamp(0.4rem, 1.8vw, 0.7rem)",
+              padding: "0.35rem 0.2rem",
+              borderRadius: "8px",
+              textDecoration: "none",
+              fontSize: "clamp(0.5rem, 2.2vw, 0.65rem)",
+              fontWeight: 900,
+              letterSpacing: "1px",
+              color: c,
+              border: `1px solid ${c}66`,
+              background: `${c}12`,
+            }}
+          >
+            ORDER
+          </a>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const PublicRatesPage = ({ seasonName = null }) => {
   const { theme } = useTheme();
   const isLight = theme === "light";
+
+  // Tab bawah: "rank" (Rank & Gendong) atau "rising" (Joki Rising).
+  // Header & Top Spender tidak ikut berubah.
+  const [tab, setTab] = useState("rank");
 
   // Data harga murni dari API.
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Teks, nomor WA & Top Spender dari CMS (diatur owner di dashboard).
+  // Teks, nomor WA, Top Spender & tier rising dari CMS (diatur owner di dashboard).
   const [site, setSite] = useState(null);
   const [siteLoading, setSiteLoading] = useState(true);
 
@@ -413,7 +566,7 @@ const PublicRatesPage = () => {
 
   useEffect(() => {
     let active = true;
-    getPublicRates()
+    getPublicRates(seasonName)
       .then((res) => {
         const payload = res?.data;
         if (
@@ -434,10 +587,11 @@ const PublicRatesPage = () => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [seasonName]);
 
   const waNumber = site?.waNumber || WA_NUMBER;
   const topSpenders = site?.spenders || [];
+  const risingTiers = site?.risingTiers || [];
 
   const bg = isLight ? "#FFF7F0" : "#0D0D0D";
   const textPrimary = isLight ? "#1a1a1a" : "#E8E8E8";
@@ -547,244 +701,35 @@ const PublicRatesPage = () => {
           />
         </div>
 
-        {loading && !data && (
-          <div
-            style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}
-          >
-            {Array.from({ length: 7 }).map((_, i) => (
-              <div
-                key={i}
-                style={{
-                  background: cardBg,
-                  border: `1px solid ${border}`,
-                  borderRadius: "10px",
-                  padding: "0.9rem 1rem",
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr 1fr",
-                  alignItems: "center",
-                  gap: "0.75rem",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-                  <Skel w={32} h={32} r={6} style={{ flexShrink: 0 }} />
-                  <Skel w="60%" h={12} />
-                </div>
-                <Skel w="70%" h={14} style={{ marginLeft: "auto" }} />
-                <Skel w="70%" h={14} style={{ marginLeft: "auto" }} />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {error && !data && (
-          <p
-            style={{
-              textAlign: "center",
-              color: "#ff6b6b",
-              fontSize: "0.85rem",
-            }}
-          >
-            {error}
-          </p>
-        )}
-
-        {data && (
-          <div
-            style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}
-          >
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr 1fr",
-                gap: "0.75rem",
-                padding: "0 0.25rem",
-                fontSize: "0.65rem",
-                fontWeight: 700,
-                letterSpacing: "1px",
-                color: textPrimary,
-                textTransform: "uppercase",
-              }}
-            >
-              <span style={{ color: textPrimary }}>Tier</span>
-              <span style={{ textAlign: "right", color: cyan }}>Joki Rank</span>
-              <span style={{ textAlign: "right", color: magenta }}>
-                Joki Gendong
-              </span>
-            </div>
-
-            {data.rates.map((r) => {
-              const tierUpper = normalizeTier(r.tier);
-              const tierLower = tierUpper.toLowerCase();
-              const promos = (r.promos || []).filter(
-                (p) => p.buyQty > 0 && p.bonusQty > 0,
-              );
-              // promo dipisah per layanan; promo lama tanpa "service" = joki rank
-              const promosJoki = promos.filter(
-                (p) => (p.service || "joki") === "joki",
-              );
-              const promosJokgen = promos.filter((p) => p.service === "jokgen");
-              const btnColor = TIER_BONUS_COLOR[tierUpper] || accent;
-
-              return (
-                <div
-                  key={r.tier}
-                  style={{
-                    background: cardBg,
-                    border: `1px solid ${border}`,
-                    borderRadius: "10px",
-                    padding: "0.9rem 1rem",
-                  }}
-                >
-                  <div
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "1fr 1fr 1fr",
-                      alignItems: "center",
-                      gap: "0.75rem",
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: "0.2rem",
-                      }}
-                    >
-                      <span
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "0.6rem",
-                          fontWeight: 700,
-                          fontSize: "clamp(0.7rem, 3.5vw, 0.9rem)",
-                          color: textPrimary,
-                          textTransform: "uppercase",
-                        }}
-                      >
-                        <TierIcon src={getTierIcon(r.tier)} alt={tierUpper} />
-                        {tierUpper}
-                      </span>
-                    </div>
-                    <span
-                      style={{
-                        textAlign: "right",
-                        color: r.rate_store_joki > 0 ? accent : textMuted,
-                        fontWeight: 700,
-                        fontSize:
-                          r.rate_store_joki > 0
-                            ? "clamp(0.8rem, 4vw, 1rem)"
-                            : "clamp(0.65rem, 3vw, 0.75rem)",
-                      }}
-                    >
-                      {formatRupiah(r.rate_store_joki)}
-                    </span>
-                    <span
-                      style={{
-                        textAlign: "right",
-                        color: r.rate_store_jokgen > 0 ? accent : textMuted,
-                        fontWeight: 700,
-                        fontSize: r.rate_store_jokgen > 0 ? "1rem" : "0.75rem",
-                      }}
-                    >
-                      {formatRupiah(r.rate_store_jokgen)}
-                    </span>
-                  </div>
-
-                  {promos.length > 0 && (
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "1fr 1fr 1fr",
-                        gap: "0.75rem",
-                        marginTop: "0.6rem",
-                      }}
-                    >
-                      {/* spacer, sejajar dengan kolom Tier */}
-                      <div />
-
-                      {/* promo Joki Rank, sejajar dengan kolom Joki Rank */}
-                      <div
-                        style={{
-                          display: "flex",
-                          flexDirection: "column",
-                          alignItems: "flex-end",
-                          gap: "0.4rem",
-                        }}
-                      >
-                        {promosJoki.map((p, idx) => {
-                          const price =
-                            p.price > 0
-                              ? p.price
-                              : r.rate_store_joki * p.buyQty;
-                          return price > 0 ? (
-                            <PromoOrderButton
-                              key={`joki-${idx}-${p.buyQty}-${p.bonusQty}`}
-                              message={`mau joko ${tierLower} ${p.buyQty}+${p.bonusQty} dong`}
-                              label={`${p.buyQty}+${p.bonusQty}`}
-                              price={price}
-                              accentColor={btnColor}
-                              cardBg={cardBg}
-                              waNumber={waNumber}
-                            />
-                          ) : null;
-                        })}
-                      </div>
-
-                      {/* promo Joki Gendong, sejajar dengan kolom Joki Gendong */}
-                      <div
-                        style={{
-                          display: "flex",
-                          flexDirection: "column",
-                          alignItems: "flex-end",
-                          gap: "0.4rem",
-                        }}
-                      >
-                        {promosJokgen.map((p, idx) => {
-                          const price =
-                            p.price > 0
-                              ? p.price
-                              : r.rate_store_jokgen * p.buyQty;
-                          return price > 0 ? (
-                            <PromoOrderButton
-                              key={`jokgen-${idx}-${p.buyQty}-${p.bonusQty}`}
-                              message={`mau jokgen ${tierLower} ${p.buyQty}+${p.bonusQty}`}
-                              label={`${p.buyQty}+${p.bonusQty}`}
-                              price={price}
-                              accentColor={btnColor}
-                              cardBg={cardBg}
-                              waNumber={waNumber}
-                            />
-                          ) : null;
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-
+        {/* Top Spender: tepat di bawah header season */}
         {(siteLoading || topSpenders.length > 0) && (
-          <div style={{ marginTop: "2rem" }}>
+          <div style={{ marginBottom: "1.75rem" }}>
             <h2
               style={{
                 textAlign: "center",
-                fontSize: "clamp(0.9rem, 4vw, 1.1rem)",
+                fontSize: "clamp(0.75rem, 3.4vw, 0.9rem)",
                 fontWeight: 900,
                 letterSpacing: "2px",
                 color: accent,
                 textTransform: "uppercase",
-                margin: "0 0 1rem",
+                margin: "0 0 0.6rem",
               }}
             >
               {siteLoading ? (
-                <Skel w="40%" h={16} style={{ margin: "0 auto" }} />
+                <Skel w="40%" h={14} style={{ margin: "0 auto" }} />
               ) : (
                 site?.spenderTitle || "TOP SPENDER"
               )}
             </h2>
-            <div style={{ display: "flex", gap: "0.5rem", alignItems: "flex-end" }}>
+            <div
+              style={{
+                display: "flex",
+                gap: "0.4rem",
+                alignItems: "flex-end",
+                maxWidth: "380px",
+                margin: "0 auto",
+              }}
+            >
               {siteLoading &&
                 [2, 1, 3].map((n) => (
                   <div
@@ -794,18 +739,19 @@ const PublicRatesPage = () => {
                       minWidth: 0,
                       background: cardBg,
                       border: `1px solid ${border}`,
-                      borderRadius: "10px",
-                      padding: n === 1 ? "1.1rem 0.5rem 1rem" : "0.8rem 0.4rem",
+                      borderRadius: "8px",
+                      padding:
+                        n === 1 ? "0.55rem 0.3rem 0.5rem" : "0.4rem 0.25rem",
                       display: "flex",
                       flexDirection: "column",
                       alignItems: "center",
-                      gap: "0.5rem",
+                      gap: "0.3rem",
                     }}
                   >
-                    <Skel w="40%" h={10} />
-                    <Skel w={n === 1 ? 76 : 60} h={n === 1 ? 76 : 60} r={999} />
-                    <Skel w="70%" h={12} />
-                    <Skel w="50%" h={10} />
+                    <Skel w="40%" h={8} />
+                    <Skel w={n === 1 ? 52 : 42} h={n === 1 ? 52 : 42} r={999} />
+                    <Skel w="70%" h={10} />
+                    <Skel w="50%" h={8} />
                   </div>
                 ))}
               {topSpenders.map((sp) => (
@@ -821,50 +767,345 @@ const PublicRatesPage = () => {
           </div>
         )}
 
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "row",
-            flexWrap: "nowrap",
-            gap: "0.5rem",
-            marginTop: "1.5rem",
-          }}
-        >
-          <WaOrderCard
-            href={buildWaLink("mau joko rank dong", waNumber)}
-            label="JOKI RANK"
-            accentColor={cyan}
-            cardBg={cardBg}
-            textMuted={textMuted}
-          />
+        {/* Tab: hanya bagian di bawah ini yang berganti */}
+        <PricelistTabs active={tab} onChange={setTab} />
 
-          <WaOrderCard
-            href={buildWaLink("mau jokgen dong", waNumber)}
-            label="JOKI GENDONG"
-            accentColor={magenta}
-            cardBg={cardBg}
-            textMuted={textMuted}
-          />
+        {tab === "rank" && (
+          <>
+            {loading && !data && (
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "0.75rem",
+                }}
+              >
+                {Array.from({ length: 7 }).map((_, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      background: cardBg,
+                      border: `1px solid ${border}`,
+                      borderRadius: "10px",
+                      padding: "0.9rem 1rem",
+                      display: "grid",
+                      gridTemplateColumns: "1fr 1fr 1fr",
+                      alignItems: "center",
+                      gap: "0.75rem",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "0.6rem",
+                      }}
+                    >
+                      <Skel w={32} h={32} r={6} style={{ flexShrink: 0 }} />
+                      <Skel w="60%" h={12} />
+                    </div>
+                    <Skel w="70%" h={14} style={{ marginLeft: "auto" }} />
+                    <Skel w="70%" h={14} style={{ marginLeft: "auto" }} />
+                  </div>
+                ))}
+              </div>
+            )}
 
-          <WaOrderCard
-            href={buildWaLink("mau joko rising star dong", waNumber)}
-            label="RISING STAR"
-            accentColor={accent}
-            cardBg={cardBg}
-            textMuted={textMuted}
-          />
-        </div>
+            {error && !data && (
+              <p
+                style={{
+                  textAlign: "center",
+                  color: "#ff6b6b",
+                  fontSize: "0.85rem",
+                }}
+              >
+                {error}
+              </p>
+            )}
 
-        <p
-          style={{
-            textAlign: "center",
-            color: textMuted,
-            fontSize: "0.7rem",
-            marginTop: "1rem",
-          }}
-        >
-          Harga per bintang/rank. Hubungi admin untuk pemesanan.
-        </p>
+            {data && (
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "0.75rem",
+                }}
+              >
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr 1fr",
+                    gap: "0.75rem",
+                    padding: "0 0.25rem",
+                    fontSize: "0.65rem",
+                    fontWeight: 700,
+                    letterSpacing: "1px",
+                    color: textPrimary,
+                    textTransform: "uppercase",
+                  }}
+                >
+                  <span style={{ color: textPrimary }}>Tier</span>
+                  <span style={{ textAlign: "right", color: cyan }}>
+                    Joki Rank
+                  </span>
+                  <span style={{ textAlign: "right", color: magenta }}>
+                    Joki Gendong
+                  </span>
+                </div>
+
+                {data.rates.map((r) => {
+                  const tierUpper = normalizeTier(r.tier);
+                  const tierLower = tierUpper.toLowerCase();
+                  const promos = (r.promos || []).filter(
+                    (p) => p.buyQty > 0 && p.bonusQty > 0,
+                  );
+                  // promo dipisah per layanan; promo lama tanpa "service" = joki rank
+                  const promosJoki = promos.filter(
+                    (p) => (p.service || "joki") === "joki",
+                  );
+                  const promosJokgen = promos.filter(
+                    (p) => p.service === "jokgen",
+                  );
+                  const btnColor = TIER_BONUS_COLOR[tierUpper] || accent;
+
+                  return (
+                    <div
+                      key={r.tier}
+                      style={{
+                        background: cardBg,
+                        border: `1px solid ${border}`,
+                        borderRadius: "10px",
+                        padding: "0.9rem 1rem",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "1fr 1fr 1fr",
+                          alignItems: "center",
+                          gap: "0.75rem",
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: "0.2rem",
+                          }}
+                        >
+                          <span
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "0.6rem",
+                              fontWeight: 700,
+                              fontSize: "clamp(0.7rem, 3.5vw, 0.9rem)",
+                              color: textPrimary,
+                              textTransform: "uppercase",
+                            }}
+                          >
+                            <TierIcon
+                              src={getTierIcon(r.tier)}
+                              alt={tierUpper}
+                            />
+                            {tierUpper}
+                          </span>
+                        </div>
+                        <span
+                          style={{
+                            textAlign: "right",
+                            color: r.rate_store_joki > 0 ? accent : textMuted,
+                            fontWeight: 700,
+                            fontSize:
+                              r.rate_store_joki > 0
+                                ? "clamp(0.8rem, 4vw, 1rem)"
+                                : "clamp(0.65rem, 3vw, 0.75rem)",
+                          }}
+                        >
+                          {formatRupiah(r.rate_store_joki)}
+                        </span>
+                        <span
+                          style={{
+                            textAlign: "right",
+                            color: r.rate_store_jokgen > 0 ? accent : textMuted,
+                            fontWeight: 700,
+                            fontSize:
+                              r.rate_store_jokgen > 0 ? "1rem" : "0.75rem",
+                          }}
+                        >
+                          {formatRupiah(r.rate_store_jokgen)}
+                        </span>
+                      </div>
+
+                      {promos.length > 0 && (
+                        <div
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns: "1fr 1fr 1fr",
+                            gap: "0.75rem",
+                            marginTop: "0.6rem",
+                          }}
+                        >
+                          {/* spacer, sejajar dengan kolom Tier */}
+                          <div />
+
+                          {/* promo Joki Rank, sejajar dengan kolom Joki Rank */}
+                          <div
+                            style={{
+                              display: "flex",
+                              flexDirection: "column",
+                              alignItems: "flex-end",
+                              gap: "0.4rem",
+                            }}
+                          >
+                            {promosJoki.map((p, idx) => {
+                              const price =
+                                p.price > 0
+                                  ? p.price
+                                  : r.rate_store_joki * p.buyQty;
+                              return price > 0 ? (
+                                <PromoOrderButton
+                                  key={`joki-${idx}-${p.buyQty}-${p.bonusQty}`}
+                                  message={`mau joko ${tierLower} ${p.buyQty}+${p.bonusQty} dong`}
+                                  label={`${p.buyQty}+${p.bonusQty}`}
+                                  price={price}
+                                  accentColor={btnColor}
+                                  cardBg={cardBg}
+                                  waNumber={waNumber}
+                                />
+                              ) : null;
+                            })}
+                          </div>
+
+                          {/* promo Joki Gendong, sejajar dengan kolom Joki Gendong */}
+                          <div
+                            style={{
+                              display: "flex",
+                              flexDirection: "column",
+                              alignItems: "flex-end",
+                              gap: "0.4rem",
+                            }}
+                          >
+                            {promosJokgen.map((p, idx) => {
+                              const price =
+                                p.price > 0
+                                  ? p.price
+                                  : r.rate_store_jokgen * p.buyQty;
+                              return price > 0 ? (
+                                <PromoOrderButton
+                                  key={`jokgen-${idx}-${p.buyQty}-${p.bonusQty}`}
+                                  message={`mau jokgen ${tierLower} ${p.buyQty}+${p.bonusQty}`}
+                                  label={`${p.buyQty}+${p.bonusQty}`}
+                                  price={price}
+                                  accentColor={btnColor}
+                                  cardBg={cardBg}
+                                  waNumber={waNumber}
+                                />
+                              ) : null;
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "row",
+                flexWrap: "nowrap",
+                gap: "0.5rem",
+                marginTop: "1.5rem",
+              }}
+            >
+              <WaOrderCard
+                href={buildWaLink("mau joko rank dong", waNumber)}
+                label="JOKI RANK"
+                accentColor={cyan}
+                cardBg={cardBg}
+                textMuted={textMuted}
+              />
+
+              <WaOrderCard
+                href={buildWaLink("mau jokgen dong", waNumber)}
+                label="JOKI GENDONG"
+                accentColor={magenta}
+                cardBg={cardBg}
+                textMuted={textMuted}
+              />
+
+              <WaOrderCard
+                href={buildWaLink("mau joko rising star dong", waNumber)}
+                label="RISING STAR"
+                accentColor={accent}
+                cardBg={cardBg}
+                textMuted={textMuted}
+              />
+            </div>
+
+            <p
+              style={{
+                textAlign: "center",
+                color: textMuted,
+                fontSize: "0.7rem",
+                marginTop: "1rem",
+              }}
+            >
+              Harga per bintang/rank. Hubungi admin untuk pemesanan.
+            </p>
+          </>
+        )}
+
+        {tab === "rising" && (
+          <>
+            {siteLoading ? (
+              <div className="jc-rising-grid">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <Skel key={i} h={200} r={12} />
+                ))}
+              </div>
+            ) : risingTiers.length === 0 ? (
+              <p
+                style={{
+                  textAlign: "center",
+                  color: textMuted,
+                  fontSize: "0.8rem",
+                }}
+              >
+                Belum ada tier rising yang tersedia.
+              </p>
+            ) : (
+              <div className="jc-rising-grid">
+                {risingTiers.map((t, i) => (
+                  <RisingCard
+                    key={`${t.name}-${i}`}
+                    t={t}
+                    accentFallback={accent}
+                    cardBg={cardBg}
+                    textPrimary={textPrimary}
+                    textMuted={textMuted}
+                    waNumber={waNumber}
+                  />
+                ))}
+              </div>
+            )}
+
+            <p
+              style={{
+                textAlign: "center",
+                color: textMuted,
+                fontSize: "0.7rem",
+                marginTop: "1.5rem",
+              }}
+            >
+              Pilih piala rising yang kamu mau, lalu hubungi admin untuk
+              pemesanan.
+            </p>
+          </>
+        )}
       </div>
     </div>
   );
