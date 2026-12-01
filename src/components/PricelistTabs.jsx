@@ -14,7 +14,7 @@ const PricelistTabs = ({ active = "rank", onChange }) => {
   const border = isLight ? "#e5d9c8" : "#2a2a2a";
 
   const tabs = [
-    { key: "rank", label: "RANK & GENDONG" },
+    { key: "rank", label: "RANK" },
     { key: "rising", label: "JOKI RISING" },
   ];
 
