@@ -18,6 +18,9 @@ const MONTHS = [
 ];
 const DAYS = ["M", "S", "R", "K", "J", "S", "M"];
 
+// Minimal jumlah hari bulan sebelumnya yang ditampilkan di atas grid
+const PREV_DAYS_MIN = 7;
+
 const DatePicker = ({ value, onChange, style = {} }) => {
   const today = new Date();
 
@@ -104,13 +107,26 @@ const DatePicker = ({ value, onChange, style = {} }) => {
     onChange(`${t.getFullYear()}-${mm}-${dd}`);
     setOpen(false);
   };
+
+  // Bulan & tahun sebelum bulan yang sedang ditampilkan
+  const prevView =
+    view.month === 0
+      ? { year: view.year - 1, month: 11 }
+      : { year: view.year, month: view.month - 1 };
+
+  // Isi grid: hari bulan sebelumnya (redup) + hari bulan ini
   const buildDays = () => {
     const firstDay = new Date(view.year, view.month, 1);
     const startDow = (firstDay.getDay() + 6) % 7;
     const daysInMonth = new Date(view.year, view.month + 1, 0).getDate();
+    const prevDaysInMonth = new Date(view.year, view.month, 0).getDate();
+    // startDow + 7 supaya tanggal 1 selalu jatuh tepat di awal baris
+    const leading = startDow + PREV_DAYS_MIN;
     const cells = [];
-    for (let i = 0; i < startDow; i++) cells.push(null);
-    for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+    for (let i = 0; i < leading; i++) {
+      cells.push({ day: prevDaysInMonth - leading + 1 + i, prev: true });
+    }
+    for (let d = 1; d <= daysInMonth; d++) cells.push({ day: d, prev: false });
     return cells;
   };
 
@@ -122,11 +138,19 @@ const DatePicker = ({ value, onChange, style = {} }) => {
     setOpen(false);
   };
 
-  const isSelected = (day) => {
+  const selectPrevDay = (day) => {
+    const mm = String(prevView.month + 1).padStart(2, "0");
+    const dd = String(day).padStart(2, "0");
+    onChange(`${prevView.year}-${mm}-${dd}`);
+    setOpen(false);
+  };
+
+  const isSelected = (day, prev = false) => {
     if (!selected || !day) return false;
+    const ref = prev ? prevView : view;
     return (
-      selected.getFullYear() === view.year &&
-      selected.getMonth() === view.month &&
+      selected.getFullYear() === ref.year &&
+      selected.getMonth() === ref.month &&
       selected.getDate() === day
     );
   };
@@ -234,13 +258,13 @@ const DatePicker = ({ value, onChange, style = {} }) => {
               gap: "2px",
             }}
           >
-            {cells.map((day, i) => {
-              const sel = isSelected(day);
-              const tod = isToday(day);
+            {cells.map(({ day, prev }, i) => {
+              const sel = isSelected(day, prev);
+              const tod = !prev && isToday(day);
               return (
                 <button
                   key={i}
-                  onClick={() => selectDay(day)}
+                  onClick={() => (prev ? selectPrevDay(day) : selectDay(day))}
                   disabled={!day}
                   style={{
                     background: sel ? C.yellow : "transparent",
@@ -248,7 +272,8 @@ const DatePicker = ({ value, onChange, style = {} }) => {
                       tod && !sel
                         ? `1px solid ${C.yellow}60`
                         : "1px solid transparent",
-                    color: sel ? "#000" : day ? C.text : "transparent",
+                    color: sel ? "#000" : prev ? C.muted : C.text,
+                    opacity: prev && !sel ? 0.45 : 1,
                     fontSize: "0.7rem",
                     fontFamily: "monospace",
                     fontWeight: sel ? 900 : 400,
