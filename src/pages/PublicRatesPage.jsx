@@ -1037,13 +1037,6 @@ const PublicRatesPage = ({ seasonName = null }) => {
                 textMuted={textMuted}
               />
 
-              <WaOrderCard
-                href={buildWaLink("mau joko rising star dong", waNumber)}
-                label="RISING STAR"
-                accentColor={accent}
-                cardBg={cardBg}
-                textMuted={textMuted}
-              />
             </div>
 
             <p
