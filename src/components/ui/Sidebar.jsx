@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { LogOut, Sparkles } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { changePassword } from "../../services/authService";
 import { useSidebarColors } from "./sidebar/SidebarTokens";
 import SidebarUserInfo from "./sidebar/SidebarUserInfo";

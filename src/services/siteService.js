@@ -8,13 +8,22 @@ const handle = async (res) => {
 
 const apiFetch = (path, options = {}) =>
   fetch(`${BASE_URL}${path}`, {
-    ...options,
     credentials: "include",
-    headers: { "Content-Type": "application/json", ...options.headers },
+    ...options,
+    headers: { ...(options.body !== undefined && { "Content-Type": "application/json" }), ...options.headers },
   }).then(handle);
 
 // Publik (tanpa login)
-export const getPublicSite = () => apiFetch("/api/site/public");
+const pendingPublicSite = new Map();
+export const getPublicSite = (view) => {
+  const url = view === "link" ? "/api/site/public?view=link" : "/api/site/public";
+  if (!pendingPublicSite.has(url)) {
+    pendingPublicSite.set(url, apiFetch(url, { credentials: "omit" }).finally(() => {
+      pendingPublicSite.delete(url);
+    }));
+  }
+  return pendingPublicSite.get(url);
+};
 
 // Owner: pengaturan halaman publik
 export const getSiteSettings = () => apiFetch("/api/site/settings");
@@ -33,8 +42,8 @@ export const uploadSiteAvatar = (file) => {
 };
 
 // Owner: spender
-export const getSpenders = () => apiFetch("/api/spenders");
-export const getSpenderSuggestions = () => apiFetch("/api/spenders/suggestions");
+export const getSpenders = (includeSuggestions = false) =>
+  apiFetch(`/api/spenders${includeSuggestions ? "?includeSuggestions=true" : ""}`);
 export const createSpender = (body) =>
   apiFetch("/api/spenders", { method: "POST", body: JSON.stringify(body) });
 export const updateSpender = (id, body) =>

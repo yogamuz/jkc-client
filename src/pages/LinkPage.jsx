@@ -53,7 +53,7 @@ const LinkPage = () => {
 
   useEffect(() => {
     let active = true;
-    getPublicSite()
+    getPublicSite("link")
       .then((res) => {
         if (active && res?.data) setSite(res.data);
       })
@@ -251,7 +251,7 @@ const LinkPage = () => {
                 borderRadius: "50%",
                 border: `2px solid ${accent}`,
                 boxShadow: isLight ? "none" : `0 0 22px ${accent}55`,
-                background: `url(${site?.avatar || "/jkc2.png"}) center/cover`,
+                background: `url(${site?.avatar || "/jkc2.webp"}) center/cover`,
                 flexShrink: 0,
               }}
             />

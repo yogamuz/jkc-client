@@ -227,9 +227,12 @@ export default function SoftAurora({
     }
 
     let animationFrameId;
+    let visible = false;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     function update(time) {
-      animationFrameId = requestAnimationFrame(update);
+      animationFrameId = undefined;
+      if (!visible || document.hidden) return;
       program.uniforms.uTime.value = time * 0.001;
 
       if (enableMouseInteraction) {
@@ -243,11 +246,28 @@ export default function SoftAurora({
       }
 
       renderer.render({ scene: mesh });
+      if (!reduceMotion.matches) animationFrameId = requestAnimationFrame(update);
     }
-    animationFrameId = requestAnimationFrame(update);
+    function syncAnimation() {
+      cancelAnimationFrame(animationFrameId);
+      animationFrameId = undefined;
+      if (visible && !document.hidden) animationFrameId = requestAnimationFrame(update);
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      syncAnimation();
+    });
+    observer.observe(container);
+    document.addEventListener("visibilitychange", syncAnimation);
+    reduceMotion.addEventListener("change", syncAnimation);
+    window.addEventListener("resize", syncAnimation);
 
     return () => {
       cancelAnimationFrame(animationFrameId);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", syncAnimation);
+      reduceMotion.removeEventListener("change", syncAnimation);
+      window.removeEventListener("resize", syncAnimation);
       window.removeEventListener('resize', resize);
       if (enableMouseInteraction) {
         gl.canvas.removeEventListener('mousemove', handleMouseMove);

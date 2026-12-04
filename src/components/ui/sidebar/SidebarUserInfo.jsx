@@ -1,6 +1,6 @@
 import { useRef, useCallback, useState } from "react";
 import { Camera } from "lucide-react";
-import ReactCrop, { centerCrop, makeAspectCrop } from "react-image-crop";
+import { centerCrop, makeAspectCrop } from "react-image-crop";
 import "react-image-crop/dist/ReactCrop.css";
 import { uploadAvatar } from "../../../services/authService";
 import { useSidebarColors } from "./SidebarTokens";
