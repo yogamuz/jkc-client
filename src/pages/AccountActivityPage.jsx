@@ -135,7 +135,7 @@ const AccountActivityPage = ({ section, accountId, backLink }) => {
       }}
     >
       {(!accountId || backLink) && <><CircuitBg /><CornerGlow /></>}
-      <div className="relative z-[1] flex flex-col gap-6">
+      <div className="@container relative z-[1] flex min-w-0 flex-col gap-6">
         {backLink}
         <header>
           {data?.name && <p className="mb-2 text-xs font-bold uppercase tracking-widest" style={{ color: C.muted, marginBottom: "0.5rem" }}>{data.name}</p>}
@@ -159,15 +159,15 @@ const AccountActivityPage = ({ section, accountId, backLink }) => {
         {data && !data.linked && <p>Akun belum terhubung ke worker aktif. Hubungi owner.</p>}
         {data?.linked && (
           <>
-            <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-3" aria-label="Ringkasan">
+            <div className="grid grid-cols-2 gap-2 @min-[480px]:grid-cols-3 @min-[480px]:gap-3" aria-label="Ringkasan">
               {summary.map(({ label, value, color, icon: Icon }) => (
-                <div key={label} style={glassCard(color, C)}>
-                  <Icon aria-hidden="true" size={20} strokeWidth={1.5}
-                    style={{ position: "absolute", top: "14px", right: "14px", color, opacity: 0.7 }} />
-                  <div className="text-xs font-bold uppercase tracking-wide" style={{ color, marginBottom: "0.75rem", paddingRight: "26px" }}>
+                <div key={label} style={{ ...glassCard(color, C), padding: "clamp(0.55rem, 2.5cqw, 1rem)", containerType: "inline-size" }}>
+                  <Icon aria-hidden="true" size={16} strokeWidth={1.5}
+                    style={{ position: "absolute", top: "9px", right: "9px", color, opacity: 0.7 }} />
+                  <div className="text-xs font-bold uppercase tracking-wide" style={{ color, fontSize: "clamp(0.55rem, 9cqw, 0.75rem)", marginBottom: "0.6rem", paddingRight: "18px" }}>
                     {label}
                   </div>
-                  <p className="text-2xl font-black leading-none" style={{ color }}>
+                  <p className="font-black leading-none" style={{ color, fontSize: "clamp(0.75rem, 13cqw, 1.5rem)", overflowWrap: "anywhere" }}>
                     {value}
                   </p>
                 </div>

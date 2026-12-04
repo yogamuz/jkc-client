@@ -2,8 +2,8 @@ import { Skeleton } from "../ui/Skeleton";
 import { Card, HeaderSkeleton, PageWrap, TableSkeleton } from "./parts";
 
 export const ActivityLoadingContent = ({ ownerView = false }) => (
-  <div role="status" aria-label="Memuat rekap">
-    <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-3" style={{ marginBottom: "1.5rem" }}>
+  <div className="@container" role="status" aria-label="Memuat rekap">
+    <div className="grid grid-cols-2 gap-2 @min-[480px]:grid-cols-3 @min-[480px]:gap-3" style={{ marginBottom: "1.5rem" }}>
       {Array.from({ length: 6 }, (_, index) => (
         <Card key={index} style={{ display: "grid", gap: "12px" }}>
           <Skeleton w="55%" h={12} />
