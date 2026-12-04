@@ -7,7 +7,7 @@ const apiFetch = async (path, options = {}) => {
     headers: { ...(options.body !== undefined && { "Content-Type": "application/json" }), ...options.headers },
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.message || "Terjadi kesalahan.");
+  if (!res.ok) throw Object.assign(new Error(data.message || "Terjadi kesalahan."), { status: res.status });
   return data;
 };
 
@@ -17,17 +17,38 @@ export const loginUser = ({ username, password }) =>
     body: JSON.stringify({ username, password }),
   });
 
-export const getMe = () => apiFetch("/api/auth/me");
+export const getMe = (signal) => apiFetch("/api/auth/me", { signal });
 
 export const logoutUser = () =>
   apiFetch("/api/auth/logout", { method: "POST" });
 
 export const getUsers = () => apiFetch("/api/auth/users");
 
-export const createUser = ({ username, password }) =>
+export const createUser = ({ username, password, role, workerId, workerAccess }) =>
   apiFetch("/api/auth/users", {
     method: "POST",
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify({ username, password, role, workerId, workerAccess }),
+  });
+
+export const updateUserAccess = (id, access) =>
+  apiFetch(`/api/auth/users/${id}/access`, {
+    method: "PATCH",
+    body: JSON.stringify(access),
+  });
+
+export const getAccountActivity = (section, accountId) =>
+  apiFetch(`/api/auth/${accountId ? `users/${accountId}` : "me"}/activity/${section}`);
+
+export const setAdminFeePaid = (accountId, orderId, isPaid) =>
+  apiFetch(`/api/auth/users/${accountId}/activity/orders/${orderId}/paid`, {
+    method: "PATCH",
+    body: JSON.stringify({ isPaid }),
+  });
+
+export const setAllAdminFeesPaid = (accountId, orderIds) =>
+  apiFetch(`/api/auth/users/${accountId}/activity/orders/paid`, {
+    method: "PATCH",
+    body: JSON.stringify({ orderIds }),
   });
 
 export const resetUserPassword = (id, newPassword) =>
@@ -42,6 +63,9 @@ export const changePassword = ({ currentPassword, newPassword }) =>
     method: "PATCH",
     body: JSON.stringify({ currentPassword, newPassword }),
   });
+
+export const revokeUserSessions = (id) =>
+  apiFetch(`/api/auth/users/${id}/logout`, { method: "POST" });
 
 export const deleteUser = (id) =>
   apiFetch(`/api/auth/users/${id}`, { method: "DELETE" });

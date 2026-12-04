@@ -2,6 +2,7 @@ import {
   LayoutDashboard,
   Database,
   Users,
+  Wallet,
   BarChart2,
   SlidersHorizontal,
   History,
@@ -12,7 +13,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useState } from "react";
-import { useSidebarColors, getSubNavBtnStyle } from "./SidebarTokens";
+import { useSidebarColors } from "./SidebarTokens";
 
 // Klik biasa tetap SPA; Ctrl/Cmd/Shift/klik tengah dibiarkan ke browser (tab baru)
 const linkClick = (e, fn) => {
@@ -28,13 +29,10 @@ const SidebarNav = ({
   user,
   onNavigate,
   onSelectSeason,
-  onOpenChangePw,
   onOpenManageAdmin,
 }) => {
   const C = useSidebarColors();
-  const subNavBtnStyle = getSubNavBtnStyle(C);
   const [dataOpen, setDataOpen] = useState(true);
-  const [showAccountMenu, setShowAccountMenu] = useState(false);
 
   const navItemStyle = (isActive) => ({
     display: "flex",
@@ -72,6 +70,19 @@ const SidebarNav = ({
 
   return (
     <nav style={{ flex: 1, padding: "0.5rem 0" }}>
+      {user?.workerAccess && (
+        <a href="/admin/my-work" onClick={(event) => linkClick(event, () => onNavigate("myWork"))} style={navItemStyle(activePage === "myWork")}>
+          <Users size={14} strokeWidth={2} />
+          Order Saya
+        </a>
+      )}
+      {user?.role === "admin" && (
+        <a href="/admin/my-admin-ids" onClick={(event) => linkClick(event, () => onNavigate("myAdminIds"))} style={navItemStyle(activePage === "myAdminIds")}>
+          <Database size={14} strokeWidth={2} />
+          ID SAYA
+        </a>
+      )}
+      {user?.role !== "worker" && <>
       {/* Dashboard */}
       <a
         href="/admin/dashboard"
@@ -81,7 +92,7 @@ const SidebarNav = ({
         onMouseLeave={(e) => hoverOff(e, activePage === "dashboard")}
       >
         <LayoutDashboard size={14} strokeWidth={2} />
-        Dashboard
+        {user?.role === "admin" ? "Rate Harga" : "Dashboard"}
       </a>
 
       {/* Data — collapsible */}
@@ -328,78 +339,31 @@ const SidebarNav = ({
         </a>
       )}
 
-      {/* Account — owner only */}
       {user?.role === "owner" && (
-        <div>
-          <button
-            onClick={() => setShowAccountMenu((v) => !v)}
-            style={{
-              ...navItemStyle(showAccountMenu),
-              justifyContent: "space-between",
-            }}
-            onMouseEnter={(e) => hoverOn(e, showAccountMenu)}
-            onMouseLeave={(e) => hoverOff(e, showAccountMenu)}
-          >
-            <span
-              style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}
-            >
-              <Users size={14} strokeWidth={2} />
-              Account
-            </span>
-            {showAccountMenu ? (
-              <ChevronDown size={12} strokeWidth={2} />
-            ) : (
-              <ChevronRight size={12} strokeWidth={2} />
-            )}
-          </button>
-
-          {showAccountMenu && (
-            <div
-              style={{
-                background: C.submenuBg,
-                borderBottom: `1px solid ${C.border}`,
-              }}
-            >
-              {[
-                { label: "Ganti Password", onClick: onOpenChangePw },
-                {
-                  label: "Kelola Admin",
-                  onClick: onOpenManageAdmin,
-                  href: "/admin/admins",
-                },
-              ].map(({ label, onClick, href }) => {
-                const Tag = href ? "a" : "button";
-                return (
-                  <Tag
-                    key={label}
-                    href={href}
-                    onClick={href ? (e) => linkClick(e, onClick) : onClick}
-                    style={
-                      href
-                        ? {
-                            ...subNavBtnStyle,
-                            textDecoration: "none",
-                            display: subNavBtnStyle.display || "block",
-                          }
-                        : subNavBtnStyle
-                    }
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.color = C.text;
-                      e.currentTarget.style.background = C.bgHover;
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.color = C.muted;
-                      e.currentTarget.style.background = "transparent";
-                    }}
-                  >
-                    {label}
-                  </Tag>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <a
+          href="/admin/admin-payments"
+          onClick={(e) => linkClick(e, () => onNavigate("adminPayments"))}
+          style={navItemStyle(activePage === "adminPayments")}
+          onMouseEnter={(e) => hoverOn(e, activePage === "adminPayments")}
+          onMouseLeave={(e) => hoverOff(e, activePage === "adminPayments")}
+        >
+          <Wallet size={14} strokeWidth={2} />
+          Pembayaran Admin
+        </a>
       )}
+      {user?.role === "owner" && (
+        <a
+          href="/admin/admins"
+          onClick={(e) => linkClick(e, onOpenManageAdmin)}
+          style={navItemStyle(activePage === "admins")}
+          onMouseEnter={(e) => hoverOn(e, activePage === "admins")}
+          onMouseLeave={(e) => hoverOff(e, activePage === "admins")}
+        >
+          <Users size={14} strokeWidth={2} />
+          Account
+        </a>
+      )}
+      </>}
     </nav>
   );
 };

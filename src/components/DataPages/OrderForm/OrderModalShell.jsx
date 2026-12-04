@@ -1,3 +1,4 @@
+import { Skeleton } from "../../ui/Skeleton";
 import ThemeToggle from "../../ui/sidebar/ThemeToggle";
 
 // Overlay + kotak modal + header + footer (BATAL / SIMPAN).
@@ -12,9 +13,11 @@ const OrderModalShell = ({
   boxShadow,
   headerBg,
   submitLabel,
+  submitDisabled,
   loading,
   onClose,
   onSubmit,
+  footerStart,
   children,
 }) => (
   <div
@@ -30,7 +33,11 @@ const OrderModalShell = ({
     onClick={(e) => e.target === e.currentTarget && onClose()}
   >
     <div
-      onKeyDown={(e) => e.key === "Enter" && onSubmit()}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" || e.defaultPrevented || loading || submitDisabled ||
+            e.target.closest("button, select, textarea, input[type='radio']")) return;
+        onSubmit();
+      }}
       style={{
         background: C.modalBg,
         border: `1px solid ${C.border}`,
@@ -103,44 +110,49 @@ const OrderModalShell = ({
           padding: "0.875rem 1.25rem",
           display: "flex",
           gap: "0.75rem",
-          justifyContent: "flex-end",
+          flexWrap: "wrap",
+          alignItems: "center",
           background: C.modalFooterBg,
         }}
       >
-        <button
-          onClick={onClose}
-          style={{
-            background: "transparent",
-            border: `1px solid ${C.border}`,
-            color: C.muted,
-            padding: "0.5rem 1.25rem",
-            fontWeight: 900,
-            fontSize: "0.78rem",
-            cursor: "pointer",
-            fontFamily: "'Courier New', monospace",
-            letterSpacing: "1.5px",
-          }}
-        >
-          BATAL
-        </button>
-        <button
-          onClick={onSubmit}
-          disabled={loading}
-          style={{
-            background: loading ? "transparent" : accent,
-            border: `1px solid ${loading ? C.muted : accent}`,
-            color: loading ? C.muted : "#000",
-            padding: "0.5rem 1.5rem",
-            fontWeight: 900,
-            fontSize: "0.78rem",
-            cursor: loading ? "not-allowed" : "pointer",
-            fontFamily: "'Courier New', monospace",
-            letterSpacing: "1.5px",
-            boxShadow: loading ? "none" : `0 0 16px ${accent}50`,
-          }}
-        >
-          {loading ? "..." : submitLabel}
-        </button>
+        {footerStart}
+        <div style={{ marginLeft: "auto", display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "0.5rem" }}>
+          <button
+            onClick={onClose}
+            style={{
+              background: "transparent",
+              border: `1px solid ${C.border}`,
+              color: C.muted,
+              padding: "0.5rem 1.25rem",
+              fontWeight: 900,
+              fontSize: "0.78rem",
+              cursor: "pointer",
+              fontFamily: "'Courier New', monospace",
+              letterSpacing: "1.5px",
+            }}
+          >
+            BATAL
+          </button>
+          <button
+            onClick={onSubmit}
+            aria-busy={loading}
+            disabled={loading || submitDisabled}
+            style={{
+              background: loading ? "transparent" : accent,
+              border: `1px solid ${loading ? C.muted : accent}`,
+              color: loading ? C.muted : "#000",
+              padding: "0.5rem 1.5rem",
+              fontWeight: 900,
+              fontSize: "0.78rem",
+              cursor: loading ? "not-allowed" : "pointer",
+              fontFamily: "'Courier New', monospace",
+              letterSpacing: "1.5px",
+              boxShadow: loading ? "none" : `0 0 16px ${accent}50`,
+            }}
+          >
+            {loading ? <Skeleton as="span" w={submitLabel.length * 8} h={12} /> : submitLabel}
+          </button>
+        </div>
       </div>
     </div>
   </div>

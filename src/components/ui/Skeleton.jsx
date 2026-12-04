@@ -29,12 +29,14 @@ export const useSkeletonColors = () => {
     : { a: "#1c1c20", b: "#2b2b31" };
 };
 
-export const Skeleton = ({ w = "100%", h = 14, r = 4, style }) => {
+export const Skeleton = ({ w = "100%", h = 14, r = 4, style, as: Tag = "div" }) => {
   const { a, b } = useSkeletonColors();
   return (
-    <div
+    <Tag
+      aria-hidden="true"
       className="jc-skel"
       style={{
+        display: "block",
         width: w,
         height: h,
         borderRadius: r,

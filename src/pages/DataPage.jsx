@@ -755,6 +755,7 @@ const DataPage = ({
         allCols={allCols}
         extraCols={extraCols}
         season={season}
+        isOwner={isOwner}
         onDelete={handleDelete}
         onUpdateStatus={handleUpdateStatus}
         onMarkPaid={handleMarkPaid}
@@ -767,6 +768,7 @@ const DataPage = ({
       {showModal && (
         <AddOrderModal
           season={season}
+          isOwner={isOwner}
           onClose={() => setShowModal(false)}
           onCreate={handleAddOrder}
           loading={loading}

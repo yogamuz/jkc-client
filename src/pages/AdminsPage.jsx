@@ -1,8 +1,9 @@
+import { Skeleton } from "../components/ui/Skeleton";
 import { useState, useEffect } from "react";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import AdminsTable from "../components/DataPages/AdminsTable.jsx";
-import AdminDetailPanel from "../components/DataPages/AdminDetailPanel";
+import { getWorkerRegistry } from "../services/workerRegistryService";
 import { getUsers, createUser } from "../services/authService";
 import { useWorkersColors, glow } from "../components/DataPages/workers.utils";
 import { useTheme } from "../context/ThemeContext";
@@ -25,9 +26,10 @@ const AdminsPage = () => {
   };
 
   const [admins, setAdmins] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [accountsReady, setAccountsReady] = useState(false);
+  const [workersReady, setWorkersReady] = useState(false);
   const [error, setError] = useState(null);
-  const [selectedAdmin, setSelectedAdmin] = useState(null);
+  const [workers, setWorkers] = useState([]);
 
   // Create admin form
   const [newUsername, setNewUsername] = useState("");
@@ -37,23 +39,27 @@ const AdminsPage = () => {
   const [createSuccess, setCreateSuccess] = useState("");
 
   const fetchAdmins = async () => {
-    setLoading(true);
     setError(null);
     try {
       const data = await getUsers();
-      setAdmins(data.users.filter((u) => u.role === "admin"));
+      setAdmins(data.users.filter((u) => u.role !== "owner"));
     } catch (err) {
       setError(err.message);
     } finally {
-      setLoading(false);
+      setAccountsReady(true);
     }
   };
 
   useEffect(() => {
     fetchAdmins();
+    getWorkerRegistry()
+      .then(({ data }) => setWorkers(data))
+      .catch((err) => setError(err.message))
+      .finally(() => setWorkersReady(true));
   }, []);
 
   const handleCreate = async () => {
+    if (createLoading) return;
     setCreateError("");
     setCreateSuccess("");
     if (!newUsername || !newPassword)
@@ -74,18 +80,6 @@ const AdminsPage = () => {
     }
   };
 
-  if (selectedAdmin) {
-    return (
-      <AdminDetailPanel
-        admin={selectedAdmin}
-        onBack={() => setSelectedAdmin(null)}
-        onDeleted={() => {
-          setSelectedAdmin(null);
-          fetchAdmins();
-        }}
-      />
-    );
-  }
 
   return (
     <div
@@ -139,7 +133,7 @@ const AdminsPage = () => {
               textShadow: glow(theme, `0 0 40px ${C.yellow}60`),
             }}
           >
-            Admins
+            Kelola Akun
           </h1>
           <div
             style={{
@@ -174,7 +168,7 @@ const AdminsPage = () => {
             marginBottom: "0.875rem",
           }}
         >
-          BUAT AKUN ADMIN
+          BUAT AKUN
         </div>
         <div
           style={{
@@ -200,6 +194,7 @@ const AdminsPage = () => {
             style={inputStyle}
           />
           <button
+            aria-busy={createLoading}
             onClick={handleCreate}
             disabled={createLoading}
             style={{
@@ -209,13 +204,18 @@ const AdminsPage = () => {
               padding: "0.6rem 1.25rem",
               fontWeight: 900,
               fontSize: "0.72rem",
+              minWidth: "7rem",
+              height: "34px",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
               letterSpacing: "2px",
               cursor: createLoading ? "not-allowed" : "pointer",
               fontFamily: "'Courier New', monospace",
               boxShadow: createLoading ? "none" : glow(theme, `0 0 14px ${C.yellow}40`),
             }}
           >
-            {createLoading ? "..." : "+ TAMBAH"}
+            {createLoading ? <Skeleton as="span" w={62} h={10} /> : "+ TAMBAH"}
           </button>
         </div>
         {createError && (
@@ -267,8 +267,9 @@ const AdminsPage = () => {
 
       <AdminsTable
         admins={admins}
-        loading={loading}
-        onSelectAdmin={setSelectedAdmin}
+        loading={!accountsReady || !workersReady}
+        workers={workers}
+        onChanged={fetchAdmins}
       />
     </div>
   );

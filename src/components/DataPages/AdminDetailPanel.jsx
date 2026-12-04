@@ -3,7 +3,9 @@ import { ChevronLeft } from "lucide-react";
 import CircuitBg from "../ui/CircuitBg";
 import CornerGlow from "../ui/CornerGlow";
 import ConfirmModal from "../ui/ConfirmModal";
-import { resetUserPassword, deleteUser } from "../../services/authService";
+import AccountAccessFields from "./AccountAccessFields";
+import AccountActivityPage from "../../pages/AccountActivityPage";
+import { resetUserPassword, deleteUser, updateUserAccess } from "../../services/authService";
 import { useWorkersColors, textGlow } from "./workers.utils";
 import { useTheme } from "../../context/ThemeContext";
 
@@ -20,7 +22,7 @@ const getInputStyle = (C) => ({
   letterSpacing: "1px",
 });
 
-const AdminDetailPanel = ({ admin, onBack, onDeleted }) => {
+const AdminDetailPanel = ({ admin, onBack, onDeleted, workers, onAccessUpdated }) => {
   const C = useWorkersColors();
   const { theme } = useTheme();
   const inputStyle = getInputStyle(C);
@@ -29,6 +31,29 @@ const AdminDetailPanel = ({ admin, onBack, onDeleted }) => {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  const [access, setAccess] = useState({
+    role: admin.role,
+    workerAccess: Boolean(admin.workerAccess),
+    workerId: admin.workerId || "",
+  });
+
+  const saveAccess = async (event) => {
+    event.preventDefault();
+    setError("");
+    setSuccess("");
+    if (!access.role) return setError("Pilih minimal satu role.");
+    setLoading(true);
+    try {
+      const { user } = await updateUserAccess(admin._id, access);
+      onAccessUpdated(user);
+      setSuccess("Akses akun berhasil diperbarui.");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleResetPw = async () => {
     setError("");
@@ -76,6 +101,13 @@ const AdminDetailPanel = ({ admin, onBack, onDeleted }) => {
     >
       <CircuitBg />
       <CornerGlow />
+      <form onSubmit={saveAccess} style={{ position: "relative", zIndex: 1, display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1rem" }}>
+        <AccountAccessFields access={access} onChange={setAccess} workers={workers} style={inputStyle} />
+        <button type="submit" disabled={loading}>Simpan akses</button>
+      </form>
+      {admin.role === "admin" && admin.workerId && (
+        <AccountActivityPage key={admin.workerId} section="admin" accountId={admin._id} />
+      )}
 
       {/* Header */}
       <div

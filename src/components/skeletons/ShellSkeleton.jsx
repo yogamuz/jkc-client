@@ -10,6 +10,7 @@ import NewSeasonSkeleton from "./NewSeasonSkeleton";
 import AdminsSkeleton from "./AdminsSkeleton";
 import AuditLogSkeleton from "./AuditLogSkeleton";
 import WorkerRegistrySkeleton from "./WorkerRegistrySkeleton";
+import { AccountActivitySkeleton, AdminPaymentsSkeleton, RateDashboardSkeleton } from "./AccountActivitySkeleton";
 
 // Skeleton milik masing-masing page, dipilih dari halaman aktif (URL)
 const PAGE_SKELETON = {
@@ -21,8 +22,18 @@ const PAGE_SKELETON = {
   rates: RateConfigSkeleton,
   newSeason: NewSeasonSkeleton,
   admins: AdminsSkeleton,
+  myWork: AccountActivitySkeleton,
+  myAdminIds: AccountActivitySkeleton,
+  adminPayments: AdminPaymentsSkeleton,
   auditLog: AuditLogSkeleton,
   workerRegistry: WorkerRegistrySkeleton,
+};
+
+export const PageLoadingSkeleton = ({ page, adminView = false, paymentDetail = false }) => {
+  if (page === "dashboard" && adminView) return <RateDashboardSkeleton />;
+  if (page === "adminPayments" && paymentDetail) return <AccountActivitySkeleton ownerView />;
+  const PageSkeleton = PAGE_SKELETON[page] || DataSkeleton;
+  return <PageSkeleton />;
 };
 
 const NAV_ROWS = 8;
@@ -31,7 +42,6 @@ const NAV_ROWS = 8;
 // page = null (mis. di /login) -> layar kosong polos, tanpa kerangka.
 const ShellSkeleton = ({ page }) => {
   const C = useSidebarColors();
-  const PageSkeleton = PAGE_SKELETON[page] || DashboardSkeleton;
 
   if (page === null) {
     return <div style={{ width: "100vw", height: "100vh", background: C.bg }} />;
@@ -78,7 +88,7 @@ const ShellSkeleton = ({ page }) => {
             <Skeleton w={34} h={34} />
             <Skeleton w={34} h={34} />
           </div>
-          <PageSkeleton />
+          <PageLoadingSkeleton page={page} />
         </main>
       </div>
     </div>

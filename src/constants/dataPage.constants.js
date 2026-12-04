@@ -99,6 +99,44 @@ export const cell = (bold, c = darkColors) => ({
   borderRight: `1px solid ${c.border}`,
 });
 
+export const tableFrame = (c) => ({
+  border: `1px solid ${c.yellow}60`,
+  background: c.panel,
+  overflow: "hidden",
+  position: "relative",
+  zIndex: 1,
+});
+
+export const tableHeader = (c) => ({
+  padding: "0.7rem 0.875rem",
+  fontSize: "0.6rem",
+  letterSpacing: "2px",
+  textAlign: "left",
+  color: c.yellow,
+  borderRight: `1px solid ${c.border}`,
+  background: c.bg,
+  fontFamily: "'Courier New', monospace",
+  fontWeight: 900,
+  whiteSpace: "nowrap",
+  textTransform: "uppercase",
+});
+
+export const tableRow = (index, c) => ({
+  borderBottom: `1px solid ${c.border}`,
+  background: index % 2 === 0 ? c.panel : c.rowAlt,
+});
+
+export const tableAction = (c, accent = c.cyan) => ({
+  padding: "4px 10px",
+  border: `1px solid ${accent}`,
+  color: accent,
+  background: "transparent",
+  fontFamily: "'Courier New', monospace",
+  fontWeight: 900,
+  fontSize: "0.65rem",
+  letterSpacing: "1px",
+});
+
 /* ── Shared input style ── */
 export const getInputS = (c = darkColors) => ({
   background: c.bg,

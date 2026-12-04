@@ -24,6 +24,7 @@ const OrderTable = ({
   allCols,
   extraCols,
   season,
+  isOwner,
   onDelete,
   onUpdateStatus,
   onMarkPaid,
@@ -535,6 +536,7 @@ const OrderTable = ({
         <EditOrderModal
           order={editOrder}
           season={season}
+          isOwner={isOwner}
           onClose={() => setEditOrder(null)}
           onUpdate={handleUpdate}
           loading={loading}

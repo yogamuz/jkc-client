@@ -1,5 +1,5 @@
-import { useEffect, useState, useCallback } from "react";
-import { ChevronLeft, FileDown } from "lucide-react";
+import { useEffect, useState, useCallback, useRef } from "react";
+import { ChevronLeft, FileDown, ClipboardList, Wallet, Banknote, CircleDollarSign } from "lucide-react";
 import CircuitBg from "../ui/CircuitBg";
 import CornerGlow from "../ui/CornerGlow";
 import {
@@ -28,12 +28,13 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
   const [seasonId, setSeasonId] = useState("");
   const [paidFilter, setPaidFilter] = useState("ALL");
   const [page, setPage] = useState(1);
-  const [refresh, setRefresh] = useState(0);
+  const [savingPaid, setSavingPaid] = useState(false);
+  const detailRequest = useRef(null);
   const [exporting, setExporting] = useState(false);
   const detailPath = `/api/workers/${encodeURIComponent(workerName)}`;
 
-  const fetchDetail = useCallback(async (signal) => {
-    setLoading(true);
+  const fetchDetail = useCallback(async (signal, background = false) => {
+    if (!background) setLoading(true);
     setError(null);
     try {
       const params = new URLSearchParams({ seasonId, page, paidFilter });
@@ -42,23 +43,51 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
     } catch (err) {
       if (!signal.aborted) setError(err.message);
     } finally {
-      if (!signal.aborted) setLoading(false);
+      if (!signal.aborted && !background) setLoading(false);
     }
   }, [detailPath, seasonId, page, paidFilter]);
-  const handleTogglePaid = async (h) => {
+  const handleTogglePaid = async (row) => {
+    if (savingPaid || loading) return;
+    const signal = detailRequest.current?.signal;
+    setSavingPaid(true);
+    setError(null);
+
     try {
-      await markWorkerPaid(h.orderId, workerName, !h.isPaid);
-      setRefresh((value) => value + 1);
+      const { data } = await markWorkerPaid(row.orderId, workerName, !row.isPaid);
+      if (signal?.aborted) return;
+      const worker = data.workers.find((entry) => entry.name === workerName.toUpperCase());
+      const amount = row.salary || 0;
+      const paidDelta = worker.isPaid === row.isPaid ? 0 : worker.isPaid ? amount : -amount;
+      const matchesFilter = paidFilter === "ALL" || worker.isPaid === (paidFilter === "PAID");
+
+      setDetail((current) => ({
+        ...current,
+        totalPaid: current.totalPaid + paidDelta,
+        totalUnpaid: current.totalUnpaid - paidDelta,
+        history: current.history.flatMap((entry) => {
+          if (entry.orderId !== row.orderId) return [entry];
+          return matchesFilter ? [{ ...entry, isPaid: worker.isPaid, paidAt: worker.paidAt }] : [];
+        }),
+      }));
+
+      if (!matchesFilter && page > 1 && detail.history.length === 1 && page === detail.totalPages) {
+        setPage((value) => value - 1);
+      } else if (!matchesFilter && page < detail.totalPages && signal) {
+        await fetchDetail(signal, true);
+      }
     } catch (err) {
-      setError(err.message);
+      if (!signal?.aborted) setError(err.message);
+    } finally {
+      setSavingPaid(false);
     }
   };
 
   useEffect(() => {
     const controller = new AbortController();
+    detailRequest.current = controller;
     fetchDetail(controller.signal);
     return () => controller.abort();
-  }, [fetchDetail, refresh]);
+  }, [fetchDetail]);
 
   const handleExport = async () => {
     setExporting(true);
@@ -74,21 +103,24 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
 
   const statCards = detail
     ? [
-        { label: "TOTAL ORDER", value: detail.totalOrders, accent: C.yellow },
+        { label: "TOTAL ORDER", value: detail.totalOrders, accent: C.yellow, Icon: ClipboardList },
         {
           label: "TOTAL PENDAPATAN",
           value: fmtRp(detail.totalEarned),
           accent: C.cyan,
+          Icon: Wallet,
         },
         {
           label: "TOTAL DIBAYAR",
           value: fmtRp(detail.totalPaid),
           accent: C.green,
+          Icon: Banknote,
         },
         {
           label: "BELUM DIBAYAR",
           value: fmtRp(detail.totalUnpaid),
           accent: C.magenta,
+          Icon: CircleDollarSign,
         },
       ]
     : [];
@@ -193,6 +225,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
           {["ALL", "UNPAID", "PAID"].map((f) => (
             <button
               key={f}
+              disabled={savingPaid}
               onClick={() => { setPage(1); setPaidFilter(f); }}
               style={{
                 background:
@@ -229,6 +262,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
           ))}
           <select
             value={seasonId}
+            disabled={savingPaid}
             onChange={(e) => { setPage(1); setSeasonId(e.target.value); }}
             style={{
               background: C.bg,
@@ -295,6 +329,8 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
         >
           {statCards.map((s) => (
             <div key={s.label} style={glassCard(s.accent, C)}>
+              <s.Icon aria-hidden="true" size={20} strokeWidth={1.5}
+                style={{ position: "absolute", top: "14px", right: "14px", color: s.accent, opacity: 0.7 }} />
               <div
                 style={{
                   fontSize: "0.55rem",
@@ -303,6 +339,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
                   letterSpacing: "2.5px",
                   fontFamily: "'Courier New', monospace",
                   marginBottom: "6px",
+                  paddingRight: "26px",
                 }}
               >
                 {s.label}
@@ -496,7 +533,9 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
                       {fmtRp(h.salary)}
                     </td>
                     <td style={{ ...cell(false, C), verticalAlign: "middle" }}>
-                      <span
+                      <button
+                        type="button"
+                        disabled={savingPaid}
                         onClick={() => handleTogglePaid(h)}
                         style={{
                           display: "inline-block",
@@ -516,7 +555,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
                         }}
                       >
                         {h.isPaid ? "PAID" : "UNPAID"}
-                      </span>
+                      </button>
                     </td>
                   </tr>
                 ))
@@ -525,7 +564,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
           </table>
         </div>
         <TablePagination C={C} page={detail?.page ?? 1}
-          totalPages={detail?.totalPages ?? 1} onPageChange={setPage} loading={loading} />
+          totalPages={detail?.totalPages ?? 1} onPageChange={setPage} loading={loading || savingPaid} />
       </div>
     </div>
   );

@@ -8,10 +8,11 @@ import useOrderForm from "./OrderForm/useOrderForm";
 import useWorkerOptions from "./OrderForm/useWorkerOptions";
 import OrderModalShell from "./OrderForm/OrderModalShell";
 import OrderBasicFields from "./OrderForm/OrderBasicFields";
+import OrderFeeFields from "./OrderForm/OrderFeeFields";
 import WorkersSection from "./OrderForm/WorkersSection";
 import { DEFAULT_TIERS, getCurrentTime } from "./OrderForm/orderForm.constants";
 
-const AddOrderModal = ({ season, onClose, onCreate, loading }) => {
+const AddOrderModal = ({ season, onClose, onCreate, loading, isOwner }) => {
   const C = useDataPageColors();
   const inputS = getInputS(C);
   const labelS = getLabelS(C);
@@ -23,6 +24,7 @@ const AddOrderModal = ({ season, onClose, onCreate, loading }) => {
 
   const orderForm = useOrderForm(
     {
+      feeAdminId: null,
       customerName: "",
       date: (() => {
         const d = new Date();
@@ -55,7 +57,7 @@ const AddOrderModal = ({ season, onClose, onCreate, loading }) => {
       : DEFAULT_TIERS;
 
   const handleSubmit = () => {
-    if (!validate()) return;
+    if ((isOwner && form.feeAdminId === "") || !validate()) return;
 
     const finalTime = time || getCurrentTime();
 
@@ -65,6 +67,7 @@ const AddOrderModal = ({ season, onClose, onCreate, loading }) => {
     onCreate({
       seasonId: season.id,
       customerName: form.customerName,
+      ...(isOwner && { feeAdminId: form.feeAdminId }),
       date: `${form.date}T${finalTime}:00+07:00`,
       category: form.category,
       payment: form.payment,
@@ -105,8 +108,13 @@ const AddOrderModal = ({ season, onClose, onCreate, loading }) => {
       headerBg="rgba(255,230,0,0.04)"
       submitLabel="SIMPAN"
       loading={loading}
+      submitDisabled={isOwner && form.feeAdminId === ""}
       onClose={onClose}
       onSubmit={handleSubmit}
+      footerStart={isOwner && (
+        <OrderFeeFields C={C} inputS={inputS} value={form.feeAdminId}
+          onChange={(value) => setField("feeAdminId", value)} />
+      )}
     >
       <OrderBasicFields
         C={C}

@@ -1,7 +1,7 @@
 import SeasonCountdown from "../SeasonCountdown";
 import { glow } from "./dashboard.utils";
 
-const DashboardHeader = ({ C, theme, activeSeason }) => (
+const DashboardHeader = ({ C, theme, activeSeason, ratesOnly }) => (
   <div style={{ marginBottom: "2rem", position: "relative", zIndex: 1 }}>
     <div
       style={{
@@ -13,7 +13,7 @@ const DashboardHeader = ({ C, theme, activeSeason }) => (
         marginBottom: "4px",
       }}
     >
-      OVERVIEW
+      {ratesOnly ? "DASHBOARD" : "OVERVIEW"}
     </div>
     <h1
       style={{
@@ -27,7 +27,7 @@ const DashboardHeader = ({ C, theme, activeSeason }) => (
         lineHeight: 0.9,
       }}
     >
-      Dashboard
+      {ratesOnly ? "Rate Harga" : "Dashboard"}
     </h1>
     <div
       style={{
@@ -38,12 +38,14 @@ const DashboardHeader = ({ C, theme, activeSeason }) => (
         boxShadow: glow(theme, `0 0 10px ${C.yellow}`),
       }}
     />
-    <div style={{ marginTop: "14px" }}>
-      <SeasonCountdown
-        startDate={activeSeason?.startDate}
-        endDate={activeSeason?.endDate}
-      />
-    </div>
+    {!ratesOnly && (
+      <div style={{ marginTop: "14px" }}>
+        <SeasonCountdown
+          startDate={activeSeason?.startDate}
+          endDate={activeSeason?.endDate}
+        />
+      </div>
+    )}
   </div>
 );
 

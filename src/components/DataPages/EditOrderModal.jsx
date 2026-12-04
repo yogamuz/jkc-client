@@ -7,6 +7,7 @@ import useOrderForm from "./OrderForm/useOrderForm";
 import useWorkerOptions from "./OrderForm/useWorkerOptions";
 import OrderModalShell from "./OrderForm/OrderModalShell";
 import OrderBasicFields from "./OrderForm/OrderBasicFields";
+import OrderFeeFields from "./OrderForm/OrderFeeFields";
 import WorkersSection from "./OrderForm/WorkersSection";
 import {
   DEFAULT_TIERS,
@@ -19,7 +20,7 @@ import {
 const toPlainObject = (val) =>
   val ? Object.fromEntries(val instanceof Map ? val : Object.entries(val)) : {};
 
-const EditOrderModal = ({ order, season, onClose, onUpdate, loading }) => {
+const EditOrderModal = ({ order, season, onClose, onUpdate, loading, isOwner }) => {
   const C = useDataPageColors();
   const inputS = getInputS(C);
   const labelS = getLabelS(C);
@@ -33,8 +34,14 @@ const EditOrderModal = ({ order, season, onClose, onUpdate, loading }) => {
           .rates.map((r) => r.tier)
       : DEFAULT_TIERS;
 
+  const fee = order.adminInputFee;
+  const originalFeeAdminId = fee
+    ? fee.accountId || order.createdBy?._id || order.createdBy?.id || order.createdBy || ""
+    : null;
+
   const orderForm = useOrderForm(
     {
+      feeAdminId: originalFeeAdminId,
       customerName: order.customerName || "",
       date: order.date ? new Date(order.date).toISOString().split("T")[0] : "",
       time: order.date
@@ -84,7 +91,7 @@ const EditOrderModal = ({ order, season, onClose, onUpdate, loading }) => {
   const workerOptions = useWorkerOptions(season?.id);
 
   const handleSubmit = () => {
-    if (!validate()) return;
+    if ((isOwner && form.feeAdminId === "") || !validate()) return;
 
     const rawPrice = String(form.price).replace(/\./g, "");
     const finalTime = form.time || getCurrentTime();
@@ -94,6 +101,7 @@ const EditOrderModal = ({ order, season, onClose, onUpdate, loading }) => {
 
     onUpdate(order.id, {
       customerName: form.customerName,
+      ...(isOwner && form.feeAdminId !== originalFeeAdminId && { feeAdminId: form.feeAdminId }),
       date: `${form.date}T${finalTime}:00+07:00`,
       category: form.category,
       payment: form.payment,
@@ -135,8 +143,13 @@ const EditOrderModal = ({ order, season, onClose, onUpdate, loading }) => {
       headerBg="rgba(0,229,255,0.04)"
       submitLabel="SIMPAN PERUBAHAN"
       loading={loading}
+      submitDisabled={isOwner && form.feeAdminId === ""}
       onClose={onClose}
       onSubmit={handleSubmit}
+      footerStart={isOwner && (
+        <OrderFeeFields C={C} inputS={inputS} value={form.feeAdminId}
+          onChange={(value) => setField("feeAdminId", value)} paid={Boolean(fee?.paidAt)} />
+      )}
     >
       <OrderBasicFields
         C={C}

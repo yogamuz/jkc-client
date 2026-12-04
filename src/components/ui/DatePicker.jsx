@@ -21,7 +21,8 @@ const DAYS = ["M", "S", "R", "K", "J", "S", "M"];
 // Minimal jumlah hari bulan sebelumnya yang ditampilkan di atas grid
 const PREV_DAYS_MIN = 7;
 
-const DatePicker = ({ value, onChange, style = {} }) => {
+const DatePicker = ({ value, onChange, style = {}, locale = "id-ID", ariaLabel }) => {
+  const english = locale === "en-GB";
   const today = new Date();
 
   const parseVal = () => {
@@ -80,12 +81,12 @@ const DatePicker = ({ value, onChange, style = {} }) => {
 
   const selected = value ? new Date(value + "T00:00:00") : null;
   const label = selected
-    ? selected.toLocaleDateString("id-ID", {
+    ? selected.toLocaleDateString(locale, {
         day: "numeric",
         month: "short",
         year: "numeric",
       })
-    : "Pilih tanggal";
+    : english ? "Select date" : "Pilih tanggal";
 
   const prevMonth = () =>
     setView((v) =>
@@ -218,7 +219,7 @@ const DatePicker = ({ value, onChange, style = {} }) => {
                 letterSpacing: "1px",
               }}
             >
-              {MONTHS[view.month]} {view.year}
+              {english ? new Date(view.year, view.month, 1).toLocaleDateString(locale, { month: "short" }) : MONTHS[view.month]} {view.year}
             </span>
             <button onClick={nextMonth} style={navBtn}>
               ›
@@ -234,7 +235,7 @@ const DatePicker = ({ value, onChange, style = {} }) => {
               marginBottom: "4px",
             }}
           >
-            {DAYS.map((d, i) => (
+            {(english ? ["M", "T", "W", "T", "F", "S", "S"] : DAYS).map((d, i) => (
               <div
                 key={i}
                 style={{
@@ -306,7 +307,7 @@ const DatePicker = ({ value, onChange, style = {} }) => {
               fontFamily: "monospace",
             }}
           >
-            HARI INI
+            {english ? "TODAY" : "HARI INI"}
           </button>
         </div>,
         document.body,
@@ -318,7 +319,7 @@ const DatePicker = ({ value, onChange, style = {} }) => {
       ref={triggerRef}
       style={{ position: "relative", display: "inline-block" }}
     >
-      <button onClick={handleOpen} style={BASE}>
+      <button type="button" aria-label={ariaLabel} onClick={handleOpen} style={BASE}>
         {label}
       </button>
       {calendar}

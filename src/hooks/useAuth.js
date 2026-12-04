@@ -33,7 +33,11 @@ const useAuth = () => {
   };
 
   const logout = async () => {
-    await logoutUser();
+    try {
+      await logoutUser();
+    } catch (err) {
+      if (err.status !== 401) throw err;
+    }
     setUser(null);
   };
   return { login, logout, checkSession, loading, error, user, setUser };

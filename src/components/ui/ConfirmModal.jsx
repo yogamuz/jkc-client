@@ -1,3 +1,4 @@
+import { Skeleton } from "./Skeleton";
 import { useEffect } from "react";
 import { useDataPageColors } from "../../constants/dataPage.constants";
 
@@ -110,6 +111,7 @@ const ConfirmModal = ({
           )}
           <button
             onClick={onConfirm}
+            aria-busy={loading}
             disabled={loading}
             style={{
               background: loading ? "transparent" : accent,
@@ -124,7 +126,7 @@ const ConfirmModal = ({
               letterSpacing: "1.5px",
             }}
           >
-            {loading ? "..." : confirmText}
+            {loading ? <Skeleton as="span" w={72} h={10} /> : confirmText}
           </button>
         </div>
       </div>

@@ -1,10 +1,7 @@
-import { useState } from "react";
 import { LogOut } from "lucide-react";
-import { changePassword } from "../../services/authService";
 import { useSidebarColors } from "./sidebar/SidebarTokens";
 import SidebarUserInfo from "./sidebar/SidebarUserInfo";
 import SidebarNav from "./sidebar/SidebarNav";
-import AccountModal from "./sidebar/AccountModal";
 import ThemeToggle from "./sidebar/ThemeToggle";
 
 const Sidebar = ({
@@ -19,45 +16,6 @@ const Sidebar = ({
   onAvatarUpdate,
 }) => {
   const C = useSidebarColors();
-  const [showChangePw, setShowChangePw] = useState(false);
-
-  const [pwForm, setPwForm] = useState({
-    currentPassword: "",
-    newPassword: "",
-  });
-  const [formLoading, setFormLoading] = useState(false);
-  const [formError, setFormError] = useState("");
-  const [formSuccess, setFormSuccess] = useState("");
-
-  const resetFormState = () => {
-    setFormError("");
-    setFormSuccess("");
-  };
-
-  const closeModals = () => {
-    setShowChangePw(false);
-    resetFormState();
-    setPwForm({ currentPassword: "", newPassword: "" });
-  };
-
-  const handleChangePw = async () => {
-    resetFormState();
-    if (!pwForm.currentPassword || !pwForm.newPassword)
-      return setFormError("Semua field wajib diisi.");
-    if (pwForm.newPassword.length < 6)
-      return setFormError("Password baru minimal 6 karakter.");
-    setFormLoading(true);
-    try {
-      await changePassword(pwForm);
-      setFormSuccess("Password berhasil diubah. Silakan login ulang.");
-      setPwForm({ currentPassword: "", newPassword: "" });
-      setTimeout(() => onLogout(), 1500);
-    } catch (err) {
-      setFormError(err.message);
-    } finally {
-      setFormLoading(false);
-    }
-  };
 
   return (
     <>
@@ -142,14 +100,7 @@ const Sidebar = ({
           user={user}
           onNavigate={onNavigate}
           onSelectSeason={onSelectSeason}
-          onOpenChangePw={() => {
-            setShowChangePw(true);
-            resetFormState();
-          }}
-          onOpenManageAdmin={() => {
-            closeModals();
-            onNavigate("admins");
-          }}
+          onOpenManageAdmin={() => onNavigate("admins")}
         />
 
         {/* Theme toggle */}
@@ -199,17 +150,6 @@ const Sidebar = ({
         </div>
       </aside>
 
-      {showChangePw && (
-        <AccountModal
-          pwForm={pwForm}
-          setPwForm={setPwForm}
-          formError={formError}
-          formSuccess={formSuccess}
-          formLoading={formLoading}
-          onChangePw={handleChangePw}
-          onClose={closeModals}
-        />
-      )}
     </>
   );
 };

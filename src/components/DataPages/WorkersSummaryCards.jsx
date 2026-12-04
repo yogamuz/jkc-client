@@ -1,4 +1,4 @@
-import { Users, TrendingUp, Wallet, AlertCircle } from "lucide-react";
+import { Users, ClipboardList, Wallet, CircleDollarSign } from "lucide-react";
 import { useWorkersColors, glassCard, fmtRp, textGlow } from "./workers.utils";
 import { useTheme } from "../../context/ThemeContext";
 
@@ -11,9 +11,9 @@ const WorkersSummaryCards = ({ workers }) => {
 
   const summaryCards = [
     { label: "TOTAL WORKER", value: workers.length, accent: C.yellow, Icon: Users },
-    { label: "TOTAL ORDER", value: totalOrders, accent: C.cyan, Icon: TrendingUp },
+    { label: "TOTAL ORDER", value: totalOrders, accent: C.cyan, Icon: ClipboardList },
     { label: "TOTAL EARNED", value: fmtRp(totalEarned), accent: C.green, Icon: Wallet },
-    { label: "BELUM DIBAYAR", value: fmtRp(totalUnpaid), accent: C.magenta, Icon: AlertCircle },
+    { label: "BELUM DIBAYAR", value: fmtRp(totalUnpaid), accent: C.magenta, Icon: CircleDollarSign },
   ];
 
   return (
@@ -30,7 +30,7 @@ const WorkersSummaryCards = ({ workers }) => {
           <div style={{ position: "absolute", top: "14px", right: "14px", color: s.accent, opacity: 0.7 }}>
             <s.Icon size={20} strokeWidth={1.5} />
           </div>
-          <div style={{ fontSize: "0.55rem", color: C.muted, fontWeight: 700, letterSpacing: "2.5px", fontFamily: "'Courier New', monospace", marginBottom: "6px" }}>
+          <div style={{ fontSize: "0.55rem", color: C.muted, fontWeight: 700, letterSpacing: "2.5px", fontFamily: "'Courier New', monospace", marginBottom: "6px", paddingRight: "26px" }}>
             {s.label}
           </div>
           <div style={{

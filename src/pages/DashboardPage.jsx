@@ -1,3 +1,4 @@
+import { ActiveRatesSkeleton } from "../components/skeletons/AccountActivitySkeleton";
 import { useContext, useEffect } from "react";
 import useOrder from "../hooks/useOrder";
 import useSeasonAnalytics from "../hooks/useSeasonAnalytics";
@@ -13,12 +14,8 @@ import AnalyticsPreview from "../components/Dashboard/AnalyticsPreview";
 
 // ── Main ─────────────────────────────────────────────────
 
-const DashboardPage = ({ onNavigate, seasons = [], user }) => {
-  const C = useDashboardColors();
-  const { theme } = useContext(ThemeContext);
+const OwnerDashboard = ({ C, theme, activeSeason, onNavigate, ratesPanel }) => {
   const { dashboard, fetchDashboard, loading: loadingDashboard } = useOrder();
-  const isOwner = user?.role === "owner";
-  const activeSeason = seasons.find((s) => s.isActive) || seasons[0] || null;
   const { analytics, loading: loadingAnalytics } = useSeasonAnalytics(activeSeason?.id);
   const loading = loadingDashboard || loadingAnalytics;
 
@@ -27,40 +24,22 @@ const DashboardPage = ({ onNavigate, seasons = [], user }) => {
   }, [fetchDashboard]);
 
   return (
-    <div
-      style={{
-        padding: "clamp(1rem, 4vw, 2.5rem)",
-        background: C.bg,
-        minHeight: "100vh",
-        position: "relative",
-        overflow: "hidden",
-      }}
-    >
-      <CircuitBg />
-      <CornerGlow />
-
-      <DashboardHeader C={C} theme={theme} activeSeason={activeSeason} />
-
+    <>
       <StatCards
         C={C}
         theme={theme}
         dashboard={dashboard}
         loading={loading}
-        isOwner={isOwner}
+        isOwner
       />
 
-      <ActiveRatesPanel
-        C={C}
-        theme={theme}
-        activeSeason={activeSeason}
-        onNavigate={onNavigate}
-      />
+      {ratesPanel}
 
       <AnalyticsPreview
         C={C}
         theme={theme}
         activeSeason={activeSeason}
-        isOwner={isOwner}
+        isOwner
         analytics={analytics}
         summary={analytics?.summary}
         workerSummary={analytics?.workerSummary}
@@ -86,6 +65,37 @@ const DashboardPage = ({ onNavigate, seasons = [], user }) => {
           <Skeleton w={96} h={10} />
         </div>
       )}
+    </>
+  );
+};
+
+const DashboardPage = ({ onNavigate, seasons = [], seasonsLoading, user }) => {
+  const C = useDashboardColors();
+  const { theme } = useContext(ThemeContext);
+  const isOwner = user?.role === "owner";
+  const activeSeason = seasons.find((season) => season.isActive) || seasons[0] || null;
+  const ratesPanel = seasonsLoading && !activeSeason ? <ActiveRatesSkeleton /> : (
+    <ActiveRatesPanel C={C} theme={theme} activeSeason={activeSeason} onNavigate={isOwner ? onNavigate : undefined} />
+  );
+
+  return (
+    <div
+      style={{
+        padding: "clamp(1rem, 4vw, 2.5rem)",
+        background: C.bg,
+        minHeight: "100vh",
+        position: "relative",
+        overflow: "hidden",
+      }}
+    >
+      <CircuitBg />
+      <CornerGlow />
+
+      <DashboardHeader C={C} theme={theme} activeSeason={activeSeason} ratesOnly={!isOwner} />
+
+      {isOwner ? (
+        <OwnerDashboard C={C} theme={theme} activeSeason={activeSeason} onNavigate={onNavigate} ratesPanel={ratesPanel} />
+      ) : ratesPanel}
     </div>
   );
 };

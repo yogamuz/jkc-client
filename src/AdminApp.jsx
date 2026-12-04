@@ -1,3 +1,4 @@
+import { getMe } from "./services/authService";
 import { lazy, Suspense, useState, useEffect } from "react";
 import SoftAurora from "./components/SoftAurora";
 import Sidebar from "./components/ui/Sidebar";
@@ -13,7 +14,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 import PriceUpdateNotif from "./components/PriceUpdateNotif";
-import ShellSkeleton from "./components/skeletons/ShellSkeleton";
+import ShellSkeleton, { PageLoadingSkeleton } from "./components/skeletons/ShellSkeleton";
 
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
@@ -24,13 +25,19 @@ const NewSeasonPage = lazy(() => import("./pages/NewSeasonPage"));
 const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"));
 const TrendPage = lazy(() => import("./pages/TrendPage"));
 const AdminsPage = lazy(() => import("./pages/AdminsPage"));
+const AdminPaymentsPage = lazy(() => import("./pages/AdminPaymentsPage"));
 const AuditLogPage = lazy(() => import("./pages/AuditLogPage"));
 const WorkerRegistryPage = lazy(() => import("./pages/WorkerRegistryPage"));
 const SiteSettingsPage = lazy(() => import("./pages/SiteSettingsPage"));
 const SpendersPage = lazy(() => import("./pages/SpendersPage"));
 
 // ── Pemetaan nama halaman (state lama) <-> segmen URL ─────
+const AccountActivityPage = lazy(() => import("./pages/AccountActivityPage"));
+
 const PAGE_PATH = {
+  myWork: "my-work",
+  myAdminIds: "my-admin-ids",
+  adminPayments: "admin-payments",
   dashboard: "dashboard",
   data: "data",
   newSeason: "new-season",
@@ -178,7 +185,7 @@ const AnalyticsHub = ({ season, seasons, isOwner }) => {
 
 function AdminApp() {
   const { user, setUser, checkSession, logout } = useAuth();
-  const { seasons, fetchAll } = useSeason();
+  const { seasons, fetchAll, loading: seasonsLoading } = useSeason();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -266,9 +273,34 @@ function AdminApp() {
     checkSession().finally(() => setChecking(false));
   }, []);
   const userId = user?.id;
+  const workerOnly = user?.role === "worker";
+  const role = user?.role;
   useEffect(() => {
-    if (userId) fetchAll();
-  }, [userId, fetchAll]);
+    if (!userId || role === "owner") return;
+    let request;
+    const validateSession = async () => {
+      request?.abort();
+      const controller = new AbortController();
+      request = controller;
+      try {
+        await getMe(controller.signal);
+      } catch (err) {
+        if (!controller.signal.aborted && err.status === 401) {
+          clearAppCaches();
+          setUser(null);
+        }
+      }
+    };
+
+    window.addEventListener("focus", validateSession);
+    return () => {
+      window.removeEventListener("focus", validateSession);
+      request?.abort();
+    };
+  }, [userId, role, setUser]);
+  useEffect(() => {
+    if (userId && !workerOnly) fetchAll();
+  }, [userId, workerOnly, fetchAll]);
   // Sinkronkan season dari URL (link langsung / back-forward)
   useEffect(() => {
     if (urlSeasonId && urlSeasonId !== activeSeasonId) {
@@ -349,15 +381,22 @@ function AdminApp() {
 
   // Sudah login tapi masih di /login atau /admin kosong -> masuk dashboard
   if (/^\/(login|admin)\/?$/.test(location.pathname))
-    return <Navigate to="/admin/dashboard" replace />;
+    return <Navigate to={workerOnly ? "/admin/my-work" : "/admin/dashboard"} replace />;
 
   const renderPage = () => {
+    if (workerOnly && activePage === "dashboard") return <Navigate to="/admin/my-work" replace />;
+    if (workerOnly && activePage !== "myWork") return <AccessDenied />;
     switch (activePage) {
+      case "myWork":
+        return user.workerAccess ? <AccountActivityPage section="worker" /> : <AccessDenied />;
+      case "myAdminIds":
+        return user.role === "admin" ? <AccountActivityPage section="admin" /> : <AccessDenied />;
       case "dashboard":
         return (
           <DashboardPage
             onNavigate={setActivePage}
             seasons={seasons}
+            seasonsLoading={seasonsLoading}
             user={user}
           />
         );
@@ -401,6 +440,8 @@ function AdminApp() {
         ) : (
           <AccessDenied />
         );
+      case "adminPayments":
+        return user.role === "owner" ? <AdminPaymentsPage accountId={segs[1]} /> : <AccessDenied />;
       case "admins":
         return user.role === "owner" ? <AdminsPage /> : <AccessDenied />;
       case "auditLog":
@@ -526,7 +567,9 @@ function AdminApp() {
             <ThemeToggle iconOnly />
           </div>
           <ErrorBoundary key={activePage}>
-            <Suspense fallback={<p role="status">Memuat halaman?</p>}>
+            <Suspense fallback={
+              <PageLoadingSkeleton page={activePage} adminView={user.role === "admin"} paymentDetail={Boolean(segs[1])} />
+            }>
               {renderPage()}
             </Suspense>
           </ErrorBoundary>

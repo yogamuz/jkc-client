@@ -1,5 +1,5 @@
 import { useRef, useCallback, useState } from "react";
-import { Camera } from "lucide-react";
+import { Camera, Crown, Hammer, ShieldCheck } from "lucide-react";
 import { centerCrop, makeAspectCrop } from "react-image-crop";
 import "react-image-crop/dist/ReactCrop.css";
 import { uploadAvatar } from "../../../services/authService";
@@ -8,6 +8,11 @@ import CropAvatarModal from "./CropAvatarModal";
 
 const SidebarUserInfo = ({ user, onAvatarUpdate }) => {
   const C = useSidebarColors();
+  const roles = [
+    user?.role === "owner" && { label: "Owner", Icon: Crown, color: C.yellow },
+    user?.role === "admin" && { label: "Admin", Icon: ShieldCheck, color: C.cyan },
+    (user?.role === "worker" || user?.workerAccess) && { label: "Worker", Icon: Hammer, color: C.yellow },
+  ].filter(Boolean);
   const [cropModal, setCropModal] = useState(false);
   const [imgSrc, setImgSrc] = useState("");
   const [crop, setCrop] = useState();
@@ -177,32 +182,45 @@ const SidebarUserInfo = ({ user, onAvatarUpdate }) => {
             />
           </div>
 
-          {/* Username + role */}
-          <div>
-            <div
-              style={{
-                fontSize: "0.88rem",
-                color: C.text,
-                fontWeight: 900,
-                fontFamily: "'Courier New', monospace",
-                letterSpacing: "-0.5px",
-              }}
-            />
-            <div
-              style={{
-                display: "inline-block",
-                marginTop: "4px",
-                padding: "2px 8px",
-                background: "transparent",
-                color: C.yellow,
-                fontSize: "0.55rem",
-                fontWeight: 900,
-                letterSpacing: "2px",
-                border: `1px solid ${C.yellow}`,
-                fontFamily: "'Courier New', monospace",
-              }}
-            >
-              {user?.role?.toUpperCase() || "ADMIN"}
+          <div style={{ minWidth: 0, flex: 1 }}>
+            {user?.username && (
+              <div
+                title={user.username}
+                style={{
+                  fontSize: "0.85rem",
+                  color: C.text,
+                  fontWeight: 900,
+                  fontFamily: "'Courier New', monospace",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                  marginBottom: "5px",
+                }}
+              >
+                {user.username}
+              </div>
+            )}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
+              {roles.map(({ label, Icon, color }) => (
+                <span key={label} style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "3px",
+                  padding: "2px 4px",
+                  color,
+                  border: `1px solid ${color}60`,
+                  borderRadius: "4px",
+                  background: `${color}12`,
+                  fontSize: "0.57rem",
+                  fontWeight: 700,
+                  textTransform: "uppercase",
+                  fontFamily: "'Courier New', monospace",
+                  whiteSpace: "nowrap",
+                }}>
+                  <Icon aria-hidden="true" size={11} strokeWidth={1.75} />
+                  {label}
+                </span>
+              ))}
             </div>
           </div>
         </div>

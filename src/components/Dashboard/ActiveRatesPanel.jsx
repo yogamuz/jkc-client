@@ -63,34 +63,36 @@ const ActiveRatesPanel = ({ C, theme, activeSeason, onNavigate }) => {
             </span>
           )}
         </span>
-        <button
-          onClick={() => onNavigate("rates")}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "0.4rem",
-            background: "transparent",
-            border: `1px solid ${C.yellow}`,
-            color: C.yellow,
-            padding: "4px 12px",
-            cursor: "pointer",
-            fontSize: "0.6rem",
-            fontWeight: 900,
-            letterSpacing: "2px",
-            fontFamily: "'Courier New', monospace",
-            flexShrink: 0,
-          }}
-          onMouseEnter={(e) =>
-            (e.currentTarget.style.background = "rgba(255,230,0,0.08)")
-          }
-          onMouseLeave={(e) =>
-            (e.currentTarget.style.background = "transparent")
-          }
-        >
-          <SlidersHorizontal size={11} strokeWidth={2} />
-          UBAH RATE
-          <ArrowRight size={11} strokeWidth={2} />
-        </button>
+        {onNavigate && (
+          <button
+            onClick={() => onNavigate("rates")}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.4rem",
+              background: "transparent",
+              border: `1px solid ${C.yellow}`,
+              color: C.yellow,
+              padding: "4px 12px",
+              cursor: "pointer",
+              fontSize: "0.6rem",
+              fontWeight: 900,
+              letterSpacing: "2px",
+              fontFamily: "'Courier New', monospace",
+              flexShrink: 0,
+            }}
+            onMouseEnter={(e) =>
+              (e.currentTarget.style.background = "rgba(255,230,0,0.08)")
+            }
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.background = "transparent")
+            }
+          >
+            <SlidersHorizontal size={11} strokeWidth={2} />
+            UBAH RATE
+            <ArrowRight size={11} strokeWidth={2} />
+          </button>
+        )}
       </div>
 
       {!activeRates ? (
@@ -104,7 +106,7 @@ const ActiveRatesPanel = ({ C, theme, activeSeason, onNavigate }) => {
             fontSize: "0.72rem",
           }}
         >
-          BELUM ADA RATE — SET DI RATE CONFIG
+          {onNavigate ? "BELUM ADA RATE - SET DI RATE CONFIG" : "BELUM ADA RATE AKTIF"}
         </div>
       ) : (
         <div style={{ overflowX: "auto" }}>
