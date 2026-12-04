@@ -54,7 +54,6 @@ const RateForm = ({
     return TIER_PRESETS.map((tier) => ({ ...emptyRate(), tier }));
   });
   const [note, setNote] = useState("");
-  const [usePreset, setUsePreset] = useState(true);
 
   // ── Admin fee — terpisah dari rates, owner-only, tidak snapshot per tier ──
   const [adminFeeDisplay, setAdminFeeDisplay] = useState(

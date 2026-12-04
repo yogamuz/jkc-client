@@ -160,7 +160,7 @@ const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
       best.focus();
       try {
         best.select();
-      } catch (err) {
+      } catch {
         /* abaikan jika tipe input tidak mendukung select() */
       }
     }

@@ -1,0 +1,103 @@
+export const formatRupiah = (n) =>
+  n && n > 0 ? `Rp${n.toLocaleString("id-ID")}` : "Belum tersedia";
+
+// Default; nomor sebenarnya diatur owner dari dashboard (Halaman Harga).
+export const WA_NUMBER = "62895385134865";
+
+// Teks default bila pengaturan dari server belum bisa dimuat.
+export const DEFAULT_ANNOUNCEMENT =
+  "Harga yang tertera di poster toko adalah harga awal. Promo akhir season order 10+2 berlaku kelipaatan.";
+
+export const buildWaLink = (message, number = WA_NUMBER) =>
+  `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+
+export const TIER_ICONS = {
+  GRANDMASTER: "/assets/grandmaster.png",
+  EPIC: "/assets/epig.png",
+  LEGEND: "/assets/legend.png",
+  MAWI: "/assets/mawi.png",
+  HONOR: "/assets/honor.png",
+  GLORY: "/assets/glory.png",
+  IMO: "/assets/immortal.png",
+};
+
+export const TIER_BONUS_COLOR = {
+  EPIC: "#4ADE80", // hijau
+  LEGEND: "#FACC15", // kuning/emas
+  MAWI: "#C0C0C0", // silver
+  HONOR: "#22D3EE", // cyan
+  GLORY: "#FB923C", // oranye
+  IMO: "#A78BFA", // ungu
+};
+
+// Warna aksen kartu Joki Rising mengikuti warna pialanya.
+export const ICON_ACCENT = {
+  merah: "#FF5A5F",
+  emas: "#FFB800",
+  ungu: "#B56CFF",
+  biru: "#38A9FF",
+  hijau: "#2EE6A8",
+  coklat: "#FF9A3C",
+};
+
+// Nama file gambar piala per warna (ada di public/rising/)
+export const RISING_IMG = {
+  merah: "/rising/rising-piala-merah-regional.png",
+  emas: "/rising/rising-piala-emas-subregional.png",
+  ungu: "/rising/rising-piala-ungu-provinsi.png",
+  biru: "/rising/rising-piala-biru-kota.png",
+  hijau: "/rising/rising-piala-hijau.png",
+  coklat: "/rising/rising-piala-coklat.png",
+};
+
+// Alias nama tier dari DB -> nama tier yang dipakai di tabel & tampilan.
+export const TIER_ALIAS = {
+  GM: "GRANDMASTER",
+};
+
+export const normalizeTier = (tier) => {
+  const up = tier.toUpperCase();
+  return TIER_ALIAS[up] || up;
+};
+
+export const getTierIcon = (tier) =>
+  TIER_ICONS[normalizeTier(tier)] ||
+  `https://placehold.co/32x32/1a1a1a/FFE600?text=${tier.charAt(0)}`;
+
+/* ── Animasi & skeleton (keyframes global untuk halaman ini) ── */
+export const PUBLIC_CSS = `
+@keyframes jcRise { from { opacity: 0; transform: translateY(22px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes jcFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes jcPulse { 0%, 100% { box-shadow: 0 0 10px var(--c); } 50% { box-shadow: 0 0 26px var(--c); } }
+@keyframes jcShine { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+.jc-spender { animation: jcRise 0.7s cubic-bezier(.2,.8,.2,1) both; transition: transform .25s ease, box-shadow .25s ease; }
+.jc-spender:hover { transform: translateY(-4px); }
+.jc-first { animation: jcRise 0.7s cubic-bezier(.2,.8,.2,1) both, jcPulse 2.8s ease-in-out 0.9s infinite; }
+.jc-avatar-first { animation: jcFloat 3s ease-in-out infinite; }
+.jc-rank {
+  background: linear-gradient(90deg, var(--c) 0%, #fff 50%, var(--c) 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: jcShine 3s linear infinite;
+}
+.jc-rising-grid { display: grid; gap: 0.5rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (min-width: 640px) { .jc-rising-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; } }
+@media (prefers-reduced-motion: reduce) {
+  .jc-spender, .jc-first, .jc-avatar-first, .jc-rank { animation: none !important; }
+}
+`;
+
+/* ── Top Spender: link sosmed (handle @user juga diterima) ── */
+export const SOCIAL_BASE = {
+  tiktok: "https://www.tiktok.com/@",
+  instagram: "https://www.instagram.com/",
+};
+export const socialHref = (platform, url) => {
+  if (/^https?:\/\//i.test(url)) return url;
+  const base = SOCIAL_BASE[String(platform).toLowerCase()];
+  const handle = url.replace(/^@/, "");
+  return base ? `${base}${handle}` : `https://${url}`;
+};
+
+export const PODIUM_COLORS = { 1: "#FFD700", 2: "#C0C0C0", 3: "#CD7F32" };
