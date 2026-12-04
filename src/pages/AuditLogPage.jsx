@@ -3,12 +3,14 @@ import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import DatePicker from "../components/ui/DatePicker";
 import AuditLogTable from "../components/AuditLog/AuditLogTable";
+import TablePagination from "../components/ui/TablePagination";
 import useAuditLog from "../hooks/useAuditLog";
 import { useDataPageColors } from "../constants/dataPage.constants";
 
 const AuditLogPage = () => {
   const C = useDataPageColors();
-  const { logs, loading, error, fetchLogs } = useAuditLog();
+  const { logs, loading, error, fetchLogs, pagination } = useAuditLog();
+  const [appliedFilters, setAppliedFilters] = useState({});
   const [entityType, setEntityType] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -18,11 +20,12 @@ const AuditLogPage = () => {
     if (entityType) filters.entityType = entityType;
     if (dateFrom) filters.dateFrom = dateFrom;
     if (dateTo) filters.dateTo = dateTo;
-    fetchLogs(filters);
+    setAppliedFilters(filters);
+    fetchLogs({ ...filters, page: 1 });
   }, [entityType, dateFrom, dateTo, fetchLogs]);
 
   useEffect(() => {
-    fetchLogs({});
+    fetchLogs({ page: 1 });
   }, [fetchLogs]);
 
   return (
@@ -152,6 +155,8 @@ const AuditLogPage = () => {
       )}
 
       <AuditLogTable logs={logs} loading={loading} />
+      <TablePagination C={C} {...pagination} loading={loading}
+        onPageChange={(page) => fetchLogs({ ...appliedFilters, page })} />
     </div>
   );
 };
