@@ -9,13 +9,6 @@ const SERVER_UTC_OFFSET = -8; // ← baru: server time ML = UTC-8
 // ← baru: bentuk gelombang air (periode 60 satuan, bisa di-loop mulus)
 const WAVE = `M0 0 q15 -8 30 0 ${"t30 0 ".repeat(11)}V200 H0 Z`;
 
-const fmtDate = (d) =>
-  new Date(d).toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-
 // ← baru: tanggal "hari server" (ganti hari tiap jam 15:00, bukan 00:00)
 const serverDay = (d) => {
   const x = new Date(new Date(d).getTime() - ROLLOVER_HOUR * 3600000);
@@ -92,21 +85,10 @@ const SeasonCountdown = ({ startDate, endDate }) => {
   const color = ended ? C.magenta : daysLeft <= 7 ? C.yellow : C.cyan;
   const isDark = theme !== "light";
 
-  // ← baru: timer menuju reset harian berikutnya (jam 15:00)
-  // (sekarang tidak ditampilkan, perhitungan dibiarkan agar logika tidak berubah)
-  const todayReset = atRollover(now);
-  const nextReset =
-    now >= todayReset ? atRollover(new Date(now.getTime() + DAY)) : todayReset;
-  const remain = Math.max(Math.floor((nextReset - now) / 1000), 0);
-  const timer = `${pad2(Math.floor(remain / 3600))}:${pad2(
-    Math.floor((remain % 3600) / 60),
-  )}:${pad2(remain % 60)}`;
-
   // ← baru: ukuran lingkaran progress (sistem koordinat viewBox SVG)
   const SIZE = 120;
   const STROKE = 10;
   const R = (SIZE - STROKE) / 2;
-  const CIRC = 2 * Math.PI * R;
   // ← diperbaiki: tinggi permukaan air (0% = kosong, 100% = penuh saat reset)
   const waterY = pct !== null ? SIZE - (SIZE * pct) / 100 : SIZE;
 
