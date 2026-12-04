@@ -1,5 +1,4 @@
-import { useState } from "react";
-import * as XLSX from "xlsx";
+import { useEffect, useRef, useState } from "react";
 import {
   useDataPageColors,
   getInputS,
@@ -7,7 +6,9 @@ import {
   COLUMN_MAP,
 } from "../../constants/dataPage.constants";
 
-const ImportExcelModal = ({ season, onClose, onCreate, loading }) => {
+const BATCH_SIZE = 20;
+
+const ImportExcelModal = ({ season, onClose, onCreate, onCreateBatch, onComplete }) => {
   const C = useDataPageColors();
   const inputS = getInputS(C);
   const labelS = getLabelS(C);
@@ -16,6 +17,10 @@ const ImportExcelModal = ({ season, onClose, onCreate, loading }) => {
   const [preview, setPreview] = useState(false);
   const [importing, setImporting] = useState(false);
   const [done, setDone] = useState(0);
+  const [importMessage, setImportMessage] = useState("");
+  const [parsing, setParsing] = useState(false);
+  const parser = useRef(null);
+  useEffect(() => () => parser.current?.terminate(), []);
 
   const excelDateToISO = (val) => {
     if (!val) return new Date().toISOString().split("T")[0];
@@ -32,11 +37,27 @@ const ImportExcelModal = ({ season, onClose, onCreate, loading }) => {
   const handleFile = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const wb = XLSX.read(ev.target.result, { type: "array" });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const raw2D = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+    setDone(0);
+    setImportMessage("");
+    parser.current?.terminate();
+    const worker = new Worker(new URL("./excelImport.worker.js", import.meta.url), { type: "module" });
+    parser.current = worker;
+    setParsing(true);
+    const stopParser = () => {
+      worker.terminate();
+      parser.current = null;
+      setParsing(false);
+    };
+    worker.onerror = () => {
+      stopParser();
+      setImportMessage("File Excel gagal dibaca.");
+    };
+    worker.onmessage = ({ data: { rows: raw2D, error } }) => {
+      stopParser();
+      if (error) {
+        setImportMessage(error);
+        return;
+      }
 
       if (!raw2D.length) {
         setRows([]);
@@ -143,19 +164,44 @@ const ImportExcelModal = ({ season, onClose, onCreate, loading }) => {
       setRows(mapped);
       setPreview(true);
     };
-    reader.readAsArrayBuffer(file);
+    worker.postMessage(file);
   };
 
   const handleImport = async () => {
     setImporting(true);
-    let count = 0;
-    for (const row of rows) {
-      await onCreate({ ...row, seasonId: season.id });
-      count++;
-      setDone(count);
+    let processed = 0;
+    let failed = 0;
+    let firstFailure = "";
+    try {
+      const batchSize = onCreateBatch ? BATCH_SIZE : 1;
+      for (let start = 0; start < rows.length; start += batchSize) {
+        const batch = rows.slice(start, start + batchSize)
+          .map((row) => ({ ...row, seasonId: season.id }));
+        const results = onCreateBatch
+          ? (await onCreateBatch(batch)).data
+          : [{ ok: Boolean(await onCreate(batch[0])) }];
+        for (const result of results) {
+          if (!result.ok) {
+            failed++;
+            firstFailure ||= result.message || "Order gagal dibuat.";
+          }
+        }
+        processed += batch.length;
+        setDone(processed);
+      }
+      if (failed) {
+        setImportMessage(`${processed - failed} order berhasil, ${failed} gagal. ${firstFailure}`);
+      } else {
+        onClose();
+      }
+    } catch {
+      setImportMessage(
+        `Impor terhenti setelah ${processed} baris terkonfirmasi. Cek daftar order sebelum mengimpor ulang.`,
+      );
+    } finally {
+      setImporting(false);
+      onComplete?.();
     }
-    setImporting(false);
-    onClose();
   };
 
   return (
@@ -169,7 +215,7 @@ const ImportExcelModal = ({ season, onClose, onCreate, loading }) => {
         justifyContent: "center",
         zIndex: 100,
       }}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onClick={(e) => !importing && e.target === e.currentTarget && onClose()}
     >
       <div
         style={{
@@ -207,6 +253,7 @@ const ImportExcelModal = ({ season, onClose, onCreate, loading }) => {
           </span>
           <button
             onClick={onClose}
+            disabled={importing}
             style={{
               background: "none",
               border: "none",
@@ -229,6 +276,8 @@ const ImportExcelModal = ({ season, onClose, onCreate, loading }) => {
             gap: "1rem",
           }}
         >
+          {parsing && <p role="status">Membaca file Excel...</p>}
+          {importMessage && <p role="alert" style={{ color: C.magenta }}>{importMessage}</p>}
           {!preview ? (
             <>
               <div
@@ -373,6 +422,7 @@ const ImportExcelModal = ({ season, onClose, onCreate, loading }) => {
         >
           <button
             onClick={onClose}
+            disabled={importing}
             style={{
               background: "transparent",
               border: `1px solid ${C.border}`,
@@ -390,7 +440,7 @@ const ImportExcelModal = ({ season, onClose, onCreate, loading }) => {
           {preview && (
             <button
               onClick={handleImport}
-              disabled={importing || rows.length === 0}
+              disabled={importing || parsing || rows.length === 0 || Boolean(importMessage)}
               style={{
                 background: importing ? "transparent" : C.cyan,
                 border: `1px solid ${importing ? C.muted : C.cyan}`,
