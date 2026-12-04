@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
-import { Trash2, Pencil, Eye } from "lucide-react";
+import { Trash2, Pencil, Eye, ChevronLeft, ChevronRight } from "lucide-react";
 import { FaTelegramPlane } from "react-icons/fa";
-import { useDataPageColors, cell } from "../../constants/dataPage.constants";
+import { useDataPageColors, cell, PAGE_SIZES } from "../../constants/dataPage.constants";
 import StatusBadge from "../ui/StatusBadge";
 import PaidBadge from "../ui/PaidBadge";
 import EditOrderModal from "./EditOrderModal";
@@ -13,6 +13,13 @@ const NOTE_LIMIT = 16;
 
 const OrderTable = ({
   orders,
+  page,
+  pageStart,
+  totalPages,
+  totalOrders,
+  onPageChange,
+  ordersPerPage,
+  onOrdersPerPageChange,
   loading,
   allCols,
   extraCols,
@@ -31,6 +38,18 @@ const OrderTable = ({
   const [deleting, setDeleting] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
   const [noteTarget, setNoteTarget] = useState(null);
+  const pagerButtonStyle = (disabled) => ({
+    display: "inline-grid",
+    placeItems: "center",
+    width: 32,
+    height: 32,
+    padding: 0,
+    border: `1px solid ${C.border}`,
+    background: "transparent",
+    color: C.text,
+    opacity: disabled ? 0.45 : 1,
+    cursor: disabled ? "not-allowed" : "pointer",
+  });
 
   // Modal sukses hilang otomatis setelah 1.8 detik
   useEffect(() => {
@@ -55,7 +74,7 @@ const OrderTable = ({
         })
       : null;
   const handleUpdate = async (id, body) => {
-    await onUpdate(id, body);
+    if ((await onUpdate(id, body)) === null) return;
     setEditOrder(null);
     setSuccessMsg(`Order "${body.customerName}" berhasil diupdate.`);
   };
@@ -64,7 +83,7 @@ const OrderTable = ({
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      await onDelete(deleteTarget.id);
+      if ((await onDelete(deleteTarget.id)) === null) return;
       setSuccessMsg(`Order "${deleteTarget.customerName}" berhasil dihapus.`);
     } finally {
       setDeleting(false);
@@ -148,7 +167,7 @@ const OrderTable = ({
                       background:
                         String(order.id) === String(highlightOrderId)
                           ? C.yellowBg
-                          : i % 2 === 0
+                            : (pageStart + i) % 2 === 0
                             ? C.tableBg
                             : C.rowAlt,
                     }}
@@ -160,7 +179,7 @@ const OrderTable = ({
                         fontSize: "0.72rem",
                       }}
                     >
-                      {i + 1}
+                      {pageStart + i + 1}
                     </td>
                     <td
                       style={{
@@ -451,6 +470,65 @@ const OrderTable = ({
             </tbody>
           </table>
         </div>
+        {totalOrders > 0 && (
+          <nav
+            aria-label="Pagination order"
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "0.5rem",
+              padding: "0.75rem",
+              borderTop: `1px solid ${C.border}`,
+              color: C.muted,
+              fontFamily: "monospace",
+              fontSize: "0.72rem",
+            }}
+          >
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              Order per halaman
+              <select
+                value={ordersPerPage}
+                onChange={(event) => onOrdersPerPageChange(Number(event.target.value))}
+                style={{
+                  padding: "4px 8px",
+                  border: `1px solid ${C.border}`,
+                  background: C.trackBg,
+                  color: C.text,
+                }}
+              >
+                {PAGE_SIZES.map((size) => (
+                  <option key={size} value={size}>{size}</option>
+                ))}
+              </select>
+            </label>
+            <span aria-live="polite">
+              {pageStart + 1}–{pageStart + orders.length} dari {totalOrders} order
+            </span>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <button
+                type="button"
+                aria-label="Halaman sebelumnya"
+                disabled={page === 1}
+                onClick={() => onPageChange(page - 1)}
+                style={pagerButtonStyle(page === 1)}
+              >
+                <ChevronLeft size={18} aria-hidden="true" />
+              </button>
+              <span>{page} / {totalPages}</span>
+              <button
+                type="button"
+                aria-label="Halaman berikutnya"
+                disabled={page === totalPages}
+                onClick={() => onPageChange(page + 1)}
+                style={pagerButtonStyle(page === totalPages)}
+              >
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            </div>
+          </nav>
+        )}
       </div>
 
       {editOrder && (

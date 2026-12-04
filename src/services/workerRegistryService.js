@@ -4,14 +4,15 @@ const apiFetch = async (path, options = {}) => {
   const res = await fetch(`${BASE_URL}${path}`, {
     ...options,
     credentials: "include",
-    headers: { "Content-Type": "application/json", ...options.headers },
+    headers: { ...(options.body !== undefined && { "Content-Type": "application/json" }), ...options.headers },
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.message || "Terjadi kesalahan.");
   return data;
 };
 
-export const getWorkerRegistry = () => apiFetch("/api/worker-registry");
+export const getWorkerRegistry = (page) =>
+  apiFetch(`/api/worker-registry${page === undefined ? "" : `?page=${page}`}`);
 
 export const addRegistryWorker = (name) =>
   apiFetch("/api/worker-registry", {

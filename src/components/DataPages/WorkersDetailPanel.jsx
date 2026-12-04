@@ -17,6 +17,7 @@ import { markWorkerPaid } from "../../services/orderService";
 
 import { useTheme } from "../../context/ThemeContext";
 import { SkeletonRows } from "../ui/Skeleton";
+import TablePagination from "../ui/TablePagination";
 
 const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
   const C = useWorkersColors();
@@ -26,34 +27,50 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
   const [error, setError] = useState(null);
   const [seasonId, setSeasonId] = useState("");
   const [paidFilter, setPaidFilter] = useState("ALL");
+  const [page, setPage] = useState(1);
+  const [refresh, setRefresh] = useState(0);
+  const [exporting, setExporting] = useState(false);
+  const detailPath = `/api/workers/${encodeURIComponent(workerName)}`;
 
-  const fetchDetail = useCallback(async () => {
+  const fetchDetail = useCallback(async (signal) => {
     setLoading(true);
     setError(null);
     try {
-      const params = seasonId ? `?seasonId=${seasonId}` : "";
-      const res = await apiFetch(
-        `/api/workers/${encodeURIComponent(workerName)}${params}`,
-      );
-      setDetail(res.data);
+      const params = new URLSearchParams({ seasonId, page, paidFilter });
+      const res = await apiFetch(`${detailPath}?${params}`, signal);
+      if (!signal.aborted) setDetail(res.data);
     } catch (err) {
-      setError(err.message);
+      if (!signal.aborted) setError(err.message);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }, [workerName, seasonId]);
+  }, [detailPath, seasonId, page, paidFilter]);
   const handleTogglePaid = async (h) => {
     try {
       await markWorkerPaid(h.orderId, workerName, !h.isPaid);
-      fetchDetail();
+      setRefresh((value) => value + 1);
     } catch (err) {
       setError(err.message);
     }
   };
 
   useEffect(() => {
-    fetchDetail();
-  }, [fetchDetail]);
+    const controller = new AbortController();
+    fetchDetail(controller.signal);
+    return () => controller.abort();
+  }, [fetchDetail, refresh]);
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const { data } = await apiFetch(`${detailPath}?${new URLSearchParams({ seasonId })}`);
+      await exportUnpaidWorkerDetailPDF(data, workerName);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const statCards = detail
     ? [
@@ -76,12 +93,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
       ]
     : [];
 
-  const filteredHistory =
-    detail?.history.filter((h) => {
-      if (paidFilter === "PAID") return h.isPaid;
-      if (paidFilter === "UNPAID") return !h.isPaid;
-      return true;
-    }) || [];
+  const filteredHistory = detail?.history || [];
 
   return (
     <div
@@ -181,7 +193,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
           {["ALL", "UNPAID", "PAID"].map((f) => (
             <button
               key={f}
-              onClick={() => setPaidFilter(f)}
+              onClick={() => { setPage(1); setPaidFilter(f); }}
               style={{
                 background:
                   paidFilter === f
@@ -217,7 +229,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
           ))}
           <select
             value={seasonId}
-            onChange={(e) => setSeasonId(e.target.value)}
+            onChange={(e) => { setPage(1); setSeasonId(e.target.value); }}
             style={{
               background: C.bg,
               border: `1px solid ${C.border}`,
@@ -238,8 +250,8 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
             ))}
           </select>
           <button
-            onClick={() => exportUnpaidWorkerDetailPDF(detail, workerName)}
-            disabled={!detail}
+            onClick={handleExport}
+            disabled={!detail || exporting}
             style={{
               display: "flex",
               alignItems: "center",
@@ -402,7 +414,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
               </tr>
             </thead>
             <tbody>
-              {loading && !detail ? (
+              {loading ? (
                 <SkeletonRows rows={6} cols={6} />
               ) : !detail ? (
                 <tr>
@@ -512,6 +524,8 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
             </tbody>
           </table>
         </div>
+        <TablePagination C={C} page={detail?.page ?? 1}
+          totalPages={detail?.totalPages ?? 1} onPageChange={setPage} loading={loading} />
       </div>
     </div>
   );

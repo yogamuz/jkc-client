@@ -11,7 +11,6 @@ const darkColors = {
   magenta: "#FF3CAC",
   green: "#39FF14",
   text: "#E8E8E8",
-  muted: "#A8A8B2",
   dim: "#2A2A2E",
   /* ── tambahan untuk AnalyticsPage (eks-hardcoded hex) ── */
   panel2: "#0F0F14",
@@ -129,6 +128,8 @@ export const getLabelS = (c = darkColors) => ({
 export const labelS = getLabelS();
 
 /* ── Status cycle for click-to-change ── */
+export const PAGE_SIZES = [10, 25, 50, 100];
+
 export const STATUS_CYCLE = { PENDING: "DONE", DONE: "CANCEL", CANCEL: "PENDING" };
 
 /* ── Column map for Excel import ── */

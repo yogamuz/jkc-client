@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { KeyRound, RotateCcw, Power, Trash2, Download, Copy, Check } from "lucide-react";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
+import TablePagination from "../components/ui/TablePagination";
 import ConfirmModal from "../components/ui/ConfirmModal";
 import {
   useWorkersColors,
@@ -231,6 +232,8 @@ const WorkerRegistryPage = () => {
   const { theme } = useTheme();
 
   const [workers, setWorkers] = useState([]);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ page: 1, totalPages: 1, offset: 0 });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [flash, setFlash] = useState("");
@@ -245,14 +248,15 @@ const WorkerRegistryPage = () => {
     setLoading(true);
     setError("");
     try {
-      const res = await getWorkerRegistry();
+      const res = await getWorkerRegistry(page);
       setWorkers(res.data);
+      setPagination({ page: res.page, totalPages: res.totalPages, offset: res.offset });
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [page]);
 
   useEffect(() => {
     fetchWorkers();
@@ -594,7 +598,7 @@ const WorkerRegistryPage = () => {
                       }}
                     >
                       <td style={{ ...cell(false, C), color: C.muted, fontSize: "0.72rem" }}>
-                        {i + 1}
+                        {pagination.offset + i + 1}
                       </td>
                       <td style={{ ...cell(true, C), color: C.yellow }}>{w.name}</td>
                       <td style={cell(false, C)}>
@@ -665,6 +669,7 @@ const WorkerRegistryPage = () => {
               )}
             </tbody>
           </table>
+          <TablePagination C={C} {...pagination} loading={loading} onPageChange={setPage} />
         </div>
       </div>
 

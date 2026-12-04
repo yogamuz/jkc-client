@@ -1,7 +1,5 @@
 import { useContext } from "react";
 import ThemeContext from "../../context/ThemeContext";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 
 const darkColors = {
   bg: "#0D0D0F",
@@ -61,8 +59,8 @@ export const textGlow = (accentColor, theme) =>
 export const glow = (theme, value) => (theme === "light" ? "none" : value);
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
-export const apiFetch = async (path) => {
-  const res = await fetch(`${BASE_URL}${path}`, { credentials: "include" });
+export const apiFetch = async (path, signal) => {
+  const res = await fetch(`${BASE_URL}${path}`, { credentials: "include", signal });
   const data = await res.json();
   if (!res.ok) throw new Error(data.message || "Terjadi kesalahan.");
   return data;
@@ -106,7 +104,11 @@ const hexToRgb = (hex) => {
   return [(bigint >> 16) & 255, (bigint >> 8) & 255, bigint & 255];
 };
 
-export const exportUnpaidWorkerDetailPDF = (detail, workerName) => {
+export const exportUnpaidWorkerDetailPDF = async (detail, workerName) => {
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import("jspdf"),
+    import("jspdf-autotable"),
+  ]);
   const unpaidHistory = (detail?.history || []).filter((h) => !h.isPaid);
 
   // Kolom dinamis: satu kolom per tier yang dikerjakan worker ini

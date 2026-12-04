@@ -1,19 +1,31 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Plus, RefreshCw, X } from "lucide-react";
-import { FaTelegramPlane } from "react-icons/fa";
 import useOrder from "../hooks/useOrder";
-import { useDataPageColors, glow } from "../constants/dataPage.constants";
+import { useDataPageColors, glow, PAGE_SIZES } from "../constants/dataPage.constants";
 import { useTheme } from "../context/ThemeContext";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import SummaryCards from "../components/DataPages/SummaryCards";
 import OrderTable from "../components/DataPages/OrderTable";
 import AddOrderModal from "../components/DataPages/AddOrderModal";
-import ImportExcelModal from "../components/DataPages/ImportExcelModal";
 import DatePicker from "../components/ui/DatePicker";
 import SeasonCountdown from "../components/SeasonCountdown";
 import ConfirmModal from "../components/ui/ConfirmModal";
 import * as orderService from "../services/orderService";
+
+const ImportExcelModal = lazy(() => import("../components/DataPages/ImportExcelModal"));
+
+const ORDER_PAGE_SIZE_KEY = "jokicalm_data_page_size";
+const DEFAULT_ORDER_PAGE_SIZE = 25;
+
+const readOrderPageSize = () => {
+  try {
+    const savedSize = Number(localStorage.getItem(ORDER_PAGE_SIZE_KEY));
+    return PAGE_SIZES.includes(savedSize) ? savedSize : DEFAULT_ORDER_PAGE_SIZE;
+  } catch {
+    return DEFAULT_ORDER_PAGE_SIZE;
+  }
+};
 
 const STATUS_CYCLE = { PENDING: "PROCESS", PROCESS: "DONE", DONE: "PENDING" };
 
@@ -50,6 +62,7 @@ const TODAY = `${_t.getFullYear()}-${String(_t.getMonth() + 1).padStart(2, "0")}
 // ── Filter bar ────────────────────────────────────────────
 const FilterBar = ({ filters, onChange, onReset }) => {
   const C = useDataPageColors();
+  const controlSize = { width: "132px", height: "34px", boxSizing: "border-box" };
   const hasFilter =
     filters.dateFrom || filters.dateTo || filters.status || filters.workerName;
 
@@ -71,6 +84,7 @@ const FilterBar = ({ filters, onChange, onReset }) => {
               : onChange({ dateFrom: TODAY, dateTo: TODAY })
           }
           style={{
+            ...controlSize,
             background:
               filters.dateFrom === TODAY && filters.dateTo === TODAY
                 ? C.yellow
@@ -112,6 +126,7 @@ const FilterBar = ({ filters, onChange, onReset }) => {
           <DatePicker
             value={filters.dateFrom}
             onChange={(val) => onChange({ dateFrom: val })}
+            style={controlSize}
           />
         </div>
 
@@ -132,6 +147,7 @@ const FilterBar = ({ filters, onChange, onReset }) => {
           <DatePicker
             value={filters.dateTo}
             onChange={(val) => onChange({ dateTo: val })}
+            style={controlSize}
           />
         </div>
 
@@ -153,6 +169,7 @@ const FilterBar = ({ filters, onChange, onReset }) => {
             value={filters.status}
             onChange={(e) => onChange({ status: e.target.value })}
             style={{
+              ...controlSize,
               background: C.trackBg,
               border: `1px solid ${filters.status ? C.cyan : C.border}`,
               color: filters.status ? C.cyan : C.muted,
@@ -194,6 +211,7 @@ const FilterBar = ({ filters, onChange, onReset }) => {
             }
             placeholder="ACIL"
             style={{
+              ...controlSize,
               background: C.trackBg,
               border: `1px solid ${filters.workerName ? C.cyan : C.border}`,
               color: filters.workerName ? C.cyan : C.text,
@@ -201,7 +219,6 @@ const FilterBar = ({ filters, onChange, onReset }) => {
               fontSize: "0.75rem",
               fontFamily: "monospace",
               outline: "none",
-              width: "90px",
             }}
           />
         </div>
@@ -244,21 +261,19 @@ const DataPage = ({
   const isOwner = user?.role === "owner";
   const C = useDataPageColors();
   const { theme } = useTheme();
-  const {
-    orders,
-    summary,
-    loading,
-    error,
-    fetchOrders,
-    fetchSummary,
-    create,
-    update,
-    remove,
-    markPaid,
-  } = useOrder();
+  const { loading: saving, error: mutationError, create, update, remove, markPaid } =
+    useOrder();
+  const [orderPage, setOrderPage] = useState(null);
+  const pageSummaryRef = useRef(null);
+  const [loadingPage, setLoadingPage] = useState(true);
+  const [pageError, setPageError] = useState("");
+  const [refreshVersion, setRefreshVersion] = useState(0);
   const [showModal, setShowModal] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
+  const [page, setPage] = useState(1);
+  const [ordersPerPage, setOrdersPerPage] = useState(readOrderPageSize);
+  const [highlightOrderId, setHighlightOrderId] = useState(null);
   const [filters, setFilters] = useState({
     dateFrom: "",
     dateTo: "",
@@ -268,13 +283,14 @@ const DataPage = ({
   });
 
   useEffect(() => {
-    if (season?.id) {
-      fetchOrders(season.id);
-      if (isOwner) fetchSummary(season.id);
-    }
-  }, [season?.id, isOwner]);
+    setPage(1);
+    setHighlightOrderId(null);
+  }, [season?.id]);
   useEffect(() => {
-    if (focusOrder?.workerName) {
+    if (!focusOrder) return;
+    setPage(1);
+    setHighlightOrderId(focusOrder.orderId ?? null);
+    if (focusOrder.workerName) {
       const patch = { workerName: focusOrder.workerName };
       if (focusOrder.date) {
         const iso = toLocalISODate(focusOrder.date);
@@ -282,13 +298,17 @@ const DataPage = ({
         patch.dateTo = iso;
       }
       setFilters((f) => ({ ...f, ...patch }));
-      onFocusHandled?.();
     }
+    onFocusHandled?.();
   }, [focusOrder]);
 
-  const handleFilterChange = (patch) => setFilters((f) => ({ ...f, ...patch }));
+  const handleFilterChange = (patch) => {
+    setPage(1);
+    setHighlightOrderId(null);
+    setFilters((f) => ({ ...f, ...patch }));
+  };
   const handleFilterReset = () =>
-    setFilters({
+    handleFilterChange({
       dateFrom: "",
       dateTo: "",
       status: "",
@@ -296,26 +316,105 @@ const DataPage = ({
       customerName: "",
     });
 
-  // Filter orders di frontend supaya instant tanpa API call
-  const filteredOrders = orders.filter((o) => {
-    const orderDate = toLocalISODate(o.date);
-    if (filters.dateFrom && orderDate < filters.dateFrom) return false;
-    if (filters.dateTo && orderDate > filters.dateTo) return false;
-    if (filters.status && o.status !== filters.status) return false;
-    if (
-      filters.workerName &&
-      !o.workers?.some((w) => w.name.includes(filters.workerName))
-    )
-      return false;
-    if (
-      filters.customerName &&
-      !o.customerName
-        ?.toUpperCase()
-        .includes(filters.customerName.toUpperCase())
-    )
-      return false;
-    return true;
-  });
+  const seasonId = season?.id;
+  useEffect(() => {
+    if (!seasonId) return;
+    const controller = new AbortController();
+    const params = { page, limit: ordersPerPage };
+    if (filters.workerName) params.workerName = filters.workerName;
+    if (filters.customerName) params.customerName = filters.customerName;
+    if (filters.status) params.status = filters.status;
+    if (filters.dateFrom)
+      params.dateFrom = new Date(filters.dateFrom + "T00:00:00.000").toISOString();
+    if (filters.dateTo)
+      params.dateTo = new Date(filters.dateTo + "T23:59:59.999").toISOString();
+    if (highlightOrderId) params.focusOrderId = highlightOrderId;
+
+    const previous = pageSummaryRef.current;
+    const canReuseSummary = !highlightOrderId &&
+      previous?.seasonId === seasonId &&
+      previous.filters === filters &&
+      previous.pageSize === ordersPerPage &&
+      previous.refreshVersion === refreshVersion;
+
+    setLoadingPage(true);
+    setPageError("");
+    const timer = setTimeout(async () => {
+      try {
+        if (canReuseSummary) params.includeSummary = "false";
+        if (canReuseSummary && Math.abs(page - previous.page) === 1) {
+          const next = page > previous.page;
+          const anchor = next ? previous.data.at(-1) : previous.data[0];
+          if (anchor?.id && anchor.date) {
+            params.anchorId = anchor.id;
+            params.anchorDate = anchor.date;
+            params.direction = next ? "next" : "previous";
+          }
+        }
+        let result = await orderService.getOrderPage(seasonId, params, controller.signal);
+        if (canReuseSummary && !result.summary) {
+          const expectedRows = Math.min(
+            ordersPerPage,
+            Math.max(0, previous.summary.totalOrder - (page - 1) * ordersPerPage),
+          );
+          if (result.data.length !== expectedRows || (page > 1 && expectedRows === 0)) {
+            delete params.includeSummary;
+            delete params.anchorId;
+            delete params.anchorDate;
+            delete params.direction;
+            result = await orderService.getOrderPage(seasonId, params, controller.signal);
+          } else {
+            result = { ...result, summary: previous.summary };
+          }
+        }
+        if (!controller.signal.aborted) {
+          const loadedPage = {
+            ...result, seasonId, pageSize: ordersPerPage, filters, refreshVersion,
+          };
+          pageSummaryRef.current = loadedPage;
+          setOrderPage(loadedPage);
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) setPageError(err.message);
+      } finally {
+        if (!controller.signal.aborted) setLoadingPage(false);
+      }
+    }, canReuseSummary ? 0 : 150);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [seasonId, page, ordersPerPage, filters, highlightOrderId, refreshVersion]);
+
+  const currentResult =
+    orderPage?.seasonId === seasonId &&
+    orderPage?.pageSize === ordersPerPage &&
+    orderPage?.filters === filters
+      ? orderPage
+      : null;
+  const summary = currentResult?.summary;
+  const totalOrders = summary?.totalOrder ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalOrders / ordersPerPage));
+  const currentPage = Math.min(currentResult?.page ?? 1, totalPages);
+  const pageStart = (currentPage - 1) * ordersPerPage;
+  const pageOrders = currentResult?.data ?? [];
+  const loading = saving || loadingPage;
+  const error = mutationError || pageError;
+  const refreshOrders = () => setRefreshVersion((version) => version + 1);
+
+  const handlePageChange = (nextPage) => {
+    setHighlightOrderId(null);
+    setPage(nextPage);
+  };
+  const handleOrdersPerPageChange = (nextSize) => {
+    setOrdersPerPage(nextSize);
+    handlePageChange(1);
+    try {
+      localStorage.setItem(ORDER_PAGE_SIZE_KEY, String(nextSize));
+    } catch {
+      // The selected size still applies while the page is open.
+    }
+  };
 
   const hasFilter = !!(
     filters.dateFrom ||
@@ -329,14 +428,11 @@ const DataPage = ({
     const res = await create(body);
     if (res) {
       setShowModal(false);
-      fetchOrders(season.id);
-      if (isOwner) fetchSummary(season.id);
+      refreshOrders();
     }
     return res;
   };
 
-  // Khusus AddOrderModal: panggil handleCreate lalu tampilkan modal sukses.
-  // ImportExcelModal tetap pakai handleCreate langsung (tanpa modal per baris).
   const handleAddOrder = async (body) => {
     const res = await handleCreate(body);
     if (res)
@@ -351,21 +447,20 @@ const DataPage = ({
   }, [successMsg]);
 
   const handleUpdate = async (id, body) => {
-    await update(id, body);
-    fetchOrders(season.id);
-    if (isOwner) fetchSummary(season.id);
+    const result = await update(id, body);
+    if (result) refreshOrders();
+    return result;
   };
 
   // Konfirmasi hapus sekarang ditangani ConfirmModal di OrderTable
   const handleDelete = async (id) => {
-    await remove(id);
-    fetchOrders(season.id);
-    if (isOwner) fetchSummary(season.id);
+    const result = await remove(id);
+    if (result) refreshOrders();
+    return result;
   };
 
   const handleMarkPaid = async (orderId, workerName, isPaid) => {
-    await markPaid(orderId, workerName, isPaid);
-    fetchOrders(season.id);
+    if (await markPaid(orderId, workerName, isPaid)) refreshOrders();
   };
 
   const handleNotifyTelegram = async (orderId, customerName) => {
@@ -383,9 +478,7 @@ const DataPage = ({
 
   const handleUpdateStatus = async (orderId, currentStatus) => {
     const nextStatus = STATUS_CYCLE[currentStatus] || "PENDING";
-    await update(orderId, { status: nextStatus });
-    fetchOrders(season.id);
-    if (isOwner) fetchSummary(season.id);
+    if (await update(orderId, { status: nextStatus })) refreshOrders();
   };
 
   const extraCols = (season?.extraColumns || []).filter(
@@ -527,16 +620,19 @@ const DataPage = ({
           }}
         >
           <button
+            type="button"
+            disabled={loadingPage}
+            aria-busy={loadingPage}
             onClick={() => {
-              fetchOrders(season.id);
-              if (isOwner) fetchSummary(season.id);
+              setLoadingPage(true);
+              refreshOrders();
             }}
             style={{
               background: "transparent",
               border: `1px solid ${C.outlineBorder}`,
               color: C.text,
               padding: "0.6rem 1rem",
-              cursor: "pointer",
+              cursor: loadingPage ? "wait" : "pointer",
               display: "flex",
               alignItems: "center",
               gap: "0.5rem",
@@ -552,7 +648,13 @@ const DataPage = ({
               (e.currentTarget.style.borderColor = C.outlineBorder)
             }
           >
-            <RefreshCw size={13} strokeWidth={2} /> REFRESH
+            <RefreshCw
+              size={13}
+              strokeWidth={2}
+              className={loadingPage ? "motion-safe:animate-spin" : undefined}
+              aria-hidden="true"
+            />
+            {loadingPage ? "MEMUAT..." : "REFRESH"}
           </button>
           <button
             onClick={() => setShowImport(true)}
@@ -611,9 +713,7 @@ const DataPage = ({
 
       {/* SummaryCards: otomatis tampilkan data filtered kalau ada filter aktif */}
       <SummaryCards
-        summary={summary}
-        filteredOrders={filteredOrders}
-        hasFilter={hasFilter}
+        summary={isOwner || hasFilter ? summary : null}
         isOwner={isOwner}
       />
 
@@ -643,7 +743,14 @@ const DataPage = ({
       />
 
       <OrderTable
-        orders={filteredOrders}
+        orders={pageOrders}
+        page={currentPage}
+        pageStart={pageStart}
+        totalPages={totalPages}
+        totalOrders={totalOrders}
+        onPageChange={handlePageChange}
+        ordersPerPage={ordersPerPage}
+        onOrdersPerPageChange={handleOrdersPerPageChange}
         loading={loading}
         allCols={allCols}
         extraCols={extraCols}
@@ -653,7 +760,7 @@ const DataPage = ({
         onMarkPaid={handleMarkPaid}
         onUpdate={handleUpdate}
         onNotifyTelegram={handleNotifyTelegram}
-        highlightOrderId={focusOrder?.orderId}
+        highlightOrderId={highlightOrderId}
         onSelectWorker={onGoToWorker}
       />
 
@@ -666,12 +773,15 @@ const DataPage = ({
         />
       )}
       {showImport && (
-        <ImportExcelModal
-          season={season}
-          onClose={() => setShowImport(false)}
-          onCreate={handleCreate}
-          loading={loading}
-        />
+        <Suspense fallback={<p role="status">Memuat impor Excel?</p>}>
+          <ImportExcelModal
+            season={season}
+            onClose={() => setShowImport(false)}
+            onCreate={create}
+            onCreateBatch={orderService.createOrderBatch}
+            onComplete={refreshOrders}
+          />
+        </Suspense>
       )}
 
       <ConfirmModal
