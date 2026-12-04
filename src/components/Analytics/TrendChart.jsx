@@ -62,7 +62,7 @@ const TrendChart = ({ data, color, fmt = fmtK, height = 320, win = 2 }) => {
     if (!n) return null;
     const innerW = w - PAD.l - PAD.r;
     const innerH = height - PAD.t - PAD.b;
-    const max = Math.max(...data.map((d) => d.value), 1);
+    const max = data.reduce((highest, point) => Math.max(highest, point.value), 1);
     const pts = data.map((d, i) => ({
       ...d,
       x: n > 1 ? PAD.l + (i * innerW) / (n - 1) : PAD.l + innerW / 2,
@@ -98,6 +98,13 @@ const TrendChart = ({ data, color, fmt = fmtK, height = 320, win = 2 }) => {
   }, [data, w]);
 
   const baseY = height - PAD.b;
+  const hoveredPoint = hover === null ? null : calc?.pts[hover];
+  const trackHover = (event) => {
+    if (drag.current.active) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const index = Math.floor(((event.clientX - bounds.left) / bounds.width) * calc.n);
+    setHover(Math.min(calc.n - 1, Math.max(0, index)));
+  };
 
   return (
     <div ref={wrapRef} style={{ position: "relative", width: "100%" }}>
@@ -219,11 +226,11 @@ const TrendChart = ({ data, color, fmt = fmtK, height = 320, win = 2 }) => {
               })}
 
               {/* titik hover */}
-              {hover !== null && (
+              {hoveredPoint && (
                 <>
                   <line
-                    x1={calc.pts[hover].x}
-                    x2={calc.pts[hover].x}
+                    x1={hoveredPoint.x}
+                    x2={hoveredPoint.x}
                     y1={PAD.t}
                     y2={baseY}
                     stroke={color}
@@ -231,8 +238,8 @@ const TrendChart = ({ data, color, fmt = fmtK, height = 320, win = 2 }) => {
                     opacity="0.5"
                   />
                   <circle
-                    cx={calc.pts[hover].x}
-                    cy={calc.pts[hover].y}
+                    cx={hoveredPoint.x}
+                    cy={hoveredPoint.y}
                     r="4"
                     fill={color}
                     stroke={C.panel2}
@@ -241,30 +248,27 @@ const TrendChart = ({ data, color, fmt = fmtK, height = 320, win = 2 }) => {
                 </>
               )}
 
-              {/* area tangkap mouse */}
-              {calc.pts.map((p, i) => {
-                const half = calc.n > 1 ? calc.innerW / (calc.n - 1) / 2 : 20;
-                return (
-                  <rect
-                    key={`h${i}`}
-                    x={p.x - half}
-                    y={PAD.t}
-                    width={half * 2}
-                    height={calc.innerH}
-                    fill="transparent"
-                    onMouseEnter={() => setHover(i)}
-                    onTouchStart={() => setHover(i)}
-                  />
-                );
-              })}
+              {/* Area interaksi tunggal untuk semua titik grafik. */}
+              <rect
+                x={calc.n > 1 ? PAD.l - calc.innerW / (calc.n - 1) / 2 : calc.pts[0].x - 20}
+                y={PAD.t}
+                width={calc.n > 1 ? calc.innerW * calc.n / (calc.n - 1) : 40}
+                height={calc.innerH}
+                fill="transparent"
+                onPointerMove={trackHover}
+                onPointerDown={(event) => {
+                  if (event.pointerType !== "mouse") trackHover(event);
+                }}
+                onPointerLeave={() => setHover(null)}
+              />
             </svg>
 
-            {hover !== null && (
+            {hoveredPoint && (
               <div
                 style={{
                   position: "absolute",
                   top: 0,
-                  left: Math.min(Math.max(calc.pts[hover].x, 60), w - 60),
+                  left: Math.min(Math.max(hoveredPoint.x, 60), w - 60),
                   transform: "translateX(-50%)",
                   background: C.panel2,
                   border: `1px solid ${color}`,
@@ -277,7 +281,7 @@ const TrendChart = ({ data, color, fmt = fmtK, height = 320, win = 2 }) => {
                   pointerEvents: "none",
                 }}
               >
-                {calc.pts[hover].fullLabel} · {fmt(calc.pts[hover].value)}
+                {hoveredPoint.fullLabel} · {fmt(hoveredPoint.value)}
               </div>
             )}
           </div>

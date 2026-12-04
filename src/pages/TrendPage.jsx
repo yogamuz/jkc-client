@@ -21,14 +21,15 @@ const TrendPage = ({ season, seasons = [] }) => {
   const [gran, setGran] = useState("day");
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [tick, setTick] = useState(0);
 
-  const METRICS = {
+  const METRICS = useMemo(() => ({
     omset: { label: "OMSET", color: C.cyan, get: (o) => o.price || 0, money: true },
     profit: { label: "PROFIT", color: C.green, get: (o) => o.profit || 0, money: true },
     gaji: { label: "GAJI WORKER", color: C.magenta, get: (o) => o.totalWorkerSalary || 0, money: true },
-    order: { label: "ORDER", color: C.yellow, get: () => 1, money: false },
-  };
+    order: { label: "ORDER", color: C.yellow, get: (o) => o.count || 0, money: false },
+  }), [C]);
   const m = METRICS[metric];
   const fmt = m.money ? fmtK : (v) => String(Math.round(v));
   const fmtFull = m.money ? fmtRp : (v) => `${v} order`;
@@ -39,34 +40,30 @@ const TrendPage = ({ season, seasons = [] }) => {
   }, [season?.id]);
 
   useEffect(() => {
-    const ids =
-      seasonId === "ALL" ? seasons.map((s) => s.id) : seasonId ? [seasonId] : [];
-    if (!ids.length) {
-      setOrders([]);
-      return;
-    }
-    let active = true;
+    if (!seasonId) return;
+    const controller = new AbortController();
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    setOrders([]);
     setLoading(true);
-    Promise.all(
-      ids.map((id) =>
-        orderService
-          .getOrders(id)
-          .then((r) => r.data || [])
-          .catch(() => []),
-      ),
-    )
-      .then((lists) => active && setOrders(lists.flat()))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, [seasonId, seasons.length, tick]);
+    setError("");
+    orderService.getOrderTrend(seasonId, timeZone, controller.signal)
+      .then(({ data }) => {
+        if (!controller.signal.aborted) setOrders(data);
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) setError(err.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [seasonId, tick]);
 
   // ── Bentuk deret waktu (isi hari kosong dengan 0) ──
   const series = useMemo(() => {
     const buckets = {};
     orders.forEach((o) => {
-      const d = new Date(o.date);
+      const d = new Date(o.date + "T00:00:00");
       if (isNaN(d)) return;
       let k = new Date(d.getFullYear(), d.getMonth(), d.getDate());
       if (gran === "week") k.setDate(k.getDate() - ((k.getDay() + 6) % 7));
@@ -89,7 +86,7 @@ const TrendPage = ({ season, seasons = [] }) => {
       cur.setDate(cur.getDate() + step);
     }
     return out;
-  }, [orders, metric, gran]);
+  }, [orders, m, gran]);
 
   const stats = useMemo(() => {
     if (!series.length) return null;
@@ -335,7 +332,9 @@ const TrendPage = ({ season, seasons = [] }) => {
             <span style={{ color: C.magenta }}>▼ puncak</span>
             <span style={{ color: C.green }}>▲ lembah</span>
           </div>
-          <TrendChart data={series} color={m.color} fmt={fmt} />
+          {error
+            ? <p role="alert" style={{ color: C.magenta }}>{error}</p>
+            : <TrendChart data={series} color={m.color} fmt={fmt} />}
         </Section>
       </div>
 
