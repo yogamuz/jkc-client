@@ -18,7 +18,7 @@ const pendingPublicSite = new Map();
 export const getPublicSite = (view) => {
   const url = view === "link" ? "/api/site/public?view=link" : "/api/site/public";
   if (!pendingPublicSite.has(url)) {
-    pendingPublicSite.set(url, apiFetch(url, { credentials: "omit" }).finally(() => {
+    pendingPublicSite.set(url, apiFetch(url, { credentials: "omit", cache: "no-store" }).finally(() => {
       pendingPublicSite.delete(url);
     }));
   }

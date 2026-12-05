@@ -411,7 +411,9 @@ const LinkPage = () => {
                         }}
                       >
                         <FaUser size={8} />
-                        {FOLLOWER_COUNT_FORMAT.format(s.followerCount).toLowerCase()}
+                        {s.followerCount >= 1000
+                          ? `${Math.floor(s.followerCount / 1000)}k+`
+                          : FOLLOWER_COUNT_FORMAT.format(s.followerCount)}
                       </span>
                     )}
                   </a>
