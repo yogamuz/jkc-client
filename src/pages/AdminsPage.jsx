@@ -64,8 +64,8 @@ const AdminsPage = () => {
     setCreateSuccess("");
     if (!newUsername || !newPassword)
       return setCreateError("Semua field wajib diisi.");
-    if (newPassword.length < 6)
-      return setCreateError("Password minimal 6 karakter.");
+    if (newPassword.length < 12)
+      return setCreateError("Password minimal 12 karakter.");
     setCreateLoading(true);
     try {
       await createUser({ username: newUsername, password: newPassword });

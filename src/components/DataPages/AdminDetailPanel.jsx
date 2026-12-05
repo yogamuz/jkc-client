@@ -58,8 +58,8 @@ const AdminDetailPanel = ({ admin, onBack, onDeleted, workers, onAccessUpdated }
   const handleResetPw = async () => {
     setError("");
     setSuccess("");
-    if (!newPassword || newPassword.length < 6)
-      return setError("Password baru minimal 6 karakter.");
+    if (!newPassword || newPassword.length < 12)
+      return setError("Password baru minimal 12 karakter.");
     setLoading(true);
     try {
       await resetUserPassword(admin._id, newPassword);
@@ -272,7 +272,7 @@ const AdminDetailPanel = ({ admin, onBack, onDeleted, workers, onAccessUpdated }
           <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
             <input
               type="password"
-              placeholder="Password baru (min. 6)"
+              placeholder="Password baru (min. 12)"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleResetPw()}

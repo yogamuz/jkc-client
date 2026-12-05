@@ -112,7 +112,7 @@ const AdminsRow = ({ account, worker, index, C, onChanged }) => {
               )}
               <input aria-label={`Password baru ${worker?.name || account.username}`} autoComplete="new-password" type="password" value={password}
                 onChange={(event) => setPassword(event.target.value)} placeholder={account ? "Password baru" : "Set password"}
-                style={{ ...inputStyle, width: "8rem", height: "34px" }} required minLength={6} />
+                style={{ ...inputStyle, width: "8rem", height: "34px" }} required minLength={12} />
               <button type="submit" disabled={Boolean(busy)} style={actionStyle()} aria-busy={busy === "password"}>
                 {busy === "password" ? <Skeleton as="span" w={66} h={10} /> : account ? "Reset Password" : "Set Password"}
               </button>

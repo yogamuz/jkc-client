@@ -41,7 +41,7 @@ const AccountModal = ({
         />
         <input
           type="password"
-          placeholder="Password baru (min. 6)"
+          placeholder="Password baru (min. 12)"
           value={pwForm.newPassword}
           onChange={(e) => setPwForm((p) => ({ ...p, newPassword: e.target.value }))}
           style={inputStyle}
