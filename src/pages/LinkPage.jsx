@@ -7,6 +7,7 @@ import {
   FaWhatsapp,
   FaTelegramPlane,
   FaFacebook,
+  FaUser,
 } from "react-icons/fa";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
@@ -29,6 +30,10 @@ const DEFAULT_LINKS = [
   { label: "JOKI GENDONG", type: "wa", url: "mau jokgen dong", subtext: "" },
 ];
 
+const FOLLOWER_COUNT_FORMAT = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
 const SOCIAL_ICONS = {
   instagram: FaInstagram,
   tiktok: FaTiktok,
@@ -36,6 +41,13 @@ const SOCIAL_ICONS = {
   whatsapp: FaWhatsapp,
   telegram: FaTelegramPlane,
   facebook: FaFacebook,
+};
+const SOCIAL_COLORS = {
+  instagram: "#E1306C",
+  youtube: "#FF0033",
+  whatsapp: "#25D366",
+  telegram: "#229ED9",
+  facebook: "#1877F2",
 };
 
 const buildWaLink = (message, number = WA_NUMBER) =>
@@ -207,7 +219,14 @@ const LinkPage = () => {
       <style>{`
         @keyframes jcLinkRise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
         .jc-link-card { animation: jcLinkRise 0.6s cubic-bezier(.2,.8,.2,1) both; }
-        @media (prefers-reduced-motion: reduce) { .jc-link-card { animation: none; } }
+        @keyframes jcFollowerRise {
+          from { opacity: 0; transform: translateY(8px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .jc-follower-badge { animation: jcFollowerRise 0.35s ease-out 0.18s both; }
+        @media (prefers-reduced-motion: reduce) {
+          .jc-link-card, .jc-follower-badge { animation: none; }
+        }
       `}</style>
       <CircuitBg />
       <CornerGlow />
@@ -321,20 +340,34 @@ const LinkPage = () => {
             >
               {socialIcons.map((s, i) => {
                 const Icon = SOCIAL_ICONS[s.platform];
+                const isWhatsApp = s.platform === "whatsapp";
                 const href =
-                  s.platform === "whatsapp" && !s.url
+                  isWhatsApp && !s.url
                     ? `https://wa.me/${waNumber}`
                     : safeUrl(s.url);
                 if (!Icon || !href) return null;
-                const c = ACCENTS[i % ACCENTS.length];
+                const c = s.platform === "tiktok"
+                  ? (isLight ? "#111111" : "#FFFFFF")
+                  : SOCIAL_COLORS[s.platform];
+                const hasFollowerCount =
+                  !isWhatsApp &&
+                  Number.isSafeInteger(s.followerCount) &&
+                  s.followerCount >= 0;
                 return (
                   <a
                     key={`${s.platform}-${i}`}
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={s.platform}
+                    aria-label={
+                      isWhatsApp
+                        ? "Chat via WhatsApp"
+                        : hasFollowerCount
+                          ? `${s.platform}, ${s.followerCount.toLocaleString("id-ID")} follower`
+                          : s.platform
+                    }
                     style={{
+                      position: "relative",
                       color: c,
                       width: 40,
                       height: 40,
@@ -356,6 +389,31 @@ const LinkPage = () => {
                     }}
                   >
                     <Icon size={20} />
+                    {hasFollowerCount && (
+                      <span
+                        aria-hidden="true"
+                        className="jc-follower-badge"
+                        style={{
+                          position: "absolute",
+                          top: "-0.45rem",
+                          right: "-0.3rem",
+                          padding: "0.1rem 0.3rem",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "0.15rem",
+                          borderRadius: "999px",
+                          background: c,
+                          color: s.platform === "tiktok" && isLight ? "#fff" : "#111",
+                          fontSize: "0.6rem",
+                          fontWeight: 700,
+                          lineHeight: 1.2,
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        <FaUser size={8} />
+                        {FOLLOWER_COUNT_FORMAT.format(s.followerCount).toLowerCase()}
+                      </span>
+                    )}
                   </a>
                 );
               })}

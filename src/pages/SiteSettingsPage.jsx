@@ -27,6 +27,17 @@ const SOCIAL_PLATFORMS = [
   "facebook",
 ];
 
+const parseFollowerCount = (value) => {
+  const text = String(value ?? "").trim();
+  if (text === "") return null;
+  if (/^\d+$/.test(text)) return Number(text);
+
+  const thousands = /^(\d+)(?:[.,](\d{1,3}))?k$/i.exec(text);
+  if (!thousands) return NaN;
+  const [, whole, fraction = ""] = thousands;
+  return Number(whole + fraction.padEnd(3, "0"));
+};
+
 const pick = (d) => ({
   announcementText: d.announcementText || "",
   waNumber: d.waNumber || "",
@@ -43,6 +54,7 @@ const pick = (d) => ({
   socialIcons: (d.socialIcons || []).map((s) => ({
     platform: s.platform || "instagram",
     url: s.url || "",
+    followerCount: s.followerCount ?? null,
   })),
 });
 
@@ -145,10 +157,21 @@ const SiteSettingsPage = () => {
   };
 
   const handleSave = async () => {
+    const socialIcons = form.socialIcons.map((s) => ({
+      ...s,
+      followerCount: parseFollowerCount(s.followerCount),
+    }));
+    const hasInvalidFollowerCount = socialIcons.some(
+      ({ followerCount }) => followerCount !== null && !Number.isSafeInteger(followerCount),
+    );
+    if (hasInvalidFollowerCount) {
+      setError("Isi jumlah follower seperti 35000, 35k, atau 35.9k.");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
-      const res = await updateSiteSettings(form);
+      const res = await updateSiteSettings({ ...form, socialIcons });
       setForm(pick(res.data));
       setFlash("Pengaturan tersimpan. Halaman publik langsung ikut berubah.");
     } catch (err) {
@@ -370,7 +393,7 @@ const SiteSettingsPage = () => {
             <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
               <label style={label}>Ikon sosmed (di bawah bio)</label>
               {form.socialIcons.map((s, i) => (
-                <div key={i} style={{ display: "flex", gap: "0.4rem" }}>
+                <div key={i} style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
                   <select
                     value={s.platform}
                     onChange={(e) => setSocial(i, "platform", e.target.value)}
@@ -400,6 +423,16 @@ const SiteSettingsPage = () => {
                   >
                     <Trash2 size={13} />
                   </button>
+                  <input
+                    aria-label={`Jumlah follower ${s.platform} (opsional)`}
+                    hidden={s.platform === "whatsapp"}
+                    placeholder="Jumlah follower, mis. 35.9k (opsional)"
+                    value={s.followerCount ?? ""}
+                    onChange={(e) =>
+                      setSocial(i, "followerCount", e.target.value)
+                    }
+                    style={{ ...input, width: "100%" }}
+                  />
                 </div>
               ))}
               <button type="button" onClick={addSocial} style={dashedBtn}>
