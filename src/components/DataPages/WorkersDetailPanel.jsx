@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, FileDown, ClipboardList, Wallet, Banknote, CircleDollarSign } from "lucide-react";
+import { ChevronLeft, ClipboardList, Wallet, Banknote, CircleDollarSign } from "lucide-react";
 import CircuitBg from "../ui/CircuitBg";
 import CornerGlow from "../ui/CornerGlow";
 import {
@@ -10,7 +10,6 @@ import {
   fmtDate,
   apiFetch,
   textGlow,
-  exportUnpaidWorkerDetailPDF,
 } from "./workers.utils";
 import { markWorkerPaid, updatePaymentOrders } from "../../services/orderService";
 import { tableAction, tableRow } from "../../constants/dataPage.constants";
@@ -43,7 +42,6 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
   const [bulkPayment, setBulkPayment] = useState(null);
   const [paymentNotice, setPaymentNotice] = useState("");
   const detailRequest = useRef(null);
-  const [exporting, setExporting] = useState(false);
   const detailPath = `/api/workers/${encodeURIComponent(workerName)}`;
 
   const fetchDetail = useCallback(async (signal, background = false) => {
@@ -132,50 +130,21 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
     return () => controller.abort();
   }, [fetchDetail]);
 
-  const handleExport = async () => {
-    setExporting(true);
-    try {
-      const { data } = await apiFetch(`${detailPath}?${new URLSearchParams({ seasonId })}`);
-      await exportUnpaidWorkerDetailPDF(data, workerName);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setExporting(false);
-    }
-  };
-
   const adminUnpaid = adminHistory?.reduce((total, row) => (
     row.isAdminFeePaid || (seasonId && row.seasonId !== seasonId) ? total : total + (row.adminFeeTotal || 0)
   ), 0);
-  const statCards = detail
-    ? [
-        { label: "TOTAL ORDER", value: detail.totalOrders, accent: C.yellow, Icon: ClipboardList },
-        {
-          label: "TOTAL INCOME",
-          value: fmtRp(detail.totalEarned),
-          accent: C.cyan,
-          Icon: Wallet,
-        },
-        {
-          label: "TOTAL PAID",
-          value: fmtRp(detail.totalPaid),
-          accent: C.green,
-          Icon: Banknote,
-        },
-        {
-          label: "UNPAID",
-          value: fmtRp(detail.totalUnpaid),
-          accent: C.magenta,
-          Icon: CircleDollarSign,
-        },
-        ...(adminHistory === undefined ? [] : [{
-          label: "UNPAID WORKER + ADMIN",
-          value: adminUnpaid == null ? "—" : fmtRp(detail.totalUnpaid + adminUnpaid),
-          accent: C.magenta,
-          Icon: Wallet,
-        }]),
-      ]
-    : [];
+  const statCards = [
+    { label: "TOTAL ID", value: detail?.totalOrders ?? 0, accent: C.yellow, Icon: ClipboardList },
+    { label: "TOTAL INCOME", value: fmtRp(detail?.totalEarned ?? 0), accent: C.cyan, Icon: Wallet },
+    { label: "TOTAL PAID", value: fmtRp(detail?.totalPaid ?? 0), accent: C.green, Icon: Banknote },
+    { label: "UNPAID", value: fmtRp(detail?.totalUnpaid ?? 0), accent: C.magenta, Icon: CircleDollarSign },
+    ...(adminHistory === undefined ? [] : [{
+      label: "UNPAID WORKER + ADMIN",
+      value: adminUnpaid == null ? "—" : fmtRp((detail?.totalUnpaid ?? 0) + adminUnpaid),
+      accent: C.magenta,
+      Icon: Wallet,
+    }]),
+  ];
 
   const filteredHistory = detail?.history || [];
   const currentPage = detail?.page ?? 1;
@@ -295,38 +264,10 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
             })}
           </div>
         )}
-        {!adminFilterActive && (
-          <button
-            type="button"
-            className="ml-auto"
-            onClick={handleExport}
-            disabled={!detail || exporting || savingPaid}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.4rem",
-              background: "transparent",
-              border: `1px solid ${C.magenta}`,
-              color: C.magenta,
-              padding: "0.55rem 0.875rem",
-              cursor: detail ? "pointer" : "not-allowed",
-              opacity: detail ? 1 : 0.5,
-              fontSize: "0.68rem",
-              fontWeight: 900,
-              letterSpacing: "1.5px",
-              fontFamily: "'Courier New', monospace",
-            }}
-            onMouseEnter={(e) =>
-              detail &&
-              (e.currentTarget.style.background = "rgba(255,60,172,0.08)")
-            }
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.background = "transparent")
-            }
-          >
-            <FileDown size={13} strokeWidth={2} />
-            EXPORT UNPAID
-          </button>
+        {showPayout && (
+          <div className="ml-auto min-w-0">
+            <WorkerPayoutForm key={workerName} workerName={workerName} />
+          </div>
         )}
       </div>
 
@@ -336,12 +277,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
         </p>
       )}
 
-      {adminFilterActive && showPayout && (
-        <div className="relative z-[1] mb-5">
-          <WorkerPayoutForm key={workerName} workerName={workerName} />
-        </div>
-      )}
-      {!adminFilterActive && detail && <WorkerPaymentCards cards={statCards} />}
+      {!adminFilterActive && (detail || !error) && <WorkerPaymentCards cards={statCards} loading={!detail} />}
 
       {!adminFilterActive && (
         <WorkerPaymentFilters
@@ -353,9 +289,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
           seasonId={seasonId}
           onSeasonChange={(id) => { setPage(1); setSeasonId(id); }}
           seasons={seasons.map((season) => [season._id || season.id, season.name])}
-        >
-          {showPayout && <WorkerPayoutForm key={workerName} workerName={workerName} />}
-        </WorkerPaymentFilters>
+        />
       )}
 
       {!adminFilterActive && error && (
@@ -385,7 +319,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
       {!adminFilterActive && (
         <WorkerPaymentTable
           columns={["NO", "CUSTOMER", "TANGGAL", "KATEGORI", "GAJI", "STATUS BAYAR"]}
-          footer={<TablePagination C={C} page={currentPage}
+          footer={<TablePagination C={C} page={currentPage} unit="ID"
             totalPages={detail?.totalPages ?? 1} onPageChange={setPage} loading={loading || savingPaid}
             pageSize={pageSize} totalRows={detail?.filteredCount ?? 0} rowCount={loading ? 0 : filteredHistory.length}
             onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />}
@@ -399,7 +333,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
                 style={tableRow(i, C)}
               >
                 <td style={cell(true, C)}>{pageStart + i + 1}</td>
-                <td style={cell(true, C)}>
+                <td style={cell(true, C)} title={h.customerName}>
                   <span
                     onClick={() =>
                       onGoToOrder?.({
@@ -426,8 +360,9 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
                   </span>
                 </td>
                 <td style={cell(false, C)}>{fmtDate(h.date)}</td>
-                <td style={cell(false, C)}>{h.category}</td>
+                <td style={cell(false, C)} title={h.category}>{h.category}</td>
                 <td
+                  title={fmtRp(h.salary)}
                   style={{
                     ...cell(false, C),
                     color: C.cyan,

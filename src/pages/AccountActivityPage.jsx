@@ -165,7 +165,10 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false, 
     { label: "UNPAID", value: formatAmount(totals.unpaid.amount), color: C.magenta, icon: CircleDollarSign },
   ];
   const sharedCards = useSharedCards ? (
-    <WorkerPaymentCards cards={summary.map(({ label, value, color, icon }) => ({ label, value, accent: color, Icon: icon }))} />
+    <WorkerPaymentCards
+      cards={summary.map(({ label, value, color, icon }) => ({ label, value, accent: color, Icon: icon }))}
+      loading={!data}
+    />
   ) : null;
   const controlSize = { width: "132px", height: "34px", boxSizing: "border-box" };
   const filterLabel = {
@@ -195,7 +198,7 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false, 
     const eligibleRows = (isPaid) => visibleRows.filter((row) => Boolean(paid(row)) !== isPaid);
     return (
       <>
-        {data?.linked && sharedCards}
+        {(data?.linked || (!data && !error)) && sharedCards}
         <WorkerPaymentFilters
           status={filter || "ALL"}
           onStatusChange={(status) => { setPage(1); setFilter(status === "ALL" ? "" : status); }}
@@ -215,10 +218,12 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false, 
             pageRows.map((row, index) => (
               <tr key={row.orderId} style={tableRow(index, workerColors)}>
                 <td style={workerCell(true, workerColors)}>{pageStart + index + 1}</td>
-                <td style={workerCell(true, workerColors)}>{row.customerName}</td>
+                <td style={workerCell(true, workerColors)} title={row.customerName}>{row.customerName}</td>
                 <td style={workerCell(false, workerColors)}>{fmtDate(row.date || row.inputAt)}</td>
                 <td style={workerCell(false, workerColors)}>{row.idCount}</td>
-                <td style={{ ...workerCell(false, workerColors), color: workerColors.cyan, fontWeight: 700 }}>{fmtRp(row.adminFeeTotal)}</td>
+                <td style={{ ...workerCell(false, workerColors), color: workerColors.cyan, fontWeight: 700 }} title={fmtRp(row.adminFeeTotal)}>
+                  {fmtRp(row.adminFeeTotal)}
+                </td>
                 <td style={{ ...workerCell(false, workerColors), verticalAlign: "middle" }}>
                   <WorkerPaymentStatus isPaid={paid(row)} disabled={Boolean(busy)} busy={busy === row.orderId} onClick={() => save(row.orderId, !paid(row))} />
                 </td>

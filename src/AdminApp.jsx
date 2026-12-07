@@ -520,7 +520,7 @@ function AdminApp() {
           flexDirection: "column",
         }}
       >
-        <main style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+        <main style={{ flex: 1, minHeight: 0, overflowY: "auto", scrollbarGutter: activePage === "workers" ? "stable" : undefined }}>
           {/* Bar atas: hamburger + theme toggle (mobile & desktop).
               Mobile: buka/tutup sidebar overlay. Desktop: tampil/sembunyikan sidebar.
               Ada di dalam <main> (sticky) supaya scrollbar penuh dari atas layar. */}

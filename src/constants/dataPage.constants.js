@@ -129,7 +129,6 @@ export const tableRow = (index, c) => ({
 export const PAYMENT_CONTROLS = [
   { label: "ALL" },
   { label: "UNPAID" },
-  { label: "BULK UNPAID", bulkPaid: false },
   { label: "PAID" },
   { label: "BULK PAID", bulkPaid: true },
 ];

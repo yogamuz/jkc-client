@@ -1,8 +1,9 @@
 import { getInputS, PAYMENT_CONTROLS, tableAction } from "../../constants/dataPage.constants";
 import { useTheme } from "../../context/ThemeContext";
+import { Skeleton } from "../ui/Skeleton";
 import { glassCard, glow, textGlow, useWorkersColors } from "./workers.utils";
 
-export const WorkerPaymentCards = ({ cards }) => {
+export const WorkerPaymentCards = ({ cards, loading = false }) => {
   const C = useWorkersColors();
   const { theme } = useTheme();
   return (
@@ -22,7 +23,7 @@ export const WorkerPaymentCards = ({ cards }) => {
             fontWeight: 900, color: accent, fontFamily: "'Courier New', monospace",
             lineHeight: 1.1, textShadow: textGlow(accent, theme),
           }}>
-            {value}
+            {loading ? <Skeleton as="span" w={64} h={16} /> : value}
           </div>
         </div>
       ))}
@@ -30,7 +31,7 @@ export const WorkerPaymentCards = ({ cards }) => {
   );
 };
 
-export const WorkerPaymentFilters = ({ status, onStatusChange, onBulk, bulkDisabled, disabled, seasonId, onSeasonChange, seasons, children }) => {
+export const WorkerPaymentFilters = ({ status, onStatusChange, onBulk, bulkDisabled, disabled, seasonId, onSeasonChange, seasons }) => {
   const C = useWorkersColors();
   const { theme } = useTheme();
   return (
@@ -64,10 +65,11 @@ export const WorkerPaymentFilters = ({ status, onStatusChange, onBulk, bulkDisab
         <option value="">ALL</option>
         {seasons.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
       </select>
-      {children && <div className="ml-3 min-w-[112px] flex-1">{children}</div>}
     </div>
   );
 };
+
+const historyColumnWidths = ["8%", "24%", "17%", "16%", "17%", "18%"];
 
 export const WorkerPaymentTable = ({ columns, children, footer }) => {
   const C = useWorkersColors();
@@ -79,12 +81,15 @@ export const WorkerPaymentTable = ({ columns, children, footer }) => {
         </span>
       </div>
       <div style={{ overflowX: "auto" }}>
-        <table style={{ borderCollapse: "collapse", minWidth: "500px", width: "100%" }}>
+        <table style={{ borderCollapse: "collapse", tableLayout: "fixed", minWidth: "560px", width: "100%" }}>
+          <colgroup>
+            {historyColumnWidths.map((width, index) => <col key={index} style={{ width }} />)}
+          </colgroup>
           <thead>
             <tr style={{ borderBottom: `1px solid ${C.border}` }}>
               {columns.map((column) => (
                 <th key={column} scope="col" style={{
-                  padding: "0.65rem 0.875rem", fontSize: "0.6rem", letterSpacing: "2px", textAlign: "left", color: C.cyan,
+                  padding: "0.65rem 0.65rem", fontSize: "0.6rem", letterSpacing: "2px", textAlign: "left", color: C.cyan,
                   borderRight: `1px solid ${C.border}`, background: C.bg, fontFamily: "'Courier New', monospace", fontWeight: 900, whiteSpace: "nowrap",
                 }}>
                   {column}
@@ -92,7 +97,9 @@ export const WorkerPaymentTable = ({ columns, children, footer }) => {
               ))}
             </tr>
           </thead>
-          <tbody>{children}</tbody>
+          <tbody className="[&_td:not([colspan])]:h-9 [&_td:not([colspan])]:overflow-hidden [&_td:not([colspan])]:text-ellipsis [&_td:not([colspan])]:px-[0.65rem]! [&_td:not([colspan])]:py-1!">
+            {children}
+          </tbody>
         </table>
       </div>
       {footer}
@@ -117,7 +124,7 @@ export const WorkerPaymentStatus = ({ isPaid, disabled, busy, onClick }) => {
   const accent = isPaid ? C.green : C.magenta;
   return (
     <button type="button" disabled={disabled} aria-busy={busy} onClick={onClick} style={{
-      display: "inline-block", padding: "2px 10px", fontSize: "0.6rem", fontWeight: 900, letterSpacing: "1px",
+      display: "inline-block", minWidth: "68px", padding: "2px 10px", fontSize: "0.6rem", fontWeight: 900, letterSpacing: "1px",
       background: isPaid ? C.greenBg : C.magentaBg, color: accent, border: `1px solid ${accent}`,
       fontFamily: "'Courier New', monospace", cursor: "pointer", boxShadow: glow(theme, `0 0 6px ${accent}40`),
     }}>

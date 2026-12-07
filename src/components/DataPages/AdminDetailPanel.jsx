@@ -4,7 +4,6 @@ import CircuitBg from "../ui/CircuitBg";
 import CornerGlow from "../ui/CornerGlow";
 import ConfirmModal from "../ui/ConfirmModal";
 import AccountAccessFields from "./AccountAccessFields";
-import AccountActivityPage from "../../pages/AccountActivityPage";
 import { resetUserPassword, deleteUser, updateUserAccess } from "../../services/authService";
 import { useWorkersColors, textGlow } from "./workers.utils";
 import { useTheme } from "../../context/ThemeContext";
@@ -105,9 +104,6 @@ const AdminDetailPanel = ({ admin, onBack, onDeleted, workers, onAccessUpdated }
         <AccountAccessFields access={access} onChange={setAccess} workers={workers} style={inputStyle} />
         <button type="submit" disabled={loading}>Simpan akses</button>
       </form>
-      {admin.role === "admin" && admin.workerId && (
-        <AccountActivityPage key={admin.workerId} section="admin" accountId={admin._id} />
-      )}
 
       {/* Header */}
       <div
