@@ -23,6 +23,8 @@ const SummaryCards = ({
   filteredOrders = [],
   hasFilter = false,
   isOwner = false,
+  showAdminFee = isOwner,
+  adminFeeTotal,
 }) => {
   const C = useDataPageColors();
   const { theme } = useTheme();
@@ -38,10 +40,16 @@ const SummaryCards = ({
           0,
         ),
         profitBersih: filteredOrders.reduce((s, o) => s + (o.profit || 0), 0),
+        totalGajiAdmin: filteredOrders.reduce(
+          (s, o) => s + (o.adminInputFee?.amount ?? 0),
+          0,
+        ),
       }
     : summary;
 
   const sensor = (val) => (isOwner ? val : "••••••");
+  const netProfit = (displayData?.profitBersih ?? 0) - (displayData?.totalGajiAdmin ?? 0);
+  const adminFee = adminFeeTotal ?? displayData?.totalGajiAdmin;
 
   const summaryCards = [
     {
@@ -59,15 +67,24 @@ const SummaryCards = ({
       sensitive: true,
     },
     {
-      label: "GAJI WORKER",
+      label: "WORKER",
       value: displayData ? fmtRp(displayData.totalGajiWorker) : "—",
       accent: C.magenta,
       Icon: User,
       sensitive: false,
     },
+    ...(showAdminFee
+      ? [{
+          label: "ADMIN",
+          value: adminFee == null ? "—" : fmtRp(adminFee),
+          accent: C.green,
+          Icon: DollarSign,
+          sensitive: false,
+        }]
+      : []),
     {
       label: "PROFIT",
-      value: sensor(displayData ? fmtRp(displayData.profitBersih) : "—"),
+      value: sensor(displayData ? fmtRp(netProfit) : "—"),
       accent: C.green,
       Icon: DollarSign,
       sensitive: true,

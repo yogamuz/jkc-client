@@ -31,7 +31,8 @@ const PAGE_SKELETON = {
 
 export const PageLoadingSkeleton = ({ page, adminView = false, paymentDetail = false }) => {
   if (page === "dashboard" && adminView) return <RateDashboardSkeleton />;
-  if (page === "adminPayments" && paymentDetail) return <AccountActivitySkeleton ownerView />;
+  if (page === "adminPayments" && paymentDetail) return <AccountActivitySkeleton ownerView cardCount={4} />;
+  if (page === "myAdminIds" || page === "myWork") return <AccountActivitySkeleton cardCount={4} />;
   const PageSkeleton = PAGE_SKELETON[page] || DataSkeleton;
   return <PageSkeleton />;
 };

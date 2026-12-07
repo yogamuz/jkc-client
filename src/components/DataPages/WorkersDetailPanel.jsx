@@ -1,25 +1,30 @@
 import { useEffect, useState, useCallback, useRef } from "react";
+import { createPortal } from "react-dom";
 import { ChevronLeft, FileDown, ClipboardList, Wallet, Banknote, CircleDollarSign } from "lucide-react";
 import CircuitBg from "../ui/CircuitBg";
 import CornerGlow from "../ui/CornerGlow";
 import {
   useWorkersColors,
-  glassCard,
   cell,
   fmtRp,
   fmtDate,
   apiFetch,
   textGlow,
-  glow,
   exportUnpaidWorkerDetailPDF,
 } from "./workers.utils";
-import { markWorkerPaid } from "../../services/orderService";
+import { markWorkerPaid, updatePaymentOrders } from "../../services/orderService";
+import { tableAction, tableRow } from "../../constants/dataPage.constants";
+import {
+  WorkerPaymentCards, WorkerPaymentEmptyRow, WorkerPaymentFilters,
+  WorkerPaymentStatus, WorkerPaymentTable,
+} from "./WorkerPaymentLayout";
 
 import { useTheme } from "../../context/ThemeContext";
 import { SkeletonRows } from "../ui/Skeleton";
 import TablePagination from "../ui/TablePagination";
+import ConfirmModal from "../ui/ConfirmModal";
 
-const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
+const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLookupError, children }) => {
   const C = useWorkersColors();
   const { theme } = useTheme();
   const [detail, setDetail] = useState(null);
@@ -27,8 +32,11 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
   const [error, setError] = useState(null);
   const [seasonId, setSeasonId] = useState("");
   const [paidFilter, setPaidFilter] = useState("ALL");
+  const [showAdminPayments, setShowAdminPayments] = useState(false);
   const [page, setPage] = useState(1);
   const [savingPaid, setSavingPaid] = useState(false);
+  const [bulkPayment, setBulkPayment] = useState(null);
+  const [paymentNotice, setPaymentNotice] = useState("");
   const detailRequest = useRef(null);
   const [exporting, setExporting] = useState(false);
   const detailPath = `/api/workers/${encodeURIComponent(workerName)}`;
@@ -51,6 +59,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
     const signal = detailRequest.current?.signal;
     setSavingPaid(true);
     setError(null);
+    setPaymentNotice("");
 
     try {
       const { data } = await markWorkerPaid(row.orderId, workerName, !row.isPaid);
@@ -78,6 +87,34 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
     } catch (err) {
       if (!signal?.aborted) setError(err.message);
     } finally {
+      setSavingPaid(false);
+    }
+  };
+
+  const handleBulkPayment = async () => {
+    if (savingPaid || loading || !bulkPayment) return;
+    const { isPaid } = bulkPayment;
+    const signal = detailRequest.current?.signal;
+    setSavingPaid(true);
+    setError(null);
+    setPaymentNotice("");
+    try {
+      const { data } = await apiFetch(`${detailPath}?${new URLSearchParams({ seasonId })}`);
+      const orderIds = data.history.filter((row) => Boolean(row.isPaid) !== isPaid)
+        .map((row) => row.orderId);
+      const { updatedIds, failedCount } = await updatePaymentOrders(
+        orderIds, (orderId) => markWorkerPaid(orderId, workerName, isPaid),
+      );
+      if (signal && !signal.aborted) {
+        if (page === 1) await fetchDetail(signal, true);
+        else setPage(1);
+        const status = isPaid ? "PAID" : "UNPAID";
+        setPaymentNotice(`${updatedIds.size} order ditandai ${status}.${failedCount ? ` ${failedCount} order gagal diperbarui.` : ""}`);
+      }
+    } catch (err) {
+      if (!signal?.aborted) setError(err.message);
+    } finally {
+      setBulkPayment(null);
       setSavingPaid(false);
     }
   };
@@ -126,6 +163,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
     : [];
 
   const filteredHistory = detail?.history || [];
+  const adminFilterActive = Boolean(children) && showAdminPayments;
 
   return (
     <div
@@ -212,80 +250,40 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
             }}
           />
         </div>
+      </div>
 
-        {/* Filter controls */}
-        <div
-          style={{
-            display: "flex",
-            gap: "0.5rem",
-            alignItems: "center",
-            flexWrap: "wrap",
-          }}
-        >
-          {["ALL", "UNPAID", "PAID"].map((f) => (
-            <button
-              key={f}
-              disabled={savingPaid}
-              onClick={() => { setPage(1); setPaidFilter(f); }}
-              style={{
-                background:
-                  paidFilter === f
-                    ? f === "UNPAID"
-                      ? C.magenta
-                      : f === "PAID"
-                        ? C.cyan
-                        : C.yellow
-                    : "transparent",
-                border: `1px solid ${f === "UNPAID" ? C.magenta : f === "PAID" ? C.cyan : C.yellow}`,
-                color:
-                  paidFilter === f
-                    ? "#000"
-                    : f === "UNPAID"
-                      ? C.magenta
-                      : f === "PAID"
-                        ? C.cyan
-                        : C.yellow,
-                padding: "0.5rem 0.875rem",
-                fontFamily: "'Courier New', monospace",
-                fontSize: "0.68rem",
-                fontWeight: 900,
-                letterSpacing: "1.5px",
-                cursor: "pointer",
-                boxShadow:
-                  paidFilter === f
-                    ? `0 0 10px ${f === "UNPAID" ? C.magenta : f === "PAID" ? C.cyan : C.yellow}40`
-                    : "none",
-              }}
-            >
-              {f}
-            </button>
-          ))}
-          <select
-            value={seasonId}
-            disabled={savingPaid}
-            onChange={(e) => { setPage(1); setSeasonId(e.target.value); }}
-            style={{
-              background: C.bg,
-              border: `1px solid ${C.border}`,
-              color: C.text,
-              padding: "0.55rem 0.875rem",
-              fontFamily: "'Courier New', monospace",
-              fontSize: "0.8rem",
-              fontWeight: 700,
-              outline: "none",
-              cursor: "pointer",
-            }}
-          >
-            <option value="">SEMUA SEASON</option>
-            {seasons.map((s) => (
-              <option key={s._id || s.id} value={s._id || s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+      <div className="relative z-[1] flex flex-wrap items-center gap-3" style={{ marginBottom: "1.25rem" }}>
+        {children && (
+          <div role="group" aria-label="Jenis pembayaran" className="flex flex-wrap gap-2">
+            {[false, true].map((isAdmin) => {
+              const active = adminFilterActive === isAdmin;
+              return (
+                <button
+                  key={String(isAdmin)}
+                  type="button"
+                  aria-pressed={active}
+                  disabled={savingPaid}
+                  onClick={() => setShowAdminPayments(isAdmin)}
+                  style={{
+                    ...tableAction(C, active ? C.yellow : C.muted),
+                    background: active ? C.yellow : "transparent",
+                    color: active ? "#000" : C.muted,
+                    padding: "0.55rem 0.875rem",
+                    cursor: "pointer",
+                  }}
+                >
+                  {isAdmin ? "ADMIN" : "WORKER"}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {!adminFilterActive && (
           <button
+            type="button"
+            className="ml-auto"
             onClick={handleExport}
-            disabled={!detail || exporting}
+            disabled={!detail || exporting || savingPaid}
             style={{
               display: "flex",
               alignItems: "center",
@@ -312,59 +310,31 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
             <FileDown size={13} strokeWidth={2} />
             EXPORT UNPAID
           </button>
-        </div>
+        )}
       </div>
 
-      {/* Stat Cards */}
-      {detail && (
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
-            gap: "1rem",
-            marginBottom: "1.5rem",
-            position: "relative",
-            zIndex: 1,
-          }}
-        >
-          {statCards.map((s) => (
-            <div key={s.label} style={glassCard(s.accent, C)}>
-              <s.Icon aria-hidden="true" size={20} strokeWidth={1.5}
-                style={{ position: "absolute", top: "14px", right: "14px", color: s.accent, opacity: 0.7 }} />
-              <div
-                style={{
-                  fontSize: "0.55rem",
-                  color: C.muted,
-                  fontWeight: 700,
-                  letterSpacing: "2.5px",
-                  fontFamily: "'Courier New', monospace",
-                  marginBottom: "6px",
-                  paddingRight: "26px",
-                }}
-              >
-                {s.label}
-              </div>
-              <div
-                style={{
-                  fontSize:
-                    typeof s.value === "number"
-                      ? "clamp(1.4rem, 5vw, 2rem)"
-                      : "clamp(0.9rem, 3vw, 1.3rem)",
-                  fontWeight: 900,
-                  color: s.accent,
-                  fontFamily: "'Courier New', monospace",
-                  lineHeight: 1.1,
-                  textShadow: textGlow(s.accent, theme),
-                }}
-              >
-                {s.value}
-              </div>
-            </div>
-          ))}
-        </div>
+      {adminLookupError && (
+        <p role="alert" style={{ color: C.magenta, position: "relative", marginBottom: "1rem" }}>
+          Gagal memeriksa akun admin. {adminLookupError}
+        </p>
       )}
 
-      {error && (
+      {!adminFilterActive && detail && <WorkerPaymentCards cards={statCards} />}
+
+      {!adminFilterActive && (
+        <WorkerPaymentFilters
+          status={paidFilter}
+          onStatusChange={(status) => { setPage(1); setPaidFilter(status); }}
+          onBulk={(isPaid) => setBulkPayment({ isPaid })}
+          bulkDisabled={(isPaid) => loading || !detail?.totalOrders || paidFilter === (isPaid ? "PAID" : "UNPAID")}
+          disabled={savingPaid}
+          seasonId={seasonId}
+          onSeasonChange={(id) => { setPage(1); setSeasonId(id); }}
+          seasons={seasons.map((season) => [season._id || season.id, season.name])}
+        />
+      )}
+
+      {!adminFilterActive && error && (
         <div
           style={{
             background: "rgba(255,60,172,0.06)",
@@ -382,190 +352,92 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder }) => {
           ⚠ {error}
         </div>
       )}
+      {!adminFilterActive && paymentNotice && (
+        <p role="status" style={{ color: C.cyan, position: "relative", marginBottom: "1rem" }}>
+          {paymentNotice}
+        </p>
+      )}
 
-      {/* History Table */}
-      <div
-        style={{
-          border: `1px solid ${C.cyan}60`,
-          overflow: "hidden",
-          background: C.panel,
-          position: "relative",
-          zIndex: 1,
-        }}
-      >
-        <div
-          style={{
-            borderBottom: `1px solid ${C.border}`,
-            padding: "0.65rem 1.25rem",
-            background: C.bg,
-          }}
+      {!adminFilterActive && (
+        <WorkerPaymentTable
+          columns={["SEASON", "CUSTOMER", "TANGGAL", "KATEGORI", "GAJI", "STATUS BAYAR"]}
+          footer={<TablePagination C={C} page={detail?.page ?? 1}
+            totalPages={detail?.totalPages ?? 1} onPageChange={setPage} loading={loading || savingPaid} />}
         >
-          <span
-            style={{
-              fontSize: "0.6rem",
-              fontWeight: 900,
-              letterSpacing: "3px",
-              color: C.cyan,
-              fontFamily: "'Courier New', monospace",
-            }}
-          >
-            HISTORY ORDER
-          </span>
-        </div>
-        <div style={{ overflowX: "auto" }}>
-          <table
-            style={{
-              borderCollapse: "collapse",
-              minWidth: "500px",
-              width: "100%",
-            }}
-          >
-            <thead>
-              <tr style={{ borderBottom: `1px solid ${C.border}` }}>
-                {[
-                  "SEASON",
-                  "CUSTOMER",
-                  "TANGGAL",
-                  "KATEGORI",
-                  "GAJI",
-                  "STATUS BAYAR",
-                ].map((h) => (
-                  <th
-                    key={h}
+          {loading ? (
+            <SkeletonRows rows={6} cols={6} />
+          ) : filteredHistory.length ? (
+            filteredHistory.map((h, i) => (
+              <tr
+                key={h.orderId}
+                style={tableRow(i, C)}
+              >
+                <td style={cell(true, C)}>{h.seasonName}</td>
+                <td style={cell(true, C)}>
+                  <span
+                    onClick={() =>
+                      onGoToOrder?.({
+                        seasonId: h.seasonId,
+                        workerName: workerName,
+                        orderId: h.orderId,
+                        date: h.date,
+                      })
+                    }
                     style={{
-                      padding: "0.65rem 0.875rem",
-                      fontSize: "0.6rem",
-                      letterSpacing: "2px",
-                      textAlign: "left",
-                      color: C.cyan,
-                      borderRight: `1px solid ${C.border}`,
-                      background: C.bg,
-                      fontFamily: "'Courier New', monospace",
-                      fontWeight: 900,
-                      whiteSpace: "nowrap",
+                      cursor: onGoToOrder ? "pointer" : "default",
+                      textDecoration: onGoToOrder
+                        ? "underline dotted"
+                        : "none",
                     }}
+                    onMouseEnter={(e) =>
+                      onGoToOrder && (e.currentTarget.style.color = C.cyan)
+                    }
+                    onMouseLeave={(e) =>
+                      onGoToOrder && (e.currentTarget.style.color = "")
+                    }
                   >
-                    {h}
-                  </th>
-                ))}
+                    {h.customerName}
+                  </span>
+                </td>
+                <td style={cell(false, C)}>{fmtDate(h.date)}</td>
+                <td style={cell(false, C)}>{h.category}</td>
+                <td
+                  style={{
+                    ...cell(false, C),
+                    color: C.cyan,
+                    fontWeight: 700,
+                  }}
+                >
+                  {fmtRp(h.salary)}
+                </td>
+                <td style={{ ...cell(false, C), verticalAlign: "middle" }}>
+                  <WorkerPaymentStatus
+                    isPaid={h.isPaid}
+                    disabled={savingPaid}
+                    onClick={() => handleTogglePaid(h)}
+                  />
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <SkeletonRows rows={6} cols={6} />
-              ) : !detail ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    style={{
-                      padding: "2.5rem",
-                      textAlign: "center",
-                      color: C.dim,
-                      fontFamily: "monospace",
-                      letterSpacing: "4px",
-                      fontSize: "0.72rem",
-                    }}
-                  >
-                    BELUM ADA ORDER
-                  </td>
-                </tr>
-              ) : filteredHistory.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={6}
-                    style={{
-                      padding: "2.5rem",
-                      textAlign: "center",
-                      color: C.dim,
-                      fontFamily: "monospace",
-                      letterSpacing: "4px",
-                      fontSize: "0.72rem",
-                    }}
-                  >
-                    TIDAK ADA DATA
-                  </td>
-                </tr>
-              ) : (
-                filteredHistory.map((h, i) => (
-                  <tr
-                    key={h.orderId}
-                    style={{
-                      borderBottom: `1px solid ${C.border}`,
-                      background: i % 2 === 0 ? C.panel : C.rowAlt,
-                    }}
-                  >
-                    <td style={cell(true, C)}>{h.seasonName}</td>
-                    <td style={cell(true, C)}>
-                      <span
-                        onClick={() =>
-                          onGoToOrder?.({
-                            seasonId: h.seasonId,
-                            workerName: workerName,
-                            orderId: h.orderId,
-                            date: h.date,
-                          })
-                        }
-                        style={{
-                          cursor: onGoToOrder ? "pointer" : "default",
-                          textDecoration: onGoToOrder
-                            ? "underline dotted"
-                            : "none",
-                        }}
-                        onMouseEnter={(e) =>
-                          onGoToOrder && (e.currentTarget.style.color = C.cyan)
-                        }
-                        onMouseLeave={(e) =>
-                          onGoToOrder && (e.currentTarget.style.color = "")
-                        }
-                      >
-                        {h.customerName}
-                      </span>
-                    </td>
-                    <td style={cell(false, C)}>{fmtDate(h.date)}</td>
-                    <td style={cell(false, C)}>{h.category}</td>
-                    <td
-                      style={{
-                        ...cell(false, C),
-                        color: C.cyan,
-                        fontWeight: 700,
-                      }}
-                    >
-                      {fmtRp(h.salary)}
-                    </td>
-                    <td style={{ ...cell(false, C), verticalAlign: "middle" }}>
-                      <button
-                        type="button"
-                        disabled={savingPaid}
-                        onClick={() => handleTogglePaid(h)}
-                        style={{
-                          display: "inline-block",
-                          padding: "2px 10px",
-                          fontSize: "0.6rem",
-                          fontWeight: 900,
-                          letterSpacing: "1px",
-                          background: h.isPaid ? C.greenBg : C.magentaBg,
-                          color: h.isPaid ? C.green : C.magenta,
-                          border: `1px solid ${h.isPaid ? C.green : C.magenta}`,
-                          fontFamily: "'Courier New', monospace",
-                          cursor: "pointer",
-                          boxShadow: glow(
-                            theme,
-                            `0 0 6px ${h.isPaid ? C.green : C.magenta}40`,
-                          ),
-                        }}
-                      >
-                        {h.isPaid ? "PAID" : "UNPAID"}
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-        <TablePagination C={C} page={detail?.page ?? 1}
-          totalPages={detail?.totalPages ?? 1} onPageChange={setPage} loading={loading || savingPaid} />
-      </div>
+            ))
+          ) : (
+            <WorkerPaymentEmptyRow>{detail ? "TIDAK ADA DATA" : "BELUM ADA ORDER"}</WorkerPaymentEmptyRow>
+          )}
+        </WorkerPaymentTable>
+      )}
+      {children && <div hidden={!adminFilterActive}>{children}</div>}
+      {bulkPayment && createPortal(
+        <ConfirmModal
+          open
+          title={bulkPayment.isPaid ? "BULK PAID" : "BULK UNPAID"}
+          message={`Ubah semua order ${bulkPayment.isPaid ? "UNPAID menjadi PAID" : "PAID menjadi UNPAID"} milik ${workerName} di ${seasons.find((season) => (season._id || season.id) === seasonId)?.name || "semua season"}, termasuk order di halaman lain?`}
+          confirmText={bulkPayment.isPaid ? "MARK PAID" : "MARK UNPAID"}
+          variant="info"
+          loading={savingPaid}
+          onConfirm={handleBulkPayment}
+          onCancel={() => { if (!savingPaid) setBulkPayment(null); }}
+        />,
+        document.body,
+      )}
     </div>
   );
 };

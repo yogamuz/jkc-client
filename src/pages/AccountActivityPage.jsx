@@ -2,7 +2,7 @@ import { Skeleton } from "../components/ui/Skeleton";
 import { ActivityLoadingContent } from "../components/skeletons/AccountActivitySkeleton";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { ClipboardList, CircleCheck, Clock3, Wallet, Banknote, CircleDollarSign } from "lucide-react";
+import { ClipboardList, Wallet, Banknote, CircleDollarSign } from "lucide-react";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import ConfirmModal from "../components/ui/ConfirmModal";
@@ -10,6 +10,14 @@ import DatePicker from "../components/ui/DatePicker";
 import { useTheme } from "../context/ThemeContext";
 import { cell, getInputS, glassCard, glow, tableAction, tableFrame, tableHeader, tableRow, useDataPageColors } from "../constants/dataPage.constants";
 import { getAccountActivity, setAdminFeePaid, setAllAdminFeesPaid } from "../services/authService";
+import { updatePaymentOrders } from "../services/orderService";
+import {
+  WorkerPaymentCards, WorkerPaymentEmptyRow, WorkerPaymentFilters,
+  WorkerPaymentStatus, WorkerPaymentTable,
+} from "../components/DataPages/WorkerPaymentLayout";
+import { cell as workerCell, fmtDate, fmtRp, useWorkersColors } from "../components/DataPages/workers.utils";
+import { SkeletonRows } from "../components/ui/Skeleton";
+import WorkerRatesPanel from "../components/DataPages/WorkerRatesPanel";
 
 const currency = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 });
 const dateFormat = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" });
@@ -24,9 +32,13 @@ const dateKey = (value) => {
 
 const seasonKey = (row) => row.seasonId || row.seasonName;
 
-const AccountActivityPage = ({ section, accountId, backLink }) => {
+const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false }) => {
   const admin = section === "admin";
-  const C = useDataPageColors();
+  const useSharedCards = tableOnly || !accountId;
+  const fontFamily = useSharedCards ? "'Courier New', monospace" : undefined;
+  const dataColors = useDataPageColors();
+  const workerColors = useWorkersColors();
+  const C = tableOnly ? workerColors : dataColors;
   const { theme } = useTheme();
   const inputStyle = { ...getInputS(C), width: "auto", colorScheme: theme };
   const [data, setData] = useState(null);
@@ -64,20 +76,34 @@ const AccountActivityPage = ({ section, accountId, backLink }) => {
     }
   };
 
-  const payAllUnpaid = async () => {
+  const saveBulkPayment = async () => {
     if (busy || !bulkPayment) return;
     setBusy("bulk");
     setError("");
     setPaymentNotice("");
     try {
-      const result = await setAllAdminFeesPaid(accountId, bulkPayment.orderIds);
-      setData((current) => ({ ...current, history: result.history }));
-      setPaymentNotice(`${result.updatedCount} ID ditandai PAID.`);
-      setBulkPayment(null);
+      const { orderIds, isPaid } = bulkPayment;
+      if (isPaid) {
+        const result = await setAllAdminFeesPaid(accountId, orderIds);
+        setData((current) => ({ ...current, history: result.history }));
+        setPaymentNotice(`${result.updatedCount} ID ditandai PAID.`);
+      } else {
+        const { updatedIds, failedCount } = await updatePaymentOrders(
+          orderIds, (orderId) => setAdminFeePaid(accountId, orderId, false),
+        );
+        setData((current) => ({
+          ...current,
+          history: current.history.map((row) => updatedIds.has(row.orderId)
+            ? { ...row, isAdminFeePaid: false }
+            : row),
+        }));
+        setPaymentNotice(`${updatedIds.size} ID ditandai UNPAID.`);
+        if (failedCount) setError(`${failedCount} ID gagal diperbarui.`);
+      }
     } catch (err) {
       setError(err.message);
-      setBulkPayment(null);
     } finally {
+      setBulkPayment(null);
       setBusy(null);
     }
   };
@@ -95,6 +121,11 @@ const AccountActivityPage = ({ section, accountId, backLink }) => {
     return Boolean(date) && (!dateFrom || date >= dateFrom) && (!dateTo || date <= dateTo);
   });
   const visibleRows = scopedRows.filter((row) => !filter || Boolean(paid(row)) === (filter === "PAID"));
+  const openBulkPayment = (rows, isPaid) => setBulkPayment({
+    orderIds: rows.map((row) => row.orderId),
+    total: rows.reduce((sum, row) => sum + row.adminFeeTotal, 0),
+    isPaid,
+  });
   const totals = scopedRows.reduce((result, row) => {
     const count = admin ? row.idCount : 1;
     const amount = admin ? row.adminFeeTotal : row.jobSalary;
@@ -103,17 +134,19 @@ const AccountActivityPage = ({ section, accountId, backLink }) => {
     group.amount += amount || 0;
     return result;
   }, { paid: { count: 0, amount: 0 }, unpaid: { count: 0, amount: 0 } });
-  const title = backLink ? "Pembayaran Admin" : admin ? "Rekap ID Admin" : "Order Saya";
+  const title = ownerView || backLink ? "Pembayaran Admin" : admin ? "Rekap ID Admin" : "Order Saya";
   const emptyHistory = admin ? "Belum ada ID admin yang tercatat." : "Belum ada order yang ditugaskan ke worker ini.";
   const unitLabel = admin ? "ID" : "ORDER";
+  const formatAmount = useSharedCards ? fmtRp : currency.format;
   const summary = [
     { label: `TOTAL ${unitLabel}`, value: totals.paid.count + totals.unpaid.count, color: C.yellow, icon: ClipboardList },
-    { label: `PAID ${unitLabel}`, value: totals.paid.count, color: C.cyan, icon: CircleCheck },
-    { label: `UNPAID ${unitLabel}`, value: totals.unpaid.count, color: C.magenta, icon: Clock3 },
-    { label: `TOTAL FEE`, value: currency.format(totals.paid.amount + totals.unpaid.amount), color: C.yellow, icon: Wallet },
-    { label: `PAID FEE`, value: currency.format(totals.paid.amount), color: C.cyan, icon: Banknote },
-    { label: `UNPAID FEE`, value: currency.format(totals.unpaid.amount), color: C.magenta, icon: CircleDollarSign },
+    { label: "TOTAL PENDAPATAN", value: formatAmount(totals.paid.amount + totals.unpaid.amount), color: C.cyan, icon: Wallet },
+    { label: "TOTAL DIBAYAR", value: formatAmount(totals.paid.amount), color: C.green, icon: Banknote },
+    { label: "BELUM DIBAYAR", value: formatAmount(totals.unpaid.amount), color: C.magenta, icon: CircleDollarSign },
   ];
+  const sharedCards = useSharedCards ? (
+    <WorkerPaymentCards cards={summary.map(({ label, value, color, icon }) => ({ label, value, accent: color, Icon: icon }))} />
+  ) : null;
   const controlSize = { width: "132px", height: "34px", boxSizing: "border-box" };
   const filterLabel = {
     fontSize: "0.52rem", color: C.muted, fontWeight: 900,
@@ -124,11 +157,68 @@ const AccountActivityPage = ({ section, accountId, backLink }) => {
     color: value ? C.cyan : C.muted, borderColor: value ? C.cyan : C.border,
   });
 
+  const bulkDialog = bulkPayment && createPortal(
+    <ConfirmModal
+      open
+      title={bulkPayment.isPaid ? "BULK PAID" : "BULK UNPAID"}
+      message={`Tandai ${bulkPayment.orderIds.length} ID (${currency.format(bulkPayment.total)}) milik ${data.name} sebagai ${bulkPayment.isPaid ? "PAID" : "UNPAID"}${tableOnly ? "?" : ", termasuk ID di luar filter aktif?"}`}
+      confirmText={bulkPayment.isPaid ? "MARK PAID" : "MARK UNPAID"}
+      variant="info"
+      loading={Boolean(busy)}
+      onConfirm={saveBulkPayment}
+      onCancel={() => { if (!busy) setBulkPayment(null); }}
+    />,
+    document.body,
+  );
+
+  if (tableOnly && ownerView) {
+    const eligibleRows = (isPaid) => visibleRows.filter((row) => Boolean(paid(row)) !== isPaid);
+    return (
+      <>
+        {data?.linked && sharedCards}
+        <WorkerPaymentFilters
+          status={filter || "ALL"}
+          onStatusChange={(status) => setFilter(status === "ALL" ? "" : status)}
+          onBulk={(isPaid) => openBulkPayment(eligibleRows(isPaid), isPaid)}
+          bulkDisabled={(isPaid) => eligibleRows(isPaid).length === 0}
+          disabled={Boolean(busy)}
+          seasonId={season}
+          onSeasonChange={setSeason}
+          seasons={[...seasons]}
+        />
+        {error && <p className="relative mb-4" role="alert" style={{ color: workerColors.magenta }}>{error}</p>}
+        {paymentNotice && <p className="relative mb-4" role="status" style={{ color: workerColors.cyan }}>{paymentNotice}</p>}
+        <WorkerPaymentTable columns={["SEASON", "CUSTOMER", "TANGGAL", "JUMLAH ID", "FEE ADMIN", "STATUS BAYAR"]}>
+          {!data && !error ? (
+            <SkeletonRows rows={6} cols={6} />
+          ) : visibleRows.length ? (
+            visibleRows.map((row, index) => (
+              <tr key={row.orderId} style={tableRow(index, workerColors)}>
+                <td style={workerCell(true, workerColors)}>{row.seasonName}</td>
+                <td style={workerCell(true, workerColors)}>{row.customerName}</td>
+                <td style={workerCell(false, workerColors)}>{fmtDate(row.date || row.inputAt)}</td>
+                <td style={workerCell(false, workerColors)}>{row.idCount}</td>
+                <td style={{ ...workerCell(false, workerColors), color: workerColors.cyan, fontWeight: 700 }}>{fmtRp(row.adminFeeTotal)}</td>
+                <td style={{ ...workerCell(false, workerColors), verticalAlign: "middle" }}>
+                  <WorkerPaymentStatus isPaid={paid(row)} disabled={Boolean(busy)} busy={busy === row.orderId} onClick={() => save(row.orderId, !paid(row))} />
+                </td>
+              </tr>
+            ))
+          ) : (
+            <WorkerPaymentEmptyRow>{history.length ? "TIDAK ADA DATA" : "BELUM ADA ID ADMIN"}</WorkerPaymentEmptyRow>
+          )}
+        </WorkerPaymentTable>
+        {bulkDialog}
+      </>
+    );
+  }
+
   return (
     <section
       className="relative z-[1] overflow-hidden"
       style={{
         color: C.text,
+        fontFamily,
         background: accountId && !backLink ? C.panel : C.bg,
         padding: accountId && !backLink ? "1rem" : "clamp(1rem, 4vw, 2.5rem)",
         minHeight: accountId && !backLink ? undefined : "100vh",
@@ -155,11 +245,11 @@ const AccountActivityPage = ({ section, accountId, backLink }) => {
         </header>
         {error && <p role="alert">{error}</p>}
         {paymentNotice && <p role="status" style={{ color: C.cyan }}>{paymentNotice}</p>}
-        {!data && !error && <ActivityLoadingContent ownerView={ownerView} />}
+        {!data && !error && <ActivityLoadingContent ownerView={ownerView} cardCount={summary.length} />}
         {data && !data.linked && <p>Akun belum terhubung ke worker aktif. Hubungi owner.</p>}
         {data?.linked && (
           <>
-            <div className="grid grid-cols-2 gap-2 @min-[480px]:grid-cols-3 @min-[480px]:gap-3" aria-label="Ringkasan">
+            {sharedCards ?? <div className={`grid grid-cols-2 gap-2 @min-[480px]:gap-3 ${admin ? "@min-[640px]:grid-cols-4" : "@min-[480px]:grid-cols-3"}`} aria-label="Ringkasan">
               {summary.map(({ label, value, color, icon: Icon }) => (
                 <div key={label} style={{ ...glassCard(color, C), padding: "clamp(0.55rem, 2.5cqw, 1rem)", containerType: "inline-size" }}>
                   <Icon aria-hidden="true" size={16} strokeWidth={1.5}
@@ -183,7 +273,8 @@ const AccountActivityPage = ({ section, accountId, backLink }) => {
                   </p>
                 </div>
               ))}
-            </div>
+            </div>}
+            {section === "worker" && !accountId && <WorkerRatesPanel seasonName={seasons.get(season)} />}
             <section className="flex flex-col gap-3" aria-label="Orders">
               {ownerView && (
                 <div className="flex justify-end">
@@ -192,10 +283,7 @@ const AccountActivityPage = ({ section, accountId, backLink }) => {
                     disabled={Boolean(busy) || unpaidRows.length === 0}
                     className="disabled:opacity-50"
                     style={tableAction(C)}
-                    onClick={() => setBulkPayment({
-                      orderIds: unpaidRows.map((row) => row.orderId),
-                      total: unpaidRows.reduce((sum, row) => sum + row.adminFeeTotal, 0),
-                    })}
+                    onClick={() => openBulkPayment(unpaidRows, true)}
                   >
                     {busy === "bulk" ? <Skeleton as="span" w={96} h={10} /> : "PAY ALL UNPAID"}
                   </button>
@@ -204,11 +292,11 @@ const AccountActivityPage = ({ section, accountId, backLink }) => {
               <div className="flex flex-wrap items-end gap-2">
                 <div>
                   <span style={filterLabel}>FROM</span>
-                  <DatePicker locale="en-GB" ariaLabel="From date" value={dateFrom} onChange={setDateFrom} style={controlSize} />
+                  <DatePicker locale="en-GB" ariaLabel="From date" value={dateFrom} onChange={setDateFrom} style={controlSize} fontFamily={fontFamily} />
                 </div>
                 <div>
                   <span style={filterLabel}>TO</span>
-                  <DatePicker locale="en-GB" ariaLabel="To date" value={dateTo} onChange={setDateTo} style={controlSize} />
+                  <DatePicker locale="en-GB" ariaLabel="To date" value={dateTo} onChange={setDateTo} style={controlSize} fontFamily={fontFamily} />
                 </div>
                 <label>
                   <span style={filterLabel}>PAYMENT</span>
@@ -291,19 +379,7 @@ const AccountActivityPage = ({ section, accountId, backLink }) => {
             </section>
           </>
         )}
-        {bulkPayment && createPortal(
-          <ConfirmModal
-            open
-            title="PAY ALL UNPAID"
-            message={`Tandai ${bulkPayment.orderIds.length} ID (${currency.format(bulkPayment.total)}) milik ${data.name} sebagai PAID, termasuk ID di luar filter aktif?`}
-            confirmText="MARK ALL PAID"
-            variant="info"
-            loading={Boolean(busy)}
-            onConfirm={payAllUnpaid}
-            onCancel={() => { if (!busy) setBulkPayment(null); }}
-          />,
-          document.body,
-        )}
+        {bulkDialog}
       </div>
     </section>
   );

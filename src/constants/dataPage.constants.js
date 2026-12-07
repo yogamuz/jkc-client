@@ -126,6 +126,14 @@ export const tableRow = (index, c) => ({
   background: index % 2 === 0 ? c.panel : c.rowAlt,
 });
 
+export const PAYMENT_CONTROLS = [
+  { label: "ALL" },
+  { label: "UNPAID" },
+  { label: "BULK UNPAID", bulkPaid: false },
+  { label: "PAID" },
+  { label: "BULK PAID", bulkPaid: true },
+];
+
 export const tableAction = (c, accent = c.cyan) => ({
   padding: "4px 10px",
   border: `1px solid ${accent}`,

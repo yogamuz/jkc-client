@@ -4,12 +4,16 @@ import CornerGlow from "../components/ui/CornerGlow";
 import WorkerDetailPanel from "../components/DataPages/WorkersDetailPanel";
 import WorkersTable from "../components/DataPages/WorkersTable";
 import WorkersSummaryCards from "../components/DataPages/WorkersSummaryCards";
+import AccountActivityPage from "./AccountActivityPage";
+import { getUsers } from "../services/authService";
+import { getWorkerRegistry } from "../services/workerRegistryService";
 import {
   useWorkersColors,
   apiFetch,
 } from "../components/DataPages/workers.utils";
 
 const WorkersPage = ({
+  isOwner = false,
   seasons = [],
   activeSeasonId = "",
   onGoToOrder,
@@ -22,6 +26,10 @@ const WorkersPage = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [selectedWorker, setSelectedWorker] = useState(null);
+  const [admins, setAdmins] = useState(null);
+  const [adminError, setAdminError] = useState("");
+  const [workerRegistry, setWorkerRegistry] = useState([]);
+  const [registryError, setRegistryError] = useState("");
 
   const fetchWorkers = useCallback(async () => {
     setLoading(true);
@@ -41,6 +49,28 @@ const WorkersPage = ({
     fetchWorkers();
   }, [fetchWorkers]);
   useEffect(() => {
+    if (!isOwner || !selectedWorker) return;
+    let active = true;
+    getUsers()
+      .then(({ users }) => {
+        if (active) {
+          setAdmins(users.filter((user) => user.role === "admin" && user.workerAccess));
+          setAdminError("");
+        }
+      })
+      .catch((err) => { if (active) setAdminError(err.message); });
+    getWorkerRegistry()
+      .then(({ data }) => {
+        if (active) {
+          setWorkerRegistry(data);
+          setRegistryError("");
+        }
+      })
+      .catch((err) => { if (active) setRegistryError(err.message); });
+    return () => { active = false; };
+  }, [isOwner, selectedWorker]);
+
+  useEffect(() => {
     if (focusWorker) {
       setSelectedWorker(focusWorker);
       onFocusWorkerHandled?.();
@@ -48,13 +78,25 @@ const WorkersPage = ({
   }, [focusWorker]);
 
   if (selectedWorker) {
+    const registryName = selectedWorker.trim().replace(/\s+/g, " ").toUpperCase();
+    const registryWorker = workerRegistry.find(
+      (worker) => worker.name === registryName,
+    );
+    const linkedAdmin = registryWorker && admins?.find(
+      (admin) => admin.workerId === registryWorker.id,
+    );
     return (
       <WorkerDetailPanel
         workerName={selectedWorker}
         seasons={seasons}
         onBack={() => setSelectedWorker(null)}
         onGoToOrder={onGoToOrder}
-      />
+        adminLookupError={isOwner ? adminError || registryError : ""}
+      >
+        {isOwner && linkedAdmin && (
+          <AccountActivityPage key={linkedAdmin._id} section="admin" accountId={linkedAdmin._id} tableOnly />
+        )}
+      </WorkerDetailPanel>
     );
   }
 

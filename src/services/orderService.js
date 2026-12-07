@@ -35,6 +35,20 @@ export const markWorkerPaid = (id, workerName, isPaid) =>
     method: "PATCH",
     body: JSON.stringify({ isPaid }),
   });
+export const updatePaymentOrders = async (orderIds, savePayment) => {
+  const updatedIds = new Set();
+  let failedCount = 0;
+  for (const orderId of orderIds) {
+    try {
+      await savePayment(orderId);
+      updatedIds.add(orderId);
+    } catch {
+      failedCount += 1;
+    }
+  }
+  return { updatedIds, failedCount };
+};
+
 export const notifyTelegram = (id) =>
   apiFetch(`/api/orders/${id}/notify-telegram`, { method: "POST" });
 export const getSeasonSummary = (seasonId) =>

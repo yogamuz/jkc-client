@@ -715,6 +715,8 @@ const DataPage = ({
       <SummaryCards
         summary={isOwner || hasFilter ? summary : null}
         isOwner={isOwner}
+        showAdminFee={isOwner || user?.role === "admin"}
+        adminFeeTotal={summary?.totalGajiAdmin}
       />
 
       {error && isOwner && (

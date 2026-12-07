@@ -2,7 +2,6 @@ import {
   LayoutDashboard,
   Database,
   Users,
-  Wallet,
   BarChart2,
   SlidersHorizontal,
   History,
@@ -339,18 +338,6 @@ const SidebarNav = ({
         </a>
       )}
 
-      {user?.role === "owner" && (
-        <a
-          href="/admin/admin-payments"
-          onClick={(e) => linkClick(e, () => onNavigate("adminPayments"))}
-          style={navItemStyle(activePage === "adminPayments")}
-          onMouseEnter={(e) => hoverOn(e, activePage === "adminPayments")}
-          onMouseLeave={(e) => hoverOff(e, activePage === "adminPayments")}
-        >
-          <Wallet size={14} strokeWidth={2} />
-          Pembayaran Admin
-        </a>
-      )}
       {user?.role === "owner" && (
         <a
           href="/admin/admins"

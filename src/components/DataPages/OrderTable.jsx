@@ -10,6 +10,8 @@ import { SkeletonRows } from "../ui/Skeleton";
 
 // Tombol mata hanya muncul kalau keterangan lebih panjang dari ini
 const NOTE_LIMIT = 16;
+const getNetProfit = (order, isOwner) =>
+  (order.profit ?? 0) - (isOwner ? (order.adminInputFee?.amount ?? 0) : 0);
 
 const OrderTable = ({
   orders,
@@ -191,6 +193,25 @@ const OrderTable = ({
                       }}
                     >
                       {order.customerName}
+                      {order.adminInputFee?.amount != null && (
+                        <span
+                          title={`Upah admin ${fmtRp(order.adminInputFee.amount)}`}
+                          style={{
+                            background: C.greenBg,
+                            border: `1px solid ${C.green}60`,
+                            borderRadius: "999px",
+                            color: C.green,
+                            padding: "1px 5px",
+                            fontSize: "0.65rem",
+                            fontWeight: 700,
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          +{order.adminInputFee.amount >= 1000
+                            ? `${(order.adminInputFee.amount / 1000).toLocaleString("id-ID")}k`
+                            : order.adminInputFee.amount.toLocaleString("id-ID")}
+                        </span>
+                      )}
                       {order.updatedBy?.avatar ? (
                         <img
                           src={order.updatedBy.avatar}
@@ -291,10 +312,10 @@ const OrderTable = ({
                     <td
                       style={{
                         ...cell(true, C),
-                        color: order.profit >= 0 ? C.text : C.magenta,
+                        color: getNetProfit(order, isOwner) >= 0 ? C.text : C.magenta,
                       }}
                     >
-                      {fmtRp(order.profit)}
+                      {fmtRp(getNetProfit(order, isOwner))}
                     </td>
                     <td style={cell(false, C)}>
                       {order.keterangan ? (

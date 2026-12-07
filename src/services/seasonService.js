@@ -12,6 +12,8 @@ const apiFetch = async (path, options = {}) => {
 }
 
 export const getAllSeasons  = ()       => apiFetch('/api/seasons')
+export const getWorkerRates = (seasonName, signal) =>
+  apiFetch(`/api/seasons/worker/rates?${new URLSearchParams({ season: seasonName || '' })}`, { signal })
 // seasonName opsional (mis. "s42"); kosong = season aktif
 export const getPublicRates = (seasonName) =>
   apiFetch(

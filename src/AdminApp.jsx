@@ -388,9 +388,9 @@ function AdminApp() {
     if (workerOnly && activePage !== "myWork") return <AccessDenied />;
     switch (activePage) {
       case "myWork":
-        return user.workerAccess ? <AccountActivityPage section="worker" /> : <AccessDenied />;
+        return user.workerAccess ? <AccountActivityPage key="myWork" section="worker" /> : <AccessDenied />;
       case "myAdminIds":
-        return user.role === "admin" ? <AccountActivityPage section="admin" /> : <AccessDenied />;
+        return user.role === "admin" ? <AccountActivityPage key="myAdminIds" section="admin" /> : <AccessDenied />;
       case "dashboard":
         return (
           <DashboardPage
@@ -419,6 +419,7 @@ function AdminApp() {
       case "workers":
         return (
           <WorkersPage
+            isOwner={user.role === "owner"}
             seasons={seasons}
             activeSeasonId={activeSeasonId}
             onGoToOrder={handleGoToOrder}

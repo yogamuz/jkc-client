@@ -21,7 +21,7 @@ const DAYS = ["M", "S", "R", "K", "J", "S", "M"];
 // Minimal jumlah hari bulan sebelumnya yang ditampilkan di atas grid
 const PREV_DAYS_MIN = 7;
 
-const DatePicker = ({ value, onChange, style = {}, locale = "id-ID", ariaLabel }) => {
+const DatePicker = ({ value, onChange, style = {}, locale = "id-ID", ariaLabel, fontFamily = "monospace" }) => {
   const english = locale === "en-GB";
   const today = new Date();
 
@@ -173,7 +173,7 @@ const DatePicker = ({ value, onChange, style = {}, locale = "id-ID", ariaLabel }
     color: C.text,
     padding: "5px 10px",
     fontSize: "0.75rem",
-    fontFamily: "monospace",
+    fontFamily,
     outline: "none",
     cursor: "pointer",
     textAlign: "left",
@@ -215,7 +215,7 @@ const DatePicker = ({ value, onChange, style = {}, locale = "id-ID", ariaLabel }
                 fontSize: "0.7rem",
                 fontWeight: 900,
                 color: C.yellow,
-                fontFamily: "monospace",
+                fontFamily,
                 letterSpacing: "1px",
               }}
             >
@@ -243,7 +243,7 @@ const DatePicker = ({ value, onChange, style = {}, locale = "id-ID", ariaLabel }
                   fontSize: "0.55rem",
                   color: C.muted,
                   fontWeight: 900,
-                  fontFamily: "monospace",
+                  fontFamily,
                 }}
               >
                 {d}
@@ -276,7 +276,7 @@ const DatePicker = ({ value, onChange, style = {}, locale = "id-ID", ariaLabel }
                     color: sel ? "#000" : prev ? C.muted : C.text,
                     opacity: prev && !sel ? 0.45 : 1,
                     fontSize: "0.7rem",
-                    fontFamily: "monospace",
+                    fontFamily,
                     fontWeight: sel ? 900 : 400,
                     padding: "4px 0",
                     cursor: day ? "pointer" : "default",
@@ -304,7 +304,7 @@ const DatePicker = ({ value, onChange, style = {}, locale = "id-ID", ariaLabel }
               letterSpacing: "1.5px",
               padding: "4px",
               cursor: "pointer",
-              fontFamily: "monospace",
+              fontFamily,
             }}
           >
             {english ? "TODAY" : "HARI INI"}
