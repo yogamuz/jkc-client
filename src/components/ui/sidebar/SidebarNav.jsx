@@ -6,6 +6,7 @@ import {
   SlidersHorizontal,
   History,
   UserCheck,
+  UserRound,
   Globe,
   Trophy,
   ChevronDown,
@@ -73,6 +74,12 @@ const SidebarNav = ({
         <a href="/admin/my-work" onClick={(event) => linkClick(event, () => onNavigate("myWork"))} style={navItemStyle(activePage === "myWork")}>
           <Users size={14} strokeWidth={2} />
           Order Saya
+        </a>
+      )}
+      {user?.workerAccess && user?.workerId && (
+        <a href="/admin/profile" onClick={(event) => linkClick(event, () => onNavigate("profile"))} style={navItemStyle(activePage === "profile")}>
+          <UserRound size={14} strokeWidth={2} />
+          Profile
         </a>
       )}
       {user?.role === "admin" && (

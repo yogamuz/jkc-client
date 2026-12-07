@@ -18,6 +18,8 @@ import {
 import { cell as workerCell, fmtDate, fmtRp, useWorkersColors } from "../components/DataPages/workers.utils";
 import { SkeletonRows } from "../components/ui/Skeleton";
 import WorkerRatesPanel from "../components/DataPages/WorkerRatesPanel";
+import TablePagination from "../components/ui/TablePagination";
+import useTablePageSize from "../hooks/useTablePageSize";
 
 const currency = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 });
 const dateFormat = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" });
@@ -32,7 +34,7 @@ const dateKey = (value) => {
 
 const seasonKey = (row) => row.seasonId || row.seasonName;
 
-const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false }) => {
+const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false, paymentSeasons = [], onAdminHistoryChange }) => {
   const admin = section === "admin";
   const useSharedCards = tableOnly || !accountId;
   const fontFamily = useSharedCards ? "'Courier New', monospace" : undefined;
@@ -47,9 +49,13 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false }
   const [paymentNotice, setPaymentNotice] = useState("");
   const [bulkPayment, setBulkPayment] = useState(null);
   const [filter, setFilter] = useState("");
-  const [season, setSeason] = useState("");
+  const [selectedSeason, setSeason] = useState(null);
+  const latestSeasonId = paymentSeasons[0]?.id || paymentSeasons[0]?._id || "";
+  const season = selectedSeason ?? latestSeasonId;
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useTablePageSize("jokicalm_admin_payment_page_size");
 
   useEffect(() => {
     let active = true;
@@ -58,6 +64,10 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false }
       .catch((err) => { if (active) setError(err.message); });
     return () => { active = false; };
   }, [section, accountId]);
+
+  useEffect(() => {
+    if (data?.linked) onAdminHistoryChange?.({ accountId, history: data.history });
+  }, [accountId, data, onAdminHistoryChange]);
 
   const save = async (orderId, isPaid) => {
     setBusy(orderId);
@@ -111,7 +121,10 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false }
   const history = data?.history || [];
   const ownerView = admin && Boolean(accountId);
   const unpaidRows = ownerView ? history.filter((row) => !row.isAdminFeePaid) : [];
-  const seasons = new Map(history.map((row) => [seasonKey(row), row.seasonName]));
+  const seasons = new Map([
+    ...paymentSeasons.map((entry) => [entry.id || entry._id, entry.name]),
+    ...history.map((row) => [seasonKey(row), row.seasonName]),
+  ]);
   const dateFiltered = Boolean(dateFrom || dateTo);
   const paid = (row) => admin ? row.isAdminFeePaid : row.isPaid;
   const scopedRows = history.filter((row) => {
@@ -121,6 +134,13 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false }
     return Boolean(date) && (!dateFrom || date >= dateFrom) && (!dateTo || date <= dateTo);
   });
   const visibleRows = scopedRows.filter((row) => !filter || Boolean(paid(row)) === (filter === "PAID"));
+  const totalPages = Math.max(1, Math.ceil(visibleRows.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pageStart = (currentPage - 1) * pageSize;
+  const pageRows = admin ? visibleRows.slice(pageStart, pageStart + pageSize) : visibleRows;
+  const pagination = admin && <TablePagination C={C} page={currentPage} totalPages={totalPages}
+    onPageChange={setPage} pageSize={pageSize} totalRows={visibleRows.length} rowCount={pageRows.length} unit="ID"
+    loading={Boolean(busy) || !data} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />;
   const openBulkPayment = (rows, isPaid) => setBulkPayment({
     orderIds: rows.map((row) => row.orderId),
     total: rows.reduce((sum, row) => sum + row.adminFeeTotal, 0),
@@ -140,9 +160,9 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false }
   const formatAmount = useSharedCards ? fmtRp : currency.format;
   const summary = [
     { label: `TOTAL ${unitLabel}`, value: totals.paid.count + totals.unpaid.count, color: C.yellow, icon: ClipboardList },
-    { label: "TOTAL PENDAPATAN", value: formatAmount(totals.paid.amount + totals.unpaid.amount), color: C.cyan, icon: Wallet },
-    { label: "TOTAL DIBAYAR", value: formatAmount(totals.paid.amount), color: C.green, icon: Banknote },
-    { label: "BELUM DIBAYAR", value: formatAmount(totals.unpaid.amount), color: C.magenta, icon: CircleDollarSign },
+    { label: "TOTAL INCOME", value: formatAmount(totals.paid.amount + totals.unpaid.amount), color: C.cyan, icon: Wallet },
+    { label: "TOTAL PAID", value: formatAmount(totals.paid.amount), color: C.green, icon: Banknote },
+    { label: "UNPAID", value: formatAmount(totals.unpaid.amount), color: C.magenta, icon: CircleDollarSign },
   ];
   const sharedCards = useSharedCards ? (
     <WorkerPaymentCards cards={summary.map(({ label, value, color, icon }) => ({ label, value, accent: color, Icon: icon }))} />
@@ -178,23 +198,23 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false }
         {data?.linked && sharedCards}
         <WorkerPaymentFilters
           status={filter || "ALL"}
-          onStatusChange={(status) => setFilter(status === "ALL" ? "" : status)}
+          onStatusChange={(status) => { setPage(1); setFilter(status === "ALL" ? "" : status); }}
           onBulk={(isPaid) => openBulkPayment(eligibleRows(isPaid), isPaid)}
           bulkDisabled={(isPaid) => eligibleRows(isPaid).length === 0}
           disabled={Boolean(busy)}
           seasonId={season}
-          onSeasonChange={setSeason}
+          onSeasonChange={(id) => { setPage(1); setSeason(id); }}
           seasons={[...seasons]}
         />
         {error && <p className="relative mb-4" role="alert" style={{ color: workerColors.magenta }}>{error}</p>}
         {paymentNotice && <p className="relative mb-4" role="status" style={{ color: workerColors.cyan }}>{paymentNotice}</p>}
-        <WorkerPaymentTable columns={["SEASON", "CUSTOMER", "TANGGAL", "JUMLAH ID", "FEE ADMIN", "STATUS BAYAR"]}>
+        <WorkerPaymentTable columns={["NO", "CUSTOMER", "TANGGAL", "JUMLAH ID", "FEE ADMIN", "STATUS BAYAR"]} footer={pagination}>
           {!data && !error ? (
             <SkeletonRows rows={6} cols={6} />
-          ) : visibleRows.length ? (
-            visibleRows.map((row, index) => (
+          ) : pageRows.length ? (
+            pageRows.map((row, index) => (
               <tr key={row.orderId} style={tableRow(index, workerColors)}>
-                <td style={workerCell(true, workerColors)}>{row.seasonName}</td>
+                <td style={workerCell(true, workerColors)}>{pageStart + index + 1}</td>
                 <td style={workerCell(true, workerColors)}>{row.customerName}</td>
                 <td style={workerCell(false, workerColors)}>{fmtDate(row.date || row.inputAt)}</td>
                 <td style={workerCell(false, workerColors)}>{row.idCount}</td>
@@ -292,15 +312,15 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false }
               <div className="flex flex-wrap items-end gap-2">
                 <div>
                   <span style={filterLabel}>FROM</span>
-                  <DatePicker locale="en-GB" ariaLabel="From date" value={dateFrom} onChange={setDateFrom} style={controlSize} fontFamily={fontFamily} />
+                  <DatePicker locale="en-GB" ariaLabel="From date" value={dateFrom} onChange={(date) => { setPage(1); setDateFrom(date); }} style={controlSize} fontFamily={fontFamily} />
                 </div>
                 <div>
                   <span style={filterLabel}>TO</span>
-                  <DatePicker locale="en-GB" ariaLabel="To date" value={dateTo} onChange={setDateTo} style={controlSize} fontFamily={fontFamily} />
+                  <DatePicker locale="en-GB" ariaLabel="To date" value={dateTo} onChange={(date) => { setPage(1); setDateTo(date); }} style={controlSize} fontFamily={fontFamily} />
                 </div>
                 <label>
                   <span style={filterLabel}>PAYMENT</span>
-                  <select value={filter} onChange={(event) => setFilter(event.target.value)} style={filterSelect(filter)}>
+                  <select value={filter} onChange={(event) => { setPage(1); setFilter(event.target.value); }} style={filterSelect(filter)}>
                     <option value="">ALL</option>
                     <option value="UNPAID">UNPAID</option>
                     <option value="PAID">PAID</option>
@@ -308,7 +328,7 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false }
                 </label>
                 <label>
                   <span style={filterLabel}>SEASON</span>
-                  <select value={season} onChange={(event) => setSeason(event.target.value)} style={filterSelect(season)}>
+                  <select value={season} onChange={(event) => { setPage(1); setSeason(event.target.value); }} style={filterSelect(season)}>
                     <option value="">ALL SEASONS</option>
                     {[...seasons].map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                   </select>
@@ -316,6 +336,7 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false }
                 {(filter || season || dateFiltered) && (
                   <button type="button" style={{ ...tableAction(C, C.magenta), height: controlSize.height }}
                     onClick={() => {
+                      setPage(1);
                       setFilter("");
                       setSeason("");
                       setDateFrom("");
@@ -341,21 +362,23 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false }
                   <div style={{ overflowX: "auto" }}>
                     <table style={{ borderCollapse: "collapse", minWidth: "620px", width: "100%" }}>
                       <thead><tr style={{ borderBottom: `1px solid ${C.border}` }}>
+                        {admin && <th scope="col" style={tableHeader(C)}>No</th>}
                         <th scope="col" style={tableHeader(C)}>Order / ID customer</th>
                         <th scope="col" style={tableHeader(C)}>DATE</th>
-                        <th scope="col" style={tableHeader(C)}>Season</th>
+                        {!admin && <th scope="col" style={tableHeader(C)}>Season</th>}
                         <th scope="col" style={tableHeader(C)}>{admin ? "ID COUNT" : "Status order"}</th>
                         <th scope="col" style={tableHeader(C)}>Fee</th>
                         <th scope="col" style={tableHeader(C)}>PAYMENT</th>
                         {ownerView && <th scope="col" style={tableHeader(C)}>Tindakan</th>}
                       </tr></thead>
-                      <tbody>{visibleRows.map((row, index) => {
+                      <tbody>{pageRows.map((row, index) => {
                         const isPaid = paid(row);
                         return (
                           <tr key={row.orderId} style={tableRow(index, C)}>
+                            {admin && <td style={cell(true, C)}>{pageStart + index + 1}</td>}
                             <td style={cell(true, C)}>{row.customerName}</td>
                             <td style={cell(false, C)}>{formatDate(row.date || row.inputAt) || "—"}</td>
-                            <td style={cell(false, C)}>{row.seasonName}</td>
+                            {!admin && <td style={cell(false, C)}>{row.seasonName}</td>}
                             <td style={{ ...cell(false, C), whiteSpace: "normal", overflowWrap: "anywhere" }}>{admin ? row.idCount : row.status}</td>
                             <td style={{ ...cell(true, C), color: isPaid ? C.cyan : C.magenta }}>{currency.format((admin ? row.adminFeeTotal : row.jobSalary) || 0)}</td>
                             <td style={cell(false, C)}>
@@ -374,6 +397,7 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false }
                       })}</tbody>
                     </table>
                   </div>
+                  {pagination}
                 </div>
               )}
             </section>

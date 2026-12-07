@@ -23,17 +23,22 @@ import { useTheme } from "../../context/ThemeContext";
 import { SkeletonRows } from "../ui/Skeleton";
 import TablePagination from "../ui/TablePagination";
 import ConfirmModal from "../ui/ConfirmModal";
+import useTablePageSize from "../../hooks/useTablePageSize";
+import WorkerPayoutForm from "./WorkerPayoutForm";
 
-const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLookupError, children }) => {
+const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLookupError, adminHistory, showPayout, children }) => {
   const C = useWorkersColors();
   const { theme } = useTheme();
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [seasonId, setSeasonId] = useState("");
+  const [selectedSeasonId, setSeasonId] = useState(null);
+  const latestSeasonId = seasons[0]?.id || seasons[0]?._id || "";
+  const seasonId = selectedSeasonId ?? latestSeasonId;
   const [paidFilter, setPaidFilter] = useState("ALL");
   const [showAdminPayments, setShowAdminPayments] = useState(false);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useTablePageSize("jokicalm_worker_payment_page_size");
   const [savingPaid, setSavingPaid] = useState(false);
   const [bulkPayment, setBulkPayment] = useState(null);
   const [paymentNotice, setPaymentNotice] = useState("");
@@ -45,7 +50,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
     if (!background) setLoading(true);
     setError(null);
     try {
-      const params = new URLSearchParams({ seasonId, page, paidFilter });
+      const params = new URLSearchParams({ seasonId, page, pageSize, paidFilter });
       const res = await apiFetch(`${detailPath}?${params}`, signal);
       if (!signal.aborted) setDetail(res.data);
     } catch (err) {
@@ -53,7 +58,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
     } finally {
       if (!signal.aborted && !background) setLoading(false);
     }
-  }, [detailPath, seasonId, page, paidFilter]);
+  }, [detailPath, seasonId, page, pageSize, paidFilter]);
   const handleTogglePaid = async (row) => {
     if (savingPaid || loading) return;
     const signal = detailRequest.current?.signal;
@@ -73,6 +78,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
         ...current,
         totalPaid: current.totalPaid + paidDelta,
         totalUnpaid: current.totalUnpaid - paidDelta,
+        filteredCount: current.filteredCount - Number(!matchesFilter),
         history: current.history.flatMap((entry) => {
           if (entry.orderId !== row.orderId) return [entry];
           return matchesFilter ? [{ ...entry, isPaid: worker.isPaid, paidAt: worker.paidAt }] : [];
@@ -138,31 +144,42 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
     }
   };
 
+  const adminUnpaid = adminHistory?.reduce((total, row) => (
+    row.isAdminFeePaid || (seasonId && row.seasonId !== seasonId) ? total : total + (row.adminFeeTotal || 0)
+  ), 0);
   const statCards = detail
     ? [
         { label: "TOTAL ORDER", value: detail.totalOrders, accent: C.yellow, Icon: ClipboardList },
         {
-          label: "TOTAL PENDAPATAN",
+          label: "TOTAL INCOME",
           value: fmtRp(detail.totalEarned),
           accent: C.cyan,
           Icon: Wallet,
         },
         {
-          label: "TOTAL DIBAYAR",
+          label: "TOTAL PAID",
           value: fmtRp(detail.totalPaid),
           accent: C.green,
           Icon: Banknote,
         },
         {
-          label: "BELUM DIBAYAR",
+          label: "UNPAID",
           value: fmtRp(detail.totalUnpaid),
           accent: C.magenta,
           Icon: CircleDollarSign,
         },
+        ...(adminHistory === undefined ? [] : [{
+          label: "UNPAID WORKER + ADMIN",
+          value: adminUnpaid == null ? "—" : fmtRp(detail.totalUnpaid + adminUnpaid),
+          accent: C.magenta,
+          Icon: Wallet,
+        }]),
       ]
     : [];
 
   const filteredHistory = detail?.history || [];
+  const currentPage = detail?.page ?? 1;
+  const pageStart = (currentPage - 1) * pageSize;
   const adminFilterActive = Boolean(children) && showAdminPayments;
 
   return (
@@ -319,6 +336,11 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
         </p>
       )}
 
+      {adminFilterActive && showPayout && (
+        <div className="relative z-[1] mb-5">
+          <WorkerPayoutForm key={workerName} workerName={workerName} />
+        </div>
+      )}
       {!adminFilterActive && detail && <WorkerPaymentCards cards={statCards} />}
 
       {!adminFilterActive && (
@@ -331,7 +353,9 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
           seasonId={seasonId}
           onSeasonChange={(id) => { setPage(1); setSeasonId(id); }}
           seasons={seasons.map((season) => [season._id || season.id, season.name])}
-        />
+        >
+          {showPayout && <WorkerPayoutForm key={workerName} workerName={workerName} />}
+        </WorkerPaymentFilters>
       )}
 
       {!adminFilterActive && error && (
@@ -360,9 +384,11 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
 
       {!adminFilterActive && (
         <WorkerPaymentTable
-          columns={["SEASON", "CUSTOMER", "TANGGAL", "KATEGORI", "GAJI", "STATUS BAYAR"]}
-          footer={<TablePagination C={C} page={detail?.page ?? 1}
-            totalPages={detail?.totalPages ?? 1} onPageChange={setPage} loading={loading || savingPaid} />}
+          columns={["NO", "CUSTOMER", "TANGGAL", "KATEGORI", "GAJI", "STATUS BAYAR"]}
+          footer={<TablePagination C={C} page={currentPage}
+            totalPages={detail?.totalPages ?? 1} onPageChange={setPage} loading={loading || savingPaid}
+            pageSize={pageSize} totalRows={detail?.filteredCount ?? 0} rowCount={loading ? 0 : filteredHistory.length}
+            onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />}
         >
           {loading ? (
             <SkeletonRows rows={6} cols={6} />
@@ -372,7 +398,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
                 key={h.orderId}
                 style={tableRow(i, C)}
               >
-                <td style={cell(true, C)}>{h.seasonName}</td>
+                <td style={cell(true, C)}>{pageStart + i + 1}</td>
                 <td style={cell(true, C)}>
                   <span
                     onClick={() =>

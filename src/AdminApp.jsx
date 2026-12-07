@@ -20,6 +20,7 @@ const LoginPage = lazy(() => import("./pages/LoginPage"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 const DataPage = lazy(() => import("./pages/DataPage"));
 const WorkersPage = lazy(() => import("./pages/WorkersPage"));
+const WorkerProfilePage = lazy(() => import("./pages/WorkerProfilePage"));
 const RateConfigPage = lazy(() => import("./pages/RateConfigPage"));
 const NewSeasonPage = lazy(() => import("./pages/NewSeasonPage"));
 const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"));
@@ -36,6 +37,7 @@ const AccountActivityPage = lazy(() => import("./pages/AccountActivityPage"));
 
 const PAGE_PATH = {
   myWork: "my-work",
+  profile: "profile",
   myAdminIds: "my-admin-ids",
   adminPayments: "admin-payments",
   dashboard: "dashboard",
@@ -385,10 +387,12 @@ function AdminApp() {
 
   const renderPage = () => {
     if (workerOnly && activePage === "dashboard") return <Navigate to="/admin/my-work" replace />;
-    if (workerOnly && activePage !== "myWork") return <AccessDenied />;
+    if (workerOnly && activePage !== "myWork" && activePage !== "profile") return <AccessDenied />;
     switch (activePage) {
       case "myWork":
         return user.workerAccess ? <AccountActivityPage key="myWork" section="worker" /> : <AccessDenied />;
+      case "profile":
+        return user.workerAccess && user.workerId ? <WorkerProfilePage /> : <AccessDenied />;
       case "myAdminIds":
         return user.role === "admin" ? <AccountActivityPage key="myAdminIds" section="admin" /> : <AccessDenied />;
       case "dashboard":

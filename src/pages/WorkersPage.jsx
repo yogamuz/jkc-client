@@ -28,8 +28,9 @@ const WorkersPage = ({
   const [selectedWorker, setSelectedWorker] = useState(null);
   const [admins, setAdmins] = useState(null);
   const [adminError, setAdminError] = useState("");
-  const [workerRegistry, setWorkerRegistry] = useState([]);
+  const [workerRegistry, setWorkerRegistry] = useState(null);
   const [registryError, setRegistryError] = useState("");
+  const [adminFeeHistory, setAdminFeeHistory] = useState(null);
 
   const fetchWorkers = useCallback(async () => {
     setLoading(true);
@@ -79,12 +80,15 @@ const WorkersPage = ({
 
   if (selectedWorker) {
     const registryName = selectedWorker.trim().replace(/\s+/g, " ").toUpperCase();
-    const registryWorker = workerRegistry.find(
+    const registryWorker = workerRegistry?.find(
       (worker) => worker.name === registryName,
     );
     const linkedAdmin = registryWorker && admins?.find(
       (admin) => admin.workerId === registryWorker.id,
     );
+    const adminHistory = isOwner && linkedAdmin
+      ? (adminFeeHistory?.accountId === linkedAdmin._id ? adminFeeHistory.history : null)
+      : undefined;
     return (
       <WorkerDetailPanel
         workerName={selectedWorker}
@@ -92,9 +96,12 @@ const WorkersPage = ({
         onBack={() => setSelectedWorker(null)}
         onGoToOrder={onGoToOrder}
         adminLookupError={isOwner ? adminError || registryError : ""}
+        adminHistory={adminHistory}
+        showPayout={isOwner}
       >
         {isOwner && linkedAdmin && (
-          <AccountActivityPage key={linkedAdmin._id} section="admin" accountId={linkedAdmin._id} tableOnly />
+          <AccountActivityPage key={linkedAdmin._id} section="admin" accountId={linkedAdmin._id} tableOnly paymentSeasons={seasons}
+            onAdminHistoryChange={setAdminFeeHistory} />
         )}
       </WorkerDetailPanel>
     );
@@ -167,13 +174,17 @@ const WorkersPage = ({
 
         <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
           <select
+            aria-label="Season"
             value={seasonId}
             onChange={(e) => setSeasonId(e.target.value)}
             style={{
               background: C.bg,
               border: `1px solid ${C.border}`,
               color: C.text,
-              padding: "0.6rem 0.875rem",
+              width: "60px",
+              height: "34px",
+              boxSizing: "border-box",
+              padding: "4px 6px",
               fontFamily: "'Courier New', monospace",
               fontSize: "0.78rem",
               fontWeight: 700,
@@ -182,7 +193,7 @@ const WorkersPage = ({
               letterSpacing: "1px",
             }}
           >
-            <option value="">SEMUA SEASON</option>
+            <option value="">ALL</option>
             {seasons.map((s) => (
               <option key={s._id || s.id} value={s._id || s.id}>
                 {s.name}

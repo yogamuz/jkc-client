@@ -158,7 +158,9 @@ const OrderTable = ({
                   </td>
                 </tr>
               ) : (
-                orders.map((order, i) => (
+                orders.map((order, i) => {
+                  const avatarUser = order.adminInputFee?.amount != null ? order.adminInputFeeRecipient : order.updatedBy;
+                  return (
                   <tr
                     key={order.id}
                     style={{
@@ -212,11 +214,11 @@ const OrderTable = ({
                             : order.adminInputFee.amount.toLocaleString("id-ID")}
                         </span>
                       )}
-                      {order.updatedBy?.avatar ? (
+                      {avatarUser?.avatar ? (
                         <img
-                          src={order.updatedBy.avatar}
-                          alt={order.updatedBy.username}
-                          title={order.updatedBy.username}
+                          src={avatarUser.avatar}
+                          alt={avatarUser.username}
+                          title={avatarUser.username}
                           style={{
                             width: "18px",
                             height: "18px",
@@ -226,9 +228,9 @@ const OrderTable = ({
                             flexShrink: 0,
                           }}
                         />
-                      ) : order.updatedBy?.username ? (
+                      ) : avatarUser?.username ? (
                         <div
-                          title={order.updatedBy.username}
+                          title={avatarUser.username}
                           style={{
                             width: "18px",
                             height: "18px",
@@ -245,7 +247,7 @@ const OrderTable = ({
                             flexShrink: 0,
                           }}
                         >
-                          {order.updatedBy.username[0].toUpperCase()}
+                          {avatarUser.username[0].toUpperCase()}
                         </div>
                       ) : null}
                     </td>
@@ -487,7 +489,8 @@ const OrderTable = ({
                       </div>
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>

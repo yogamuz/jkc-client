@@ -30,11 +30,11 @@ export const WorkerPaymentCards = ({ cards }) => {
   );
 };
 
-export const WorkerPaymentFilters = ({ status, onStatusChange, onBulk, bulkDisabled, disabled, seasonId, onSeasonChange, seasons }) => {
+export const WorkerPaymentFilters = ({ status, onStatusChange, onBulk, bulkDisabled, disabled, seasonId, onSeasonChange, seasons, children }) => {
   const C = useWorkersColors();
   const { theme } = useTheme();
   return (
-    <div className="relative z-[1] flex flex-wrap items-end gap-2" style={{ marginBottom: "1.25rem" }}
+    <div className="relative z-[1] flex flex-wrap items-start gap-2" style={{ marginBottom: "1.25rem" }}
       role="group" aria-label="Filter pembayaran">
       {PAYMENT_CONTROLS.map(({ label, bulkPaid }) => {
         if (bulkPaid !== undefined) {
@@ -57,13 +57,14 @@ export const WorkerPaymentFilters = ({ status, onStatusChange, onBulk, bulkDisab
       })}
       <select aria-label="Season" value={seasonId} disabled={disabled} onChange={(event) => onSeasonChange(event.target.value)}
         style={{
-          ...getInputS(C), width: "132px", height: "34px", boxSizing: "border-box", background: C.trackBg,
-          padding: "5px 10px", fontSize: "0.75rem", color: seasonId ? C.cyan : C.muted,
+          ...getInputS(C), width: "60px", height: "34px", boxSizing: "border-box", background: C.trackBg,
+          padding: "4px 6px", fontSize: "0.75rem", color: seasonId ? C.cyan : C.muted,
           borderColor: seasonId ? C.cyan : C.border, colorScheme: theme,
         }}>
-        <option value="">SEMUA SEASON</option>
+        <option value="">ALL</option>
         {seasons.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
       </select>
+      {children && <div className="ml-3 min-w-[112px] flex-1">{children}</div>}
     </div>
   );
 };
