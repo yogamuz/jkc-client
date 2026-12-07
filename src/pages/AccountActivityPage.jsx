@@ -1,4 +1,5 @@
 import { Skeleton } from "../components/ui/Skeleton";
+import { summaryCardValue } from "../components/ui/summaryCard.styles";
 import { ActivityLoadingContent } from "../components/skeletons/AccountActivitySkeleton";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -286,12 +287,7 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false, 
                     className="font-black leading-none"
                     style={{
                       color,
-                      fontSize: ownerView
-                        ? "clamp(0.75rem, 13cqw, 1.5rem)"
-                        : typeof value === "string"
-                          ? "clamp(0.66rem, 9cqw, 1.06rem)"
-                          : "clamp(0.75rem, 11cqw, 1.25rem)",
-                      overflowWrap: "anywhere",
+                      ...summaryCardValue(value),
                     }}
                   >
                     {value}

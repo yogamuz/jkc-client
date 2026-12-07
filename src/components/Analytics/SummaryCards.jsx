@@ -4,10 +4,11 @@ import { fmtRp } from "./analytics.utils";
 
 const SummaryCards = ({ C, summary, trends }) => (
   <div
+    className="summary-stat-grid"
     style={{
       display: "grid",
-      gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))",
-      gap: "1rem",
+      gridTemplateColumns: "var(--summary-stat-columns, repeat(auto-fit, minmax(min(100%, 150px), 1fr)))",
+      gap: "var(--summary-stat-gap, 1rem)",
       marginBottom: "1.5rem",
       position: "relative",
       zIndex: 1,

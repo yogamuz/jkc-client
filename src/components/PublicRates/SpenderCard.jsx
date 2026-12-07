@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
 import { Skeleton as Skel } from "../ui/Skeleton";
+import { summaryCardValue } from "../ui/summaryCard.styles";
 import { PODIUM_COLORS, formatRupiah, socialHref } from "./publicRates.utils";
 
 const SpenderCard = ({ s, cardBg, textPrimary, textMuted }) => {
   const color = PODIUM_COLORS[s.rank] || "#888";
   const first = s.rank === 1;
   const size = first ? 52 : 42;
+  const totalLabel = s.total == null ? null : formatRupiah(s.total);
   const [avatarReady, setAvatarReady] = useState(!s.avatar);
   useEffect(() => {
     if (!s.avatar) return undefined;
@@ -27,6 +29,7 @@ const SpenderCard = ({ s, cardBg, textPrimary, textMuted }) => {
         animationDelay: `${s.rank === 1 ? 0.25 : s.rank === 2 ? 0.1 : 0.4}s`,
         flex: "1 1 0",
         minWidth: 0,
+        containerType: "inline-size",
         order: s.rank === 1 ? 2 : s.rank === 2 ? 1 : 3,
         alignSelf: "flex-end",
         textAlign: "center",
@@ -87,16 +90,15 @@ const SpenderCard = ({ s, cardBg, textPrimary, textMuted }) => {
       >
         {s.name}
       </div>
-      {s.total != null && (
+      {totalLabel !== null && (
         <div
           style={{
-            fontWeight: 800,
-            fontSize: "clamp(0.5rem, 2.4vw, 0.62rem)",
+            ...summaryCardValue(totalLabel, { compact: true }),
             color,
             marginTop: "0.1rem",
           }}
         >
-          {formatRupiah(s.total)}
+          {totalLabel}
         </div>
       )}
       {s.socials?.length > 0 && (

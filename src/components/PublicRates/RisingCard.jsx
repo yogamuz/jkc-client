@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Skeleton as Skel } from "../ui/Skeleton";
+import { summaryCardValue } from "../ui/summaryCard.styles";
 import {
   ICON_ACCENT,
   RISING_IMG,
@@ -19,6 +20,7 @@ const RisingCard = ({
   const c = ICON_ACCENT[t.icon] || accentFallback;
   const [ready, setReady] = useState(false);
   const disabled = !(t.price > 0);
+  const priceLabel = formatRupiah(t.price);
 
   return (
     <div
@@ -81,6 +83,7 @@ const RisingCard = ({
         style={{
           padding: "clamp(0.45rem, 2vw, 0.8rem) clamp(0.3rem, 1.8vw, 0.75rem) clamp(0.5rem, 2vw, 0.9rem)",
           textAlign: "center",
+          containerType: "inline-size",
         }}
       >
         <div
@@ -98,12 +101,11 @@ const RisingCard = ({
         <div
           style={{
             marginTop: "4px",
-            fontSize: "clamp(0.55rem, 2.4vw, 0.85rem)",
-            fontWeight: 800,
+            ...summaryCardValue(priceLabel, { compact: true }),
             color: disabled ? textMuted : c,
           }}
         >
-          {formatRupiah(t.price)}
+          {priceLabel}
         </div>
         {!disabled && (
           <a

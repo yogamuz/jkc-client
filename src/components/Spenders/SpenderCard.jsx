@@ -5,8 +5,10 @@ import Toggle from "./Toggle";
 import SpenderAvatar from "./SpenderAvatar";
 import SpenderSocialsEditor from "./SpenderSocialsEditor";
 import { mono, fmtRp, DEFAULT_SOCIALS } from "./spenders.utils";
+import { summaryCardValue } from "../ui/summaryCard.styles";
 
 const SpenderCard = ({ s, rank, C, onSaved, onError, onDelete }) => {
+  const totalLabel = fmtRp(s.total);
   const [draft, setDraft] = useState({
     name: s.name,
     displayName: s.displayName || "",
@@ -75,7 +77,7 @@ const SpenderCard = ({ s, rank, C, onSaved, onError, onDelete }) => {
       <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
         <SpenderAvatar s={s} rank={rank} C={C} run={run} busy={busy} />
 
-        <div style={{ flex: "1 1 260px", minWidth: 0 }}>
+        <div style={{ flex: "1 1 260px", minWidth: 0, containerType: "inline-size" }}>
           <div
             style={{
               display: "flex",
@@ -102,8 +104,8 @@ const SpenderCard = ({ s, rank, C, onSaved, onError, onDelete }) => {
                 </span>
               )}
             </span>
-            <span style={{ ...mono, fontWeight: 900, color: C.yellow, fontSize: "0.95rem" }}>
-              {fmtRp(s.total)}{" "}
+            <span style={mono}>
+              <span style={{ ...summaryCardValue(totalLabel, { compact: true }), color: C.yellow }}>{totalLabel}</span>{" "}
               <span style={{ color: C.muted, fontSize: "0.62rem", fontWeight: 700 }}>
                 · {s.orders} order
               </span>

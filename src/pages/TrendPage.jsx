@@ -7,6 +7,7 @@ import CornerGlow from "../components/ui/CornerGlow";
 import Section from "../components/Analytics/Section";
 import TrendChart from "../components/Analytics/TrendChart";
 import { fmtRp, fmtK } from "../components/Analytics/analytics.utils";
+import { summaryCardValue } from "../components/ui/summaryCard.styles";
 import * as orderService from "../services/orderService";
 import { Skeleton } from "../components/ui/Skeleton";
 
@@ -110,11 +111,13 @@ const TrendPage = ({ season, seasons = [] }) => {
 
   const statBox = (label, value, color) => (
     <div
+      className="summary-stat-card"
       style={{
         background: C.panel2,
         border: `1px solid ${color}30`,
-        padding: "0.9rem 1.1rem",
+        padding: "var(--summary-card-padding, 0.9rem 1.1rem)",
         minWidth: 0,
+        containerType: "inline-size",
       }}
     >
       <div
@@ -131,11 +134,8 @@ const TrendPage = ({ season, seasons = [] }) => {
       </div>
       <div
         style={{
-          fontSize: "clamp(0.8rem, 2.4vw, 1.25rem)",
-          fontWeight: 900,
+          ...summaryCardValue(value, { compact: true }),
           color,
-          fontFamily: "'Courier New', monospace",
-          whiteSpace: "nowrap",
         }}
       >
         {value}
@@ -290,10 +290,11 @@ const TrendPage = ({ season, seasons = [] }) => {
       {/* Ringkasan */}
       {stats && (
         <div
+          className="summary-stat-grid"
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))",
-            gap: "1rem",
+            gridTemplateColumns: "var(--summary-stat-columns, repeat(auto-fit, minmax(min(100%, 150px), 1fr)))",
+            gap: "var(--summary-stat-gap, 1rem)",
             marginBottom: "1.25rem",
             position: "relative",
             zIndex: 1,

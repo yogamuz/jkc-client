@@ -1,3 +1,4 @@
+import { summaryCardValue } from "../ui/summaryCard.styles";
 import { ArrowUpRight, ArrowDownRight, Minus } from "lucide-react";
 import { useDataPageColors, glow } from "../../constants/dataPage.constants";
 import { useTheme } from "../../context/ThemeContext";
@@ -32,11 +33,11 @@ const StatCard = ({
   }
 
   return (
-    <div
+    <div className="summary-stat-card"
       style={{
         background: C.panel2,
         border: `1px solid ${accent}30`,
-        padding: "1.1rem 1.25rem",
+        padding: "var(--summary-card-padding, 1.1rem 1.25rem)",
         position: "relative",
         minWidth: 0,
         containerType: "inline-size",
@@ -67,12 +68,8 @@ const StatCard = ({
       </div>
       <div
         style={{
-          fontSize: "clamp(0.75rem, 10.5cqw, 1.5rem)",
-          fontWeight: 900,
+          ...summaryCardValue(value),
           color: accent,
-          fontFamily: "'Courier New', monospace",
-          lineHeight: 1.1,
-          whiteSpace: "nowrap",
           textShadow: glow(theme, `0 0 16px ${accent}50`),
         }}
       >

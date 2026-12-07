@@ -70,10 +70,11 @@ export const Card = ({ children, style }) => {
 // Deretan kartu angka (label kecil + angka besar)
 export const StatCardsSkeleton = ({ count = 4, min = 140, style }) => (
   <div
+    className="summary-stat-grid"
     style={{
       display: "grid",
-      gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${min}px), 1fr))`,
-      gap: "1rem",
+      gridTemplateColumns: `var(--summary-stat-columns, repeat(auto-fit, minmax(min(100%, ${min}px), 1fr)))`,
+      gap: "var(--summary-stat-gap, 1rem)",
       marginBottom: "1.5rem",
       ...style,
     }}

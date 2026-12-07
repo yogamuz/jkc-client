@@ -1,3 +1,4 @@
+import { summaryCardValue } from "../ui/summaryCard.styles";
 import {
   ShoppingBag,
   TrendingUp,
@@ -115,19 +116,8 @@ const StatCards = ({ C, theme, dashboard, loading, isOwner }) => {
           </div>
           <div
             style={{
-              fontSize:
-                typeof s.value === "string" && s.value.startsWith("Rp")
-                  ? "clamp(0.75rem, 9.5cqw, 1.5rem)"
-                  : "clamp(1.4rem, 5vw, 2.2rem)",
-              fontWeight: 900,
+              ...summaryCardValue(s.value),
               color: s.accent,
-              fontFamily: "'Courier New', monospace",
-              lineHeight: 1,
-              whiteSpace: "nowrap",
-              letterSpacing:
-                typeof s.value === "string" && s.value.startsWith("Rp")
-                  ? "-0.5px"
-                  : "-2px",
               textShadow: glow(theme, `0 0 20px ${s.accent}60`),
             }}
           >

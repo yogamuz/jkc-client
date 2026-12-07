@@ -1,3 +1,4 @@
+import { summaryCardValue } from "../ui/summaryCard.styles";
 import { getInputS, PAYMENT_CONTROLS, tableAction } from "../../constants/dataPage.constants";
 import { useTheme } from "../../context/ThemeContext";
 import { Skeleton } from "../ui/Skeleton";
@@ -7,21 +8,21 @@ export const WorkerPaymentCards = ({ cards, loading = false }) => {
   const C = useWorkersColors();
   const { theme } = useTheme();
   return (
-    <div aria-label="Ringkasan" style={{
-      display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
-      gap: "1rem", marginBottom: "1.5rem", position: "relative", zIndex: 1,
+    <div aria-label="Ringkasan" className="summary-stat-grid" style={{
+      display: "grid", gridTemplateColumns: "var(--summary-stat-columns, repeat(auto-fit, minmax(min(100%, 140px), 1fr)))",
+      gap: "var(--summary-stat-gap, 1rem)", marginBottom: "1.5rem", position: "relative", zIndex: 1,
     }}>
       {cards.map(({ label, value, accent, Icon }) => (
-        <div key={label} style={glassCard(accent, C)}>
+        <div key={label} className="summary-stat-card" style={{ ...glassCard(accent, C), containerType: "inline-size", padding: "var(--summary-card-padding, 1rem 1.25rem)" }}>
           <Icon aria-hidden="true" size={20} strokeWidth={1.5}
             style={{ position: "absolute", top: "14px", right: "14px", color: accent, opacity: 0.7 }} />
           <div style={{ fontSize: "0.55rem", color: C.muted, fontWeight: 700, letterSpacing: "2.5px", fontFamily: "'Courier New', monospace", marginBottom: "6px", paddingRight: "26px" }}>
             {label}
           </div>
           <div style={{
-            fontSize: typeof value === "number" ? "clamp(1.4rem, 5vw, 2rem)" : "clamp(0.9rem, 3vw, 1.3rem)",
-            fontWeight: 900, color: accent, fontFamily: "'Courier New', monospace",
-            lineHeight: 1.1, textShadow: textGlow(accent, theme),
+            ...summaryCardValue(value),
+            color: accent,
+            textShadow: textGlow(accent, theme),
           }}>
             {loading ? <Skeleton as="span" w={64} h={16} /> : value}
           </div>

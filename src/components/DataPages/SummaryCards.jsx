@@ -1,3 +1,4 @@
+import { summaryCardValue } from "../ui/summaryCard.styles";
 import {
   ShoppingBag,
   TrendingUp,
@@ -92,17 +93,18 @@ const SummaryCards = ({
   ];
   return (
     <div
+      className="summary-stat-grid"
       style={{
         display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
-        gap: "1rem",
+        gridTemplateColumns: "var(--summary-stat-columns, repeat(auto-fit, minmax(min(100%, 140px), 1fr)))",
+        gap: "var(--summary-stat-gap, 1rem)",
         marginBottom: "1.5rem",
         position: "relative",
         zIndex: 1,
       }}
     >
       {summaryCards.map((s) => (
-        <div key={s.label} style={glassCard(s.accent, C)}>
+        <div key={s.label} className="summary-stat-card" style={{ ...glassCard(s.accent, C), containerType: "inline-size", padding: "var(--summary-card-padding, 1.1rem 1.25rem 1rem)" }}>
           <div
             style={{
               position: "absolute",
@@ -139,15 +141,8 @@ const SummaryCards = ({
           </div>
           <div
             style={{
-              fontSize:
-                s.label === "TOTAL ORDER"
-                  ? "clamp(1.4rem, 5vw, 2.2rem)"
-                  : "clamp(0.9rem, 3vw, 1.5rem)",
-              fontWeight: 900,
+              ...summaryCardValue(s.value),
               color: s.accent,
-              fontFamily: "'Courier New', monospace",
-              lineHeight: 1.1,
-              letterSpacing: s.label === "TOTAL ORDER" ? "-2px" : "-0.5px",
               textShadow: glow(theme, `0 0 20px ${s.accent}60`),
             }}
           >
