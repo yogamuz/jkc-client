@@ -1,13 +1,28 @@
 import { useState } from "react";
+import { PAGE_SIZES } from "../../constants/dataPage.constants";
+import TablePagination from "../ui/TablePagination";
 import { useRateConfigColors, fmtRp, fmtDate } from "./rateConfig.utils";
 
 const RateHistoryPanel = ({ rateHistory }) => {
   const C = useRateConfigColors();
   const [openIdx, setOpenIdx] = useState(0); // expand entry terbaru by default
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
 
   const sorted = [...rateHistory].sort(
     (a, b) => new Date(b.effectiveDate) - new Date(a.effectiveDate),
   );
+  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const offset = (currentPage - 1) * pageSize;
+  const entries = sorted
+    .slice(offset, offset + pageSize)
+    .map((entry, index) => ({ entry, i: offset + index }));
+
+  const changePage = (nextPage) => {
+    setPage(nextPage);
+    setOpenIdx(nextPage === 1 ? 0 : -1);
+  };
 
   if (!sorted.length)
     return (
@@ -27,7 +42,7 @@ const RateHistoryPanel = ({ rateHistory }) => {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-      {sorted.map((entry, i) => (
+      {entries.map(({ entry, i }) => (
         <div
           key={i}
           style={{
@@ -201,6 +216,20 @@ const RateHistoryPanel = ({ rateHistory }) => {
           )}
         </div>
       ))}
+      <TablePagination
+        C={{ ...C, trackBg: C.panel }}
+        page={currentPage}
+        totalPages={totalPages}
+        onPageChange={changePage}
+        pageSize={pageSize}
+        onPageSizeChange={(size) => {
+          setPageSize(size);
+          changePage(1);
+        }}
+        totalRows={sorted.length}
+        rowCount={entries.length}
+        unit="Entri"
+      />
     </div>
   );
 };

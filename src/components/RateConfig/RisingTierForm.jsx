@@ -28,11 +28,12 @@ const normalize = (list) =>
   (list || []).map((t) => ({
     name: t.name || "",
     price: t.price > 0 ? t.price : 0,
+    workerPrice: t.workerPrice > 0 ? t.workerPrice : 0,
     icon: t.icon || "merah",
     isVisible: t.isVisible !== false,
   }));
 
-const RisingTierForm = () => {
+const RisingTierForm = ({ field = "risingTiers", title = "RISING STAR", showTrophy = true }) => {
   const C = useRateConfigColors();
   const { theme } = useTheme();
   const inputS = getInputS(C);
@@ -45,11 +46,13 @@ const RisingTierForm = () => {
   const [notif, setNotif] = useState("");
 
   useEffect(() => {
+    let active = true;
     getSiteSettings()
-      .then((res) => setTiers(normalize(res.data.risingTiers)))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, []);
+      .then((res) => { if (active) setTiers(normalize(res.data[field])); })
+      .catch((err) => { if (active) setError(err.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [field]);
 
   useEffect(() => {
     if (!notif) return;
@@ -64,7 +67,7 @@ const RisingTierForm = () => {
   const addRow = () =>
     setTiers((prev) => [
       ...prev,
-      { name: "", price: 0, icon: "merah", isVisible: true },
+      { name: "", price: 0, workerPrice: 0, icon: "merah", isVisible: true },
     ]);
   const removeRow = (i) =>
     setTiers((prev) => prev.filter((_, idx) => idx !== i));
@@ -82,13 +85,14 @@ const RisingTierForm = () => {
     setError("");
     try {
       const res = await updateSiteSettings({
-        risingTiers: tiers.map((t) => ({
+        [field]: tiers.map((t) => ({
           ...t,
           price: Number(t.price) || 0,
+          workerPrice: Number(t.workerPrice) || 0,
         })),
       });
-      setTiers(normalize(res.data.risingTiers));
-      setNotif("HARGA RISING STAR BERHASIL DISIMPAN");
+      setTiers(normalize(res.data[field]));
+      setNotif(`HARGA ${title} BERHASIL DISIMPAN`);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -108,8 +112,10 @@ const RisingTierForm = () => {
     justifyContent: "center",
   });
 
-  const COLS = "1fr 1fr 110px 70px 120px";
-  const HEADERS = ["NAMA RANK", "HARGA (Rp)", "WARNA PIALA", "TAMPIL", ""];
+  const COLS = showTrophy ? "1fr 1fr 1fr 110px 70px 120px" : "1fr 1fr 1fr 70px 120px";
+  const HEADERS = showTrophy
+    ? ["NAMA RANK", "HARGA TOKO (Rp)", "RATE WORKER (Rp)", "WARNA PIALA", "TAMPIL", ""]
+    : ["NAMA PAKET", "HARGA TOKO (Rp)", "RATE WORKER (Rp)", "TAMPIL", ""];
 
   return (
     <div
@@ -138,7 +144,7 @@ const RisingTierForm = () => {
             fontFamily: "'Courier New', monospace",
           }}
         >
-          RISING STAR
+          {title}
         </span>
         <button
           onClick={addRow}
@@ -157,7 +163,7 @@ const RisingTierForm = () => {
             gap: "4px",
           }}
         >
-          <Plus size={11} strokeWidth={2.5} /> TAMBAH TIER
+          <Plus size={11} strokeWidth={2.5} /> {showTrophy ? "TAMBAH TIER" : "TAMBAH PAKET"}
         </button>
       </div>
 
@@ -182,7 +188,7 @@ const RisingTierForm = () => {
               style={{
                 display: "grid",
                 gridTemplateColumns: COLS,
-                minWidth: "560px",
+                minWidth: showTrophy ? "650px" : "530px",
                 gap: "0.5rem",
               }}
             >
@@ -203,7 +209,7 @@ const RisingTierForm = () => {
                   padding: "0.5rem 0",
                 }}
               >
-                BELUM ADA TIER RISING
+                BELUM ADA {showTrophy ? "TIER" : "PAKET"} {title}
               </div>
             )}
 
@@ -213,7 +219,7 @@ const RisingTierForm = () => {
                 style={{
                   display: "grid",
                   gridTemplateColumns: COLS,
-                  minWidth: "560px",
+                  minWidth: showTrophy ? "650px" : "530px",
                   gap: "0.5rem",
                   alignItems: "center",
                   opacity: t.isVisible ? 1 : 0.6,
@@ -227,7 +233,7 @@ const RisingTierForm = () => {
                     letterSpacing: "1px",
                   }}
                   value={t.name}
-                  placeholder="REGIONAL"
+                  placeholder={showTrophy ? "REGIONAL" : "Nama paket"}
                   maxLength={40}
                   onChange={(e) => setTier(i, "name", e.target.value)}
                 />
@@ -235,23 +241,37 @@ const RisingTierForm = () => {
                   style={{ ...inputS, color: C.cyan }}
                   type="text"
                   inputMode="numeric"
+                  aria-label={`Harga toko paket ${i + 1}`}
                   value={toDisplay(t.price)}
                   placeholder="150.000"
                   onChange={(e) =>
                     setTier(i, "price", fromDisplay(e.target.value))
                   }
                 />
-                <select
-                  style={inputS}
-                  value={t.icon}
-                  onChange={(e) => setTier(i, "icon", e.target.value)}
-                >
-                  {RISING_ICONS.map((ic) => (
-                    <option key={ic.value} value={ic.value}>
-                      {ic.label}
-                    </option>
-                  ))}
-                </select>
+                <input
+                  style={{ ...inputS, color: C.cyan }}
+                  type="text"
+                  inputMode="numeric"
+                  aria-label={`Rate worker paket ${i + 1}`}
+                  value={toDisplay(t.workerPrice)}
+                  placeholder="100.000"
+                  onChange={(e) =>
+                    setTier(i, "workerPrice", fromDisplay(e.target.value))
+                  }
+                />
+                {showTrophy && (
+                  <select
+                    style={inputS}
+                    value={t.icon}
+                    onChange={(e) => setTier(i, "icon", e.target.value)}
+                  >
+                    {RISING_ICONS.map((ic) => (
+                      <option key={ic.value} value={ic.value}>
+                        {ic.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <label
                   style={{
                     display: "inline-flex",
@@ -303,9 +323,8 @@ const RisingTierForm = () => {
                 letterSpacing: "0.5px",
               }}
             >
-              Harga kosong/0 = tampil &quot;Belum tersedia&quot; dan tombol
-              order disembunyikan. Harga rising berlaku global (tidak per
-              season).
+              Harga toko kosong/0 = tampil &quot;Belum tersedia&quot; dan tombol
+              order disembunyikan. Harga berlaku untuk semua season.
             </div>
 
             {error && (
@@ -352,7 +371,7 @@ const RisingTierForm = () => {
                     : glow(theme, `0 0 16px ${C.yellow}40`),
                 }}
               >
-                {saving ? "MENYIMPAN..." : "SIMPAN RISING"}
+                {saving ? "MENYIMPAN..." : "Save"}
               </button>
             </div>
           </>

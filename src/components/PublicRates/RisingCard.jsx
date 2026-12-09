@@ -6,6 +6,7 @@ import {
   RISING_IMG,
   buildWaLink,
   formatRupiah,
+  orderButtonStyle,
 } from "./publicRates.utils";
 
 /* ── Kartu Joki Rising (piala + harga + tombol order) ── */
@@ -16,68 +17,61 @@ const RisingCard = ({
   textPrimary,
   textMuted,
   waNumber,
+  service = "rising",
 }) => {
-  const c = ICON_ACCENT[t.icon] || accentFallback;
+  const showTrophy = service === "rising";
+  const c = (showTrophy && ICON_ACCENT[t.icon]) || accentFallback;
   const [ready, setReady] = useState(false);
   const disabled = !(t.price > 0);
   const priceLabel = formatRupiah(t.price);
 
   return (
     <div
+      className="jc-rate-card-hover"
       style={{
         display: "flex",
         flexDirection: "column",
         minWidth: 0,
+        "--rate-card-accent": c,
         borderRadius: "12px",
         overflow: "hidden",
         background: `radial-gradient(ellipse at 70% 0%, ${c}22 0%, ${cardBg}00 60%), ${cardBg}`,
-        border: `1px solid ${c}55`,
-        transition:
-          "border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease",
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.borderColor = c;
-        e.currentTarget.style.boxShadow = `0 0 18px ${c}35`;
-        e.currentTarget.style.transform = "translateY(-3px)";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.borderColor = `${c}55`;
-        e.currentTarget.style.boxShadow = "none";
-        e.currentTarget.style.transform = "translateY(0)";
       }}
     >
-      <div
-        style={{
-          position: "relative",
-          aspectRatio: "3 / 4",
-          background: `${c}18`,
-        }}
-      >
-        {!ready && (
-          <Skel
-            w="100%"
-            h="100%"
-            r={0}
-            style={{ position: "absolute", inset: 0 }}
-          />
-        )}
-        <img
-          src={RISING_IMG[t.icon] || RISING_IMG.merah}
-          alt={t.name}
-          loading="lazy"
-          onLoad={() => setReady(true)}
-          onError={() => setReady(true)}
+      {showTrophy && (
+        <div
           style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            objectPosition: "50% 35%",
-            display: "block",
-            opacity: ready ? 1 : 0,
-            transition: "opacity 0.3s ease",
+            position: "relative",
+            aspectRatio: "3 / 4",
+            background: `${c}18`,
           }}
-        />
-      </div>
+        >
+          {!ready && (
+            <Skel
+              w="100%"
+              h="100%"
+              r={0}
+              style={{ position: "absolute", inset: 0 }}
+            />
+          )}
+          <img
+            src={RISING_IMG[t.icon] || RISING_IMG.merah}
+            alt={t.name}
+            loading="lazy"
+            onLoad={() => setReady(true)}
+            onError={() => setReady(true)}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              objectPosition: "50% 35%",
+              display: "block",
+              opacity: ready ? 1 : 0,
+              transition: "opacity 0.3s ease",
+            }}
+          />
+        </div>
+      )}
 
       <div
         style={{
@@ -109,21 +103,12 @@ const RisingCard = ({
         </div>
         {!disabled && (
           <a
-            href={buildWaLink(`mau joki rising ${t.name}`, waNumber)}
+            href={buildWaLink(`mau joki ${service} ${t.name}`, waNumber)}
             target="_blank"
             rel="noopener noreferrer"
             style={{
-              display: "block",
+              ...orderButtonStyle(c),
               marginTop: "clamp(0.4rem, 1.8vw, 0.7rem)",
-              padding: "0.35rem 0.2rem",
-              borderRadius: "8px",
-              textDecoration: "none",
-              fontSize: "clamp(0.5rem, 2.2vw, 0.65rem)",
-              fontWeight: 900,
-              letterSpacing: "1px",
-              color: c,
-              border: `1px solid ${c}66`,
-              background: `${c}12`,
             }}
           >
             ORDER

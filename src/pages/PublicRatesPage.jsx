@@ -10,13 +10,12 @@ import PublicHeader from "../components/PublicRates/PublicHeader";
 import TopSpenderSection from "../components/PublicRates/TopSpenderSection";
 import RankTab from "../components/PublicRates/RankTab";
 import RisingTab from "../components/PublicRates/RisingTab";
+import { serviceTabAccents } from "../constants/serviceTabAccents";
 
 const PublicRatesPage = ({ seasonName = null }) => {
   const { theme } = useTheme();
   const isLight = theme === "light";
 
-  // Tab bawah: "rank" (Rank & Gendong) atau "rising" (Joki Rising).
-  // Header & Top Spender tidak ikut berubah.
   const [tab, setTab] = useState("rank");
 
   // Data harga murni dari API.
@@ -73,6 +72,11 @@ const PublicRatesPage = ({ seasonName = null }) => {
   const waNumber = site?.waNumber || WA_NUMBER;
   const topSpenders = site?.spenders || [];
   const risingTiers = site?.risingTiers || [];
+  const packageTiers = {
+    rising: risingTiers,
+    classic: site?.classicTiers || [],
+    montage: site?.montageTiers || [],
+  };
 
   const bg = isLight ? "#FFF7F0" : "#0D0D0D";
   const textPrimary = isLight ? "#1a1a1a" : "#E8E8E8";
@@ -80,8 +84,6 @@ const PublicRatesPage = ({ seasonName = null }) => {
   const accent = isLight ? "#B8860B" : "#FFE600";
   const cardBg = isLight ? "#ffffff" : "#141414";
   const border = isLight ? "#e5d9c8" : "#2a2a2a";
-  const cyan = isLight ? "#0089A0" : "#00E5FF";
-  const magenta = isLight ? "#287A74" : "#CCFBFA";
 
   return (
     <div
@@ -134,8 +136,9 @@ const PublicRatesPage = ({ seasonName = null }) => {
         {/* Tab: hanya bagian di bawah ini yang berganti */}
         <PricelistTabs active={tab} onChange={setTab} />
 
-        {tab === "rank" && (
+        {(tab === "rank" || tab === "gendong") && (
           <RankTab
+            service={tab === "gendong" ? "jokgen" : "joki"}
             loading={loading}
             data={data}
             error={error}
@@ -144,17 +147,17 @@ const PublicRatesPage = ({ seasonName = null }) => {
             textPrimary={textPrimary}
             textMuted={textMuted}
             accent={accent}
-            cyan={cyan}
-            magenta={magenta}
             waNumber={waNumber}
           />
         )}
 
-        {tab === "rising" && (
+        {packageTiers[tab] && (
           <RisingTab
+            key={tab}
             siteLoading={siteLoading}
-            risingTiers={risingTiers}
-            accent={accent}
+            risingTiers={packageTiers[tab]}
+            service={tab}
+            accent={tab === "rising" ? accent : serviceTabAccents[tab]}
             cardBg={cardBg}
             textPrimary={textPrimary}
             textMuted={textMuted}

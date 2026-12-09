@@ -9,6 +9,7 @@ const RisingTab = ({
   textPrimary,
   textMuted,
   waNumber,
+  service = "rising",
 }) => (
   <>
     {siteLoading ? (
@@ -25,7 +26,9 @@ const RisingTab = ({
           fontSize: "0.8rem",
         }}
       >
-        Belum ada tier rising yang tersedia.
+        {service === "rising"
+          ? "Belum ada tier rising yang tersedia."
+          : `Belum ada paket ${service} yang tersedia.`}
       </p>
     ) : (
       <div className="jc-rising-grid">
@@ -38,6 +41,7 @@ const RisingTab = ({
             textPrimary={textPrimary}
             textMuted={textMuted}
             waNumber={waNumber}
+            service={service}
           />
         ))}
       </div>
@@ -51,8 +55,9 @@ const RisingTab = ({
         marginTop: "1.5rem",
       }}
     >
-      Pilih piala rising yang kamu mau, lalu hubungi admin untuk
-      pemesanan.
+      {service === "rising"
+        ? "Pilih piala rising yang kamu mau, lalu hubungi admin untuk pemesanan."
+        : "Pilih paket yang kamu mau, lalu hubungi admin untuk pemesanan."}
     </p>
   </>
 );

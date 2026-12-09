@@ -11,6 +11,22 @@ export const DEFAULT_ANNOUNCEMENT =
 export const buildWaLink = (message, number = WA_NUMBER) =>
   `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 
+export const orderButtonStyle = (color) => ({
+  display: "block",
+  alignSelf: "stretch",
+  padding: "0.35rem 0.2rem",
+  borderRadius: "8px",
+  textAlign: "center",
+  textDecoration: "none",
+  fontSize: "clamp(0.5rem, 2.2vw, 0.65rem)",
+  fontWeight: 900,
+  letterSpacing: "1px",
+  overflowWrap: "anywhere",
+  color,
+  border: `1px solid ${color}66`,
+  background: `${color}12`,
+});
+
 export const TIER_ICONS = {
   GRANDMASTER: "/assets/grandmaster.png",
   EPIC: "/assets/epig.png",
@@ -83,8 +99,37 @@ export const PUBLIC_CSS = `
 }
 .jc-rising-grid { display: grid; gap: 0.5rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (min-width: 640px) { .jc-rising-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; } }
+.jc-rate-card { overflow: hidden; }
+.jc-rate-card-hover {
+  border: 1px solid color-mix(in srgb, var(--rate-card-accent) 33%, transparent);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+@media (hover: hover) {
+  .jc-rate-card-hover:hover {
+    border-color: var(--rate-card-accent);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--rate-card-accent) 21%, transparent);
+    transform: translateY(-3px);
+  }
+}
+.jc-rate-art {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+}
+.jc-rate-details {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding: clamp(0.5rem, 2vw, 0.9rem) clamp(0.25rem, 1.5vw, 0.85rem);
+}
+@media (min-width: 640px) { .jc-rate-art { aspect-ratio: 3 / 4; } }
 @media (prefers-reduced-motion: reduce) {
   .jc-spender, .jc-first, .jc-avatar-first, .jc-rank { animation: none !important; }
+  .jc-rate-card-hover { transition: none; }
+  .jc-rate-card-hover:hover { transform: none; }
 }
 `;
 

@@ -24,11 +24,19 @@ const RateForm = ({
   currentAdminFee = 0,
   currentRates = [],
   loading,
+  section = "joki",
 }) => {
   const C = useRateConfigColors();
   const { theme } = useTheme();
   const inputS = getInputS(C);
   const labelS = getLabelS(C);
+
+  const svc = section === "jokgen"
+    ? { key: "jokgen", rateKey: "rate_store_jokgen", workerKey: "rate_worker_jokgen" }
+    : { key: "joki", rateKey: "rate_store_joki", workerKey: "rate_worker_joki" };
+  const headers = [RATE_HEADERS[0], RATE_HEADERS[svc.key === "joki" ? 1 : 2],
+    RATE_HEADERS[svc.key === "joki" ? 3 : 4], RATE_HEADERS[5]];
+  const gridTemplateColumns = "100px minmax(100px, 1fr) minmax(100px, 1fr) 36px";
 
   const [rates, setRates] = useState(() => {
     if (currentRates.length > 0) {
@@ -116,16 +124,19 @@ const RateForm = ({
         promos: (r.promos || []).filter((p) => p.buyQty > 0 && p.bonusQty > 0),
       }));
     if (!valid.length) return;
-    await updateRates(seasonId, { rates: valid, note });
-    onSaved("rate");
+    if (await updateRates(seasonId, { rates: valid, note })) {
+      setNote("");
+      onSaved("rate");
+    }
   };
 
   const handleSaveAdminFee = async () => {
     if (!updateSeason) return;
     setAdminFeeSaving(true);
     try {
-      await updateSeason(seasonId, { adminFee: fromDisplay(adminFeeDisplay) });
-      onSaved();
+      if (await updateSeason(seasonId, { adminFee: fromDisplay(adminFeeDisplay) })) {
+        onSaved();
+      }
     } finally {
       setAdminFeeSaving(false);
     }
@@ -135,6 +146,7 @@ const RateForm = ({
     <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
       {/* ── FEE ADMIN / ID — terpisah, tidak terikat tier ── */}
       <div
+        hidden={section !== "settings"}
         style={{
           background: C.panel,
           border: `1px solid ${C.border}`,
@@ -219,6 +231,7 @@ const RateForm = ({
 
       {/* ── Rate per tier — form asli ── */}
       <div
+        hidden={section === "settings"}
         style={{
           background: C.panel,
           border: `1px solid ${C.border}`,
@@ -281,13 +294,13 @@ const RateForm = ({
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "100px 1fr 1fr 1fr 1fr 36px",
-              minWidth: "480px",
+              gridTemplateColumns,
+              minWidth: "360px",
               gap: "0.5rem",
               marginBottom: "2px",
             }}
           >
-            {RATE_HEADERS.map((h) => (
+            {headers.map((h) => (
               <div
                 key={h}
                 style={{
@@ -309,10 +322,10 @@ const RateForm = ({
               key={i}
               style={{
                 display: "grid",
-                gridTemplateColumns: "100px 1fr 1fr 1fr 1fr 36px",
+                gridTemplateColumns,
                 gap: "0.5rem",
                 alignItems: "center",
-                minWidth: "480px",
+                minWidth: "360px",
               }}
             >
               <input
@@ -326,46 +339,16 @@ const RateForm = ({
                 placeholder="EPIC"
                 onChange={(e) => setRate(i, "tier", e.target.value)}
               />
-              <input
-                style={inputS}
-                type="text"
-                inputMode="numeric"
-                value={toDisplay(r.rate_store_joki)}
-                placeholder="5.000"
-                onChange={(e) =>
-                  setRate(i, "rate_store_joki", fromDisplay(e.target.value))
-                }
-              />
-              <input
-                style={inputS}
-                type="text"
-                inputMode="numeric"
-                value={toDisplay(r.rate_store_jokgen)}
-                placeholder="7.000"
-                onChange={(e) =>
-                  setRate(i, "rate_store_jokgen", fromDisplay(e.target.value))
-                }
-              />
-              <input
-                style={{ ...inputS, color: C.cyan }}
-                type="text"
-                inputMode="numeric"
-                value={toDisplay(r.rate_worker_joki)}
-                placeholder="2.500"
-                onChange={(e) =>
-                  setRate(i, "rate_worker_joki", fromDisplay(e.target.value))
-                }
-              />
-              <input
-                style={{ ...inputS, color: C.cyan }}
-                type="text"
-                inputMode="numeric"
-                value={toDisplay(r.rate_worker_jokgen)}
-                placeholder="3.000"
-                onChange={(e) =>
-                  setRate(i, "rate_worker_jokgen", fromDisplay(e.target.value))
-                }
-              />
+              {[svc.rateKey, svc.workerKey].map((field) => (
+                <input
+                  key={field}
+                  style={field === svc.workerKey ? { ...inputS, color: C.cyan } : inputS}
+                  type="text"
+                  inputMode="numeric"
+                  value={toDisplay(r[field])}
+                  onChange={(e) => setRate(i, field, fromDisplay(e.target.value))}
+                />
+              ))}
               <button
                 onClick={() => removeRow(i)}
                 style={{
@@ -388,7 +371,7 @@ const RateForm = ({
                 style={{
                   gridColumn: "1 / -1",
                   display: "grid",
-                  gridTemplateColumns: "100px 1fr 1fr 1fr 1fr 36px",
+                  gridTemplateColumns,
                   gap: "0.5rem",
                   alignItems: "start",
                   paddingBottom: "0.6rem",
@@ -408,137 +391,132 @@ const RateForm = ({
                   PROMO
                 </span>
 
-                {[
-                  { key: "joki", rateKey: "rate_store_joki" },
-                  { key: "jokgen", rateKey: "rate_store_jokgen" },
-                ].map((svc) => (
-                  <div
-                    key={svc.key}
+                <div
+                  style={{
+                    gridColumn: "2 / -1",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.5rem",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  {(r.promos || []).map((p, j) =>
+                    (p.service || "joki") !== svc.key ? null : (
+                      <div
+                        key={j}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "4px",
+                        }}
+                      >
+                        <input
+                          style={{
+                            ...inputS,
+                            width: "44px",
+                            textAlign: "center",
+                          }}
+                          type="text"
+                          inputMode="numeric"
+                          value={p.buyQty}
+                          onChange={(e) =>
+                            setPromo(
+                              i,
+                              j,
+                              "buyQty",
+                              e.target.value.replace(/\D/g, ""),
+                            )
+                          }
+                        />
+                        <span
+                          style={{ color: C.muted, fontFamily: "monospace" }}
+                        >
+                          +
+                        </span>
+                        <input
+                          style={{
+                            ...inputS,
+                            width: "44px",
+                            textAlign: "center",
+                          }}
+                          type="text"
+                          inputMode="numeric"
+                          value={p.bonusQty}
+                          onChange={(e) =>
+                            setPromo(
+                              i,
+                              j,
+                              "bonusQty",
+                              e.target.value.replace(/\D/g, ""),
+                            )
+                          }
+                        />
+                        <span
+                          style={{ color: C.muted, fontFamily: "monospace" }}
+                        >
+                          =
+                        </span>
+                        <input
+                          style={{ ...inputS, width: "80px", color: C.cyan }}
+                          type="text"
+                          inputMode="numeric"
+                          title="Kosong = otomatis (rate × jumlah beli)"
+                          value={p.price > 0 ? toDisplay(p.price) : ""}
+                          placeholder={toDisplay(
+                            (r[svc.rateKey] || 0) * (p.buyQty || 0),
+                          )}
+                          onChange={(e) =>
+                            setPromo(
+                              i,
+                              j,
+                              "price",
+                              e.target.value.replace(/\D/g, ""),
+                            )
+                          }
+                        />
+                        <button
+                          onClick={() => removePromo(i, j)}
+                          style={{
+                            background: "transparent",
+                            border: "none",
+                            color: C.muted,
+                            cursor: "pointer",
+                            padding: "2px",
+                            display: "flex",
+                          }}
+                          onMouseEnter={(e) =>
+                            (e.currentTarget.style.color = C.magenta)
+                          }
+                          onMouseLeave={(e) =>
+                            (e.currentTarget.style.color = C.muted)
+                          }
+                        >
+                          <Trash2 size={11} strokeWidth={1.5} />
+                        </button>
+                      </div>
+                    ),
+                  )}
+
+                  <button
+                    onClick={() => addPromo(i, svc.key)}
                     style={{
+                      background: "transparent",
+                      border: `1px solid ${C.cyan}`,
+                      color: C.cyan,
+                      padding: "2px 8px",
+                      fontSize: "0.55rem",
+                      fontWeight: 900,
+                      letterSpacing: "1.5px",
+                      cursor: "pointer",
+                      fontFamily: "'Courier New', monospace",
                       display: "flex",
                       alignItems: "center",
-                      gap: "0.5rem",
-                      flexWrap: "wrap",
+                      gap: "3px",
                     }}
                   >
-                    {(r.promos || []).map((p, j) =>
-                      (p.service || "joki") !== svc.key ? null : (
-                        <div
-                          key={j}
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "4px",
-                          }}
-                        >
-                          <input
-                            style={{
-                              ...inputS,
-                              width: "44px",
-                              textAlign: "center",
-                            }}
-                            type="text"
-                            inputMode="numeric"
-                            value={p.buyQty}
-                            onChange={(e) =>
-                              setPromo(
-                                i,
-                                j,
-                                "buyQty",
-                                e.target.value.replace(/\D/g, ""),
-                              )
-                            }
-                          />
-                          <span
-                            style={{ color: C.muted, fontFamily: "monospace" }}
-                          >
-                            +
-                          </span>
-                          <input
-                            style={{
-                              ...inputS,
-                              width: "44px",
-                              textAlign: "center",
-                            }}
-                            type="text"
-                            inputMode="numeric"
-                            value={p.bonusQty}
-                            onChange={(e) =>
-                              setPromo(
-                                i,
-                                j,
-                                "bonusQty",
-                                e.target.value.replace(/\D/g, ""),
-                              )
-                            }
-                          />
-                          <span
-                            style={{ color: C.muted, fontFamily: "monospace" }}
-                          >
-                            =
-                          </span>
-                          <input
-                            style={{ ...inputS, width: "80px", color: C.cyan }}
-                            type="text"
-                            inputMode="numeric"
-                            title="Kosong = otomatis (rate × jumlah beli)"
-                            value={p.price > 0 ? toDisplay(p.price) : ""}
-                            placeholder={toDisplay(
-                              (r[svc.rateKey] || 0) * (p.buyQty || 0),
-                            )}
-                            onChange={(e) =>
-                              setPromo(
-                                i,
-                                j,
-                                "price",
-                                e.target.value.replace(/\D/g, ""),
-                              )
-                            }
-                          />
-                          <button
-                            onClick={() => removePromo(i, j)}
-                            style={{
-                              background: "transparent",
-                              border: "none",
-                              color: C.muted,
-                              cursor: "pointer",
-                              padding: "2px",
-                              display: "flex",
-                            }}
-                            onMouseEnter={(e) =>
-                              (e.currentTarget.style.color = C.magenta)
-                            }
-                            onMouseLeave={(e) =>
-                              (e.currentTarget.style.color = C.muted)
-                            }
-                          >
-                            <Trash2 size={11} strokeWidth={1.5} />
-                          </button>
-                        </div>
-                      ),
-                    )}
-
-                    <button
-                      onClick={() => addPromo(i, svc.key)}
-                      style={{
-                        background: "transparent",
-                        border: `1px solid ${C.cyan}`,
-                        color: C.cyan,
-                        padding: "2px 8px",
-                        fontSize: "0.55rem",
-                        fontWeight: 900,
-                        letterSpacing: "1.5px",
-                        cursor: "pointer",
-                        fontFamily: "'Courier New', monospace",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "3px",
-                      }}
-                    >
-                      <Plus size={10} strokeWidth={2.5} /> PROMO
-                    </button>
-                  </div>
-                ))}
+                    <Plus size={10} strokeWidth={2.5} /> PROMO
+                  </button>
+                </div>
               </div>
             </div>
           ))}
@@ -580,7 +558,7 @@ const RateForm = ({
                   : glow(theme, `0 0 16px ${C.yellow}40`),
               }}
             >
-              {loading ? "MENYIMPAN..." : "SIMPAN RATE"}
+              {loading ? "MENYIMPAN..." : "Save"}
             </button>
           </div>
         </div>

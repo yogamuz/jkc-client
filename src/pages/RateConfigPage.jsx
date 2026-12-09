@@ -3,6 +3,8 @@ import { History } from "lucide-react";
 import useSeason from "../hooks/useSeason";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
+import SlidingTabs from "../components/ui/SlidingTabs";
+import { serviceTabAccents } from "../constants/serviceTabAccents";
 import { useTheme } from "../context/ThemeContext"; // sesuaikan path
 import RateForm from "../components/RateConfig/RateForm";
 import RisingTierForm from "../components/RateConfig/RisingTierForm";
@@ -16,6 +18,20 @@ import {
 // ── Keyboard navigation helpers ───────────────────────────────
 const NAV_SKIP_TYPES = ["hidden", "checkbox", "radio", "button", "submit"];
 const TEXT_CARET_TYPES = ["text", "search", "tel", "url", "password", "email"];
+const rateSections = [
+  { key: "joki", label: "RANK", accent: serviceTabAccents.rank },
+  { key: "jokgen", label: "GENDONG", accent: serviceTabAccents.gendong },
+  { key: "classic", label: "CLASSIC", accent: serviceTabAccents.classic },
+  { key: "montage", label: "MONTAGE", accent: serviceTabAccents.montage },
+  { key: "rising", label: "RISING STAR", accent: serviceTabAccents.rising },
+  { key: "settings", label: "PENGATURAN SEASON", accent: "#94A3B8" },
+  { key: "history", label: "HISTORY RATE", accent: "#F472B6" },
+];
+const packageSections = [
+  { key: "rising", field: "risingTiers", title: "RISING STAR" },
+  { key: "classic", field: "classicTiers", title: "CLASSIC" },
+  { key: "montage", field: "montageTiers", title: "MONTAGE" },
+];
 
 const getNavigableInputs = (container) =>
   Array.from(container.querySelectorAll("input")).filter(
@@ -46,7 +62,8 @@ const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
   const { theme } = useTheme();
   const { loading, updateRates, update } = useSeason(); // ← update baru
   const [selectedId, setSelectedId] = useState(null);
-  const [savedFlag, setSavedFlag] = useState(0);
+  const [section, setSection] = useState("joki");
+  const [openedPackageSections, setOpenedPackageSections] = useState([]);
   const [saveNotif, setSaveNotif] = useState(false);
   const formWrapRef = useRef(null);
 
@@ -56,7 +73,7 @@ const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
       const active = seasons.find((s) => s.isActive) || seasons[0];
       setSelectedId(active.id);
     }
-  }, [seasons]);
+  }, [seasons, selectedId]);
   useEffect(() => {
     if (!saveNotif) return;
     const t = setTimeout(() => setSaveNotif(false), 3000);
@@ -64,10 +81,19 @@ const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
   }, [saveNotif]);
 
   const selectedSeason = seasons.find((s) => s.id === selectedId) || null;
+  const sectionAccent = (rateSections.find(({ key }) => key === section) || rateSections[0]).accent;
+  const showRateForm = section === "joki" || section === "jokgen" || section === "settings";
+
+  const handleSectionChange = (key) => {
+    setSection(key);
+    if (packageSections.some((item) => item.key === key)) {
+      setOpenedPackageSections((opened) => opened.includes(key) ? opened : [...opened, key]);
+    }
+  };
 
   const handleSaved = (type) => {
-    setSavedFlag((f) => f + 1); // trigger re-render
     if (type === "rate") setSaveNotif(true);
+    onRefresh?.();
   };
 
   // ← baru: simpan durasi season (PATCH /seasons/:id)
@@ -315,42 +341,58 @@ const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
             zIndex: 1,
           }}
         >
-          {/* ← baru: durasi season */}
-          <SeasonDurationForm
-            key={`${selectedSeason.id}-${selectedSeason.endDate}`}
-            season={selectedSeason}
-            onSave={handleSaveDuration}
-            loading={loading}
+          <SlidingTabs
+            tabs={rateSections}
+            active={section}
+            onChange={handleSectionChange}
+            label="Menu Rate Config"
+            colors={{ panel: C.panel, text: C.text, accent: sectionAccent }}
           />
 
-          {/* Rate form + tabel Rising Star */}
+          {section === "settings" && (
+            <SeasonDurationForm
+              key={`${selectedSeason.id}-${selectedSeason.endDate}`}
+              season={selectedSeason}
+              onSave={handleSaveDuration}
+              loading={loading}
+            />
+          )}
+
           <div
             ref={formWrapRef}
             onKeyDown={handleFormKeyDown}
-            style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}
+            hidden={section === "history"}
           >
-            <RateForm
-              key={savedFlag}
-              seasonId={selectedSeason.id}
-              onSaved={handleSaved}
-              updateRates={updateRates}
-              updateSeason={update}
-              currentAdminFee={selectedSeason.adminFee}
-              currentRates={
-                selectedSeason.rateHistory?.length > 0
-                  ? [...selectedSeason.rateHistory].sort(
-                      (a, b) =>
-                        new Date(b.effectiveDate) - new Date(a.effectiveDate),
-                    )[0].rates
-                  : []
-              }
-              loading={loading}
-            />
-            <RisingTierForm />
+            <div hidden={!showRateForm}>
+              <RateForm
+                key={selectedSeason.id}
+                section={section}
+                seasonId={selectedSeason.id}
+                onSaved={handleSaved}
+                updateRates={updateRates}
+                updateSeason={update}
+                currentAdminFee={selectedSeason.adminFee}
+                currentRates={
+                  selectedSeason.rateHistory?.length > 0
+                    ? [...selectedSeason.rateHistory].sort(
+                        (a, b) =>
+                          new Date(b.effectiveDate) - new Date(a.effectiveDate),
+                      )[0].rates
+                    : []
+                }
+                loading={loading}
+              />
+            </div>
+            {packageSections.filter(({ key }) => openedPackageSections.includes(key)).map(({ key, field, title }) => (
+              <div key={key} hidden={section !== key}>
+                <RisingTierForm field={field} title={title} showTrophy={key === "rising"} />
+              </div>
+            ))}
           </div>
 
           {/* History */}
           <div
+            hidden={section !== "history"}
             style={{
               background: C.panel,
               border: `1px solid ${C.border}`,
@@ -381,6 +423,7 @@ const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
             </div>
             <div style={{ padding: "1rem" }}>
               <RateHistoryPanel
+                key={selectedSeason.id}
                 rateHistory={selectedSeason.rateHistory || []}
               />
             </div>
