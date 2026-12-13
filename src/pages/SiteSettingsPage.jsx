@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Plus, Trash2, ArrowUp, ArrowDown, Camera } from "lucide-react";
+import { Plus, Trash2, ArrowUp, ArrowDown, Camera, Eye, EyeOff, Link2, Link2Off } from "lucide-react";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import { useWorkersColors, glow } from "../components/DataPages/workers.utils";
@@ -10,6 +10,9 @@ import {
   uploadSiteAvatar,
 } from "../services/siteService";
 import { Skeleton } from "../components/ui/Skeleton";
+import LinkIconPicker from "../components/ui/LinkIconPicker";
+import LinkAccentPicker from "../components/ui/LinkAccentPicker";
+import { getLinkAccentColor } from "../constants/linkAccents";
 
 const mono = { fontFamily: "'Courier New', monospace" };
 
@@ -49,7 +52,11 @@ const pick = (d) => ({
     type: l.type || "link",
     url: l.url || "",
     subtext: l.subtext || "",
+    subtextColor: l.subtextColor || "auto",
+    iconUrl: l.iconUrl || "",
+    accentColor: l.accentColor || "auto",
     isVisible: l.isVisible !== false,
+    isDisabled: l.isDisabled === true,
   })),
   socialIcons: (d.socialIcons || []).map((s) => ({
     platform: s.platform || "instagram",
@@ -107,7 +114,7 @@ const SiteSettingsPage = () => {
       ...f,
       links: [
         ...f.links,
-        { label: "", type: "link", url: "", subtext: "", isVisible: true },
+        { label: "", type: "link", url: "", subtext: "", subtextColor: "auto", iconUrl: "", accentColor: "auto", isVisible: true, isDisabled: false },
       ],
     }));
   const removeLink = (i) =>
@@ -486,39 +493,70 @@ const SiteSettingsPage = () => {
                       style={input}
                     />
                   )}
-                  <input
-                    value={l.subtext}
-                    onChange={(e) => setLink(i, "subtext", e.target.value)}
-                    placeholder="Teks kecil di bawah tombol (mis: joki.calm · 35.9K followers)"
-                    maxLength={120}
-                    style={input}
-                  />
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                    <input
+                      value={l.subtext}
+                      onChange={(e) => setLink(i, "subtext", e.target.value)}
+                      placeholder="Teks kecil di bawah tombol (mis: joki.calm · 35.9K followers)"
+                      maxLength={120}
+                      style={{ ...input, flex: 1, minWidth: 0 }}
+                    />
+                    <LinkAccentPicker
+                      value={l.subtextColor}
+                      index={i}
+                      onChange={(value) => setLink(i, "subtextColor", value)}
+                      disabled={saving}
+                      colors={C}
+                      theme={theme}
+                      buttonAccent={getLinkAccentColor(l.accentColor, i, theme === "light")}
+                    />
+                  </div>
+                  <LinkIconPicker
+                    iconUrl={l.iconUrl}
+                    onChange={(url) => setLink(i, "iconUrl", url)}
+                    disabled={saving}
+                    buttonStyle={dashedBtn}
+                  >
+                    <LinkAccentPicker
+                      value={l.accentColor}
+                      index={i}
+                      onChange={(value) => setLink(i, "accentColor", value)}
+                      disabled={saving}
+                      colors={C}
+                      theme={theme}
+                    />
+                  </LinkIconPicker>
                   <div
                     style={{
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "space-between",
                       gap: "0.5rem",
+                      flexWrap: "wrap",
                     }}
                   >
-                    <label
-                      style={{
-                        ...mono,
-                        fontSize: "0.65rem",
-                        color: C.muted,
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 6,
-                        cursor: "pointer",
-                      }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={l.isVisible}
-                        onChange={(e) => setLink(i, "isVisible", e.target.checked)}
-                      />
-                      TAMPIL
-                    </label>
+                    <div style={{ display: "flex", gap: "0.3rem" }}>
+                      <button
+                        type="button"
+                        aria-label="Tampilkan tombol"
+                        aria-pressed={l.isVisible}
+                        title={l.isVisible ? "Sembunyikan tombol" : "Tampilkan tombol"}
+                        onClick={() => setLink(i, "isVisible", !l.isVisible)}
+                        style={{ ...iconBtn(l.isVisible ? C.cyan : C.muted), minHeight: 28 }}
+                      >
+                        {l.isVisible ? <Eye size={14} aria-hidden="true" /> : <EyeOff size={14} aria-hidden="true" />}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Aktifkan klik"
+                        aria-pressed={!l.isDisabled}
+                        title={l.isDisabled ? "Aktifkan klik" : "Nonaktifkan klik"}
+                        onClick={() => setLink(i, "isDisabled", !l.isDisabled)}
+                        style={{ ...iconBtn(l.isDisabled ? C.muted : C.cyan), minHeight: 28 }}
+                      >
+                        {l.isDisabled ? <Link2Off size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+                      </button>
+                    </div>
                     <div style={{ display: "flex", gap: "0.3rem" }}>
                       <button
                         type="button"

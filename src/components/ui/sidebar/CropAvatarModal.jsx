@@ -9,10 +9,15 @@ const CropAvatarModal = ({
   crop,
   setCrop,
   onImageLoad,
+  onImageError,
   onComplete,
   onConfirm,
   onCancel,
   loading,
+  disableCancel,
+  confirmDisabled,
+  error,
+  title = "CROP AVATAR",
 }) => {
   const C = useSidebarColors();
 
@@ -40,7 +45,7 @@ const CropAvatarModal = ({
           color: C.yellow,
         }}
       >
-        CROP AVATAR
+        {title}
       </div>
 
       <div
@@ -56,6 +61,7 @@ const CropAvatarModal = ({
             ref={imgRef}
             src={imgSrc}
             onLoad={onImageLoad}
+            onError={onImageError}
             style={{ maxWidth: "320px", maxHeight: "320px", display: "block" }}
             alt="crop preview"
           />
@@ -65,10 +71,13 @@ const CropAvatarModal = ({
       <div style={{ fontSize: "0.55rem", color: C.muted, fontFamily: "'Courier New', monospace", letterSpacing: "1px" }}>
         DRAG UNTUK MENYESUAIKAN AREA
       </div>
+      {error && <div role="alert" style={{ color: "#ff6b6b" }}>{error}</div>}
 
       <div style={{ display: "flex", gap: "0.75rem" }}>
         <button
+          type="button"
           onClick={onCancel}
+          disabled={disableCancel}
           style={{
             padding: "0.5rem 1.5rem",
             background: "transparent",
@@ -92,8 +101,9 @@ const CropAvatarModal = ({
           BATAL
         </button>
         <button
+          type="button"
           onClick={onConfirm}
-          disabled={loading}
+          disabled={loading || confirmDisabled}
           style={{
             padding: "0.5rem 1.5rem",
             background: loading ? C.dimmed : "transparent",

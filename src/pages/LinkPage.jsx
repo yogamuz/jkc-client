@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { EyeOff } from "lucide-react";
+import { getLinkAccentColor, getLinkSubtextColor } from "../constants/linkAccents";
 import {
   FaInstagram,
   FaTiktok,
@@ -99,14 +101,10 @@ const LinkPage = () => {
 
   const bg = isLight ? "#FFF7F0" : "#0D0D0D";
   const textPrimary = isLight ? "#1a1a1a" : "#E8E8E8";
-  const textMuted = isLight ? "#8a7a6a" : "#888";
   const accent = isLight ? "#B8860B" : "#FFE600";
   const cardBg = isLight ? "#ffffff" : "#141414";
   const cyan = isLight ? "#0089A0" : "#00E5FF";
   const border = isLight ? "#e5d9c8" : "#2a2a2a";
-  const ACCENTS = isLight
-    ? ["#B8860B", "#0089A0", "#CC2E89", "#1F9D2E"]
-    : ["#FFE600", "#00E5FF", "#FF3CAC", "#39FF14"];
 
   const btnStyle = {
     display: "flex",
@@ -114,19 +112,25 @@ const LinkPage = () => {
     alignItems: "center",
     justifyContent: "center",
     gap: "3px",
+    position: "relative",
+    width: "100%",
+    boxSizing: "border-box",
     minHeight: "54px",
     padding: "0.7rem 1.25rem",
     textDecoration: "none",
     textAlign: "center",
+    fontFamily: "inherit",
+    lineHeight: "inherit",
     borderRadius: "10px",
     transition:
       "border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease",
   };
 
-  const btnFor = (i) => {
-    const c = ACCENTS[i % ACCENTS.length];
+  const btnFor = (i, iconUrl, accentColor) => {
+    const c = getLinkAccentColor(accentColor, i, isLight);
     return {
       ...btnStyle,
+      ...(iconUrl && { paddingInline: "3.25rem" }),
       background: `radial-gradient(ellipse at 70% 15%, ${c}22 0%, ${cardBg}00 60%), ${cardBg}`,
       border: `1px solid ${c}55`,
       color: c,
@@ -147,8 +151,17 @@ const LinkPage = () => {
     e.currentTarget.style.transform = "translateY(0)";
   };
 
-  const content = (l) => (
+  const content = (l, iconUrl, buttonAccent) => (
     <>
+      {iconUrl && (
+        <img
+          src={iconUrl}
+          alt=""
+          width={32}
+          height={32}
+          style={{ position: "absolute", insetInlineStart: "0.75rem", top: "50%", transform: "translateY(-50%)", borderRadius: "50%", objectFit: "cover" }}
+        />
+      )}
       <span
         style={{
           fontWeight: 800,
@@ -163,7 +176,7 @@ const LinkPage = () => {
         <span
           style={{
             fontSize: "clamp(0.58rem, 2.6vw, 0.68rem)",
-            color: textMuted,
+            color: getLinkSubtextColor(l.subtextColor, isLight, buttonAccent),
           }}
         >
           {l.subtext}
@@ -173,16 +186,31 @@ const LinkPage = () => {
   );
 
   const renderLink = (l, i) => {
+    const iconUrl = safeUrl(l.iconUrl);
+    const style = btnFor(i, iconUrl, l.accentColor);
+    const linkContent = content(l, iconUrl, style["--c"]);
+    if (l.isDisabled) {
+      return (
+        <button key={i} type="button" disabled title="Unavailable" style={{ ...style, appearance: "none", cursor: "not-allowed" }}>
+          {linkContent}
+          <EyeOff
+            aria-hidden="true"
+            size={14}
+            style={{ position: "absolute", insetInlineEnd: "0.45rem", top: "50%", transform: "translateY(-50%)", color: "currentColor" }}
+          />
+        </button>
+      );
+    }
     if (l.type === "pricelist")
       return (
         <Link
           key={i}
           to={pricelistPath}
-          style={btnFor(i)}
+          style={style}
           onMouseEnter={onEnter}
           onMouseLeave={onLeave}
         >
-          {content(l)}
+          {linkContent}
         </Link>
       );
 
@@ -195,11 +223,11 @@ const LinkPage = () => {
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        style={btnFor(i)}
+        style={style}
         onMouseEnter={onEnter}
         onMouseLeave={onLeave}
       >
-        {content(l)}
+        {linkContent}
       </a>
     );
   };

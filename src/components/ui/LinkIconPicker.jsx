@@ -1,0 +1,100 @@
+import { useRef, useState } from "react";
+import { centerCrop, makeAspectCrop } from "react-image-crop";
+import { Camera } from "lucide-react";
+import CropAvatarModal from "./sidebar/CropAvatarModal";
+import { uploadSiteLinkIcon } from "../../services/siteService";
+
+const LinkIconPicker = ({ iconUrl, onChange, disabled, buttonStyle, children }) => {
+  const fileRef = useRef(null);
+  const imgRef = useRef(null);
+  const [imgSrc, setImgSrc] = useState("");
+  const [crop, setCrop] = useState();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const pickFile = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    setError("");
+    setCrop(undefined);
+    const reader = new FileReader();
+    reader.onload = () => setImgSrc(reader.result);
+    reader.onerror = () => setError("Gambar tidak bisa dibaca.");
+    reader.readAsDataURL(file);
+  };
+
+  const onImageLoad = ({ currentTarget: { width, height } }) => {
+    const size = Math.min(width, height) * 0.9;
+    setCrop(centerCrop(makeAspectCrop({ unit: "px", width: size }, 1, width, height), width, height));
+  };
+
+  const cropConfirm = async () => {
+    const img = imgRef.current;
+    if (loading || !img || !crop?.width || !crop.height) return;
+
+    setLoading(true);
+    setError("");
+    try {
+      const size = 256;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const scaleX = img.naturalWidth / img.width;
+      const scaleY = img.naturalHeight / img.height;
+      canvas.getContext("2d").drawImage(
+        img,
+        crop.x * scaleX, crop.y * scaleY, crop.width * scaleX, crop.height * scaleY,
+        0, 0, size, size,
+      );
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error("Ikon gagal dipotong.");
+      const result = await uploadSiteLinkIcon(new File([blob], "link-icon.png", { type: "image/png" }));
+      onChange(result.iconUrl);
+      setImgSrc("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0.4rem" }}>
+      {iconUrl && (
+        <img src={iconUrl} alt="" width={28} height={28} style={{ borderRadius: "50%", objectFit: "cover" }} />
+      )}
+      <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={pickFile} hidden />
+      <button type="button" disabled={disabled} style={buttonStyle} onClick={() => fileRef.current?.click()}>
+        <Camera size={12} /> {iconUrl ? "GANTI IKON" : "UPLOAD IKON"}
+      </button>
+      {iconUrl && (
+        <button type="button" disabled={disabled} style={buttonStyle} onClick={() => onChange("")}>
+          HAPUS IKON
+        </button>
+      )}
+      {children}
+      {!imgSrc && error && <span role="alert">{error}</span>}
+      {imgSrc && (
+        <CropAvatarModal
+          imgSrc={imgSrc}
+          imgRef={imgRef}
+          crop={crop}
+          setCrop={setCrop}
+          onImageLoad={onImageLoad}
+          onImageError={() => setError("Format gambar tidak bisa dibuka.")}
+          onConfirm={cropConfirm}
+          onCancel={() => { setImgSrc(""); setError(""); }}
+          loading={loading}
+          disableCancel={loading}
+          confirmDisabled={!crop?.width}
+          error={error}
+          title="CROP IKON"
+        />
+      )}
+    </div>
+  );
+};
+
+export default LinkIconPicker;

@@ -30,6 +30,16 @@ export const getSiteSettings = () => apiFetch("/api/site/settings");
 export const updateSiteSettings = (body) =>
   apiFetch("/api/site/settings", { method: "PUT", body: JSON.stringify(body) });
 
+export const uploadSiteLinkIcon = (file) => {
+  const formData = new FormData();
+  formData.append("icon", file);
+  return fetch(`${BASE_URL}/api/site/link-icon`, {
+    method: "POST",
+    credentials: "include",
+    body: formData,
+  }).then(handle);
+};
+
 // Owner: avatar halaman link — pakai FormData, bukan JSON
 export const uploadSiteAvatar = (file) => {
   const formData = new FormData();
