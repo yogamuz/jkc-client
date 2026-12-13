@@ -99,7 +99,7 @@ export const PUBLIC_CSS = `
 }
 .jc-rising-grid { display: grid; gap: 0.5rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 639px) {
-  .jc-rank-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .jc-rank-grid { gap: 0.375rem; }
   .jc-rate-promo span { white-space: nowrap; letter-spacing: normal; }
   .jc-pricelist-tabs {
     --pricelist-tabs-width: 100%;
@@ -114,9 +114,6 @@ export const PUBLIC_CSS = `
     min-height: 44px;
     overflow-wrap: anywhere;
   }
-}
-@media (max-width: 319px) {
-  .jc-rank-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 640px) { .jc-rising-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; } }
 .jc-rate-card { overflow: hidden; }
@@ -144,6 +141,9 @@ export const PUBLIC_CSS = `
   align-items: center;
   gap: 0.45rem;
   padding: clamp(0.5rem, 2vw, 0.9rem) clamp(0.25rem, 1.5vw, 0.85rem);
+}
+@media (max-width: 639px) {
+  .jc-rank-grid .jc-rate-details { padding-inline: 0.2rem; }
 }
 @media (min-width: 640px) { .jc-rate-art { aspect-ratio: 3 / 4; } }
 @media (prefers-reduced-motion: reduce) {
