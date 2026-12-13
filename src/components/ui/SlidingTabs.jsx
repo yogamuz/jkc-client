@@ -77,15 +77,15 @@ const SlidingTabs = ({ tabs, active, onChange, label, colors, style, className }
           onClick={() => onChange?.(key)}
           style={{
             position: "relative",
-            flexShrink: 0,
+            flexShrink: "var(--sliding-tab-shrink, 0)",
             background: "transparent",
             color: active === key ? "#000" : colors.text,
             border: 0,
             borderRadius: "999px",
-            whiteSpace: "nowrap",
-            padding: "0.55rem 1rem",
+            whiteSpace: "var(--sliding-tab-white-space, nowrap)",
+            padding: "var(--sliding-tab-padding, 0.55rem 1rem)",
             fontFamily: "inherit",
-            fontSize: "0.75rem",
+            fontSize: "var(--sliding-tab-font-size, 0.75rem)",
             fontWeight: 900,
             cursor: "pointer",
           }}

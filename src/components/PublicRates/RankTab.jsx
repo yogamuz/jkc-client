@@ -24,7 +24,7 @@ const RankTab = ({
       )}
 
       {data && (
-        <div className="jc-rising-grid">
+        <div className="jc-rising-grid jc-rank-grid">
           {data.rates.map((r) => (
             <RateRow
               key={r.tier}

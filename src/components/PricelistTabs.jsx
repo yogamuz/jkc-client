@@ -26,7 +26,14 @@ const PricelistTabs = ({ active = "rank", onChange }) => {
       label="Kategori pricelist"
       className="jc-pricelist-tabs"
       colors={{ panel: cardBg, text, accent }}
-      style={{ width: "max-content", margin: "0 auto 1.75rem" }}
+      style={{
+        animation: "none",
+        background: cardBg,
+        borderColor: isLight ? "#d4d4d4" : "#404040",
+        width: "var(--pricelist-tabs-width, max-content)",
+        margin: "0 auto 1.75rem",
+        overflowX: "visible",
+      }}
     />
   );
 };

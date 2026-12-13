@@ -12,6 +12,7 @@ const PromoOrderButton = ({
   waNumber,
 }) => (
   <a
+    className="jc-rate-promo"
     href={buildWaLink(message, waNumber)}
     target="_blank"
     rel="noopener noreferrer"

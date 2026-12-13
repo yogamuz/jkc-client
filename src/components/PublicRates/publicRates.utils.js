@@ -98,6 +98,26 @@ export const PUBLIC_CSS = `
   animation: jcShine 3s linear infinite;
 }
 .jc-rising-grid { display: grid; gap: 0.5rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 639px) {
+  .jc-rank-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .jc-rate-promo span { white-space: nowrap; letter-spacing: normal; }
+  .jc-pricelist-tabs {
+    --pricelist-tabs-width: 100%;
+    --sliding-tab-shrink: 1;
+    --sliding-tab-white-space: normal;
+    --sliding-tab-padding: 0.35rem clamp(0.125rem, 1vw, 0.5rem);
+    --sliding-tab-font-size: clamp(0.625rem, 2.8vw, 0.75rem);
+  }
+  .jc-pricelist-tabs .rate-section-button {
+    flex-grow: 1;
+    min-width: 0;
+    min-height: 44px;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 319px) {
+  .jc-rank-grid { grid-template-columns: minmax(0, 1fr); }
+}
 @media (min-width: 640px) { .jc-rising-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; } }
 .jc-rate-card { overflow: hidden; }
 .jc-rate-card-hover {
