@@ -130,7 +130,10 @@ const LinkPage = () => {
     const c = getLinkAccentColor(accentColor, i, isLight);
     return {
       ...btnStyle,
-      ...(iconUrl && { paddingInline: "3.25rem" }),
+      ...(iconUrl && {
+        paddingInlineStart: "clamp(2.5rem, 11vw, 3.25rem)",
+        paddingInlineEnd: "clamp(1.5rem, 7vw, 3.25rem)",
+      }),
       background: `radial-gradient(ellipse at 70% 15%, ${c}22 0%, ${cardBg}00 60%), ${cardBg}`,
       border: `1px solid ${c}55`,
       color: c,
@@ -159,7 +162,7 @@ const LinkPage = () => {
           alt=""
           width={32}
           height={32}
-          style={{ position: "absolute", insetInlineStart: "0.75rem", top: "50%", transform: "translateY(-50%)", borderRadius: "50%", objectFit: "cover" }}
+          style={{ position: "absolute", insetInlineStart: "0.5rem", top: "50%", transform: "translateY(-50%)", borderRadius: "50%", objectFit: "cover" }}
         />
       )}
       <span
@@ -175,7 +178,10 @@ const LinkPage = () => {
       {l.subtext && (
         <span
           style={{
-            fontSize: "clamp(0.58rem, 2.6vw, 0.68rem)",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "clamp(0.55rem, 2.65vw, 0.68rem)",
+            maxWidth: "100%",
+            overflowWrap: "anywhere",
             color: getLinkSubtextColor(l.subtextColor, isLight, buttonAccent),
           }}
         >
@@ -276,7 +282,7 @@ const LinkPage = () => {
             width: "100%",
             maxWidth: "480px",
             boxSizing: "border-box",
-            padding: "2.25rem 1.5rem 2rem",
+            padding: "2.25rem clamp(0.875rem, 4vw, 1.5rem) 2rem",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",

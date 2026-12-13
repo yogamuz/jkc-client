@@ -15,6 +15,7 @@ import LinkAccentPicker from "../components/ui/LinkAccentPicker";
 import { getLinkAccentColor } from "../constants/linkAccents";
 
 const mono = { fontFamily: "'Courier New', monospace" };
+const LINK_SUBTEXT_MAX_LENGTH = 120;
 
 const LINK_TYPES = [
   { value: "link", label: "LINK BIASA" },
@@ -498,7 +499,7 @@ const SiteSettingsPage = () => {
                       value={l.subtext}
                       onChange={(e) => setLink(i, "subtext", e.target.value)}
                       placeholder="Teks kecil di bawah tombol (mis: joki.calm · 35.9K followers)"
-                      maxLength={120}
+                      maxLength={LINK_SUBTEXT_MAX_LENGTH}
                       style={{ ...input, flex: 1, minWidth: 0 }}
                     />
                     <LinkAccentPicker
@@ -510,6 +511,9 @@ const SiteSettingsPage = () => {
                       theme={theme}
                       buttonAccent={getLinkAccentColor(l.accentColor, i, theme === "light")}
                     />
+                  </div>
+                  <div style={{ ...hint, textAlign: "right" }}>
+                    {l.subtext.length}/{LINK_SUBTEXT_MAX_LENGTH}
                   </div>
                   <LinkIconPicker
                     iconUrl={l.iconUrl}
