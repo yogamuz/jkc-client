@@ -5,7 +5,7 @@ import DatePicker from "../components/ui/DatePicker";
 import AuditLogTable from "../components/AuditLog/AuditLogTable";
 import TablePagination from "../components/ui/TablePagination";
 import useAuditLog from "../hooks/useAuditLog";
-import { useDataPageColors } from "../constants/dataPage.constants";
+import { tableAction, useDataPageColors } from "../constants/dataPage.constants";
 
 const EMPTY_FILTERS = { entityType: "", actorRole: "admin", dateFrom: "", dateTo: "" };
 
@@ -29,6 +29,7 @@ const AuditLogPage = ({ accountId }) => {
   const storageKey = `jokicalm_audit_log_filters:${accountId}`;
   const [filters, setFilters] = useState(() => readFilters(storageKey));
   const { entityType, actorRole, dateFrom, dateTo } = filters;
+  const hasCustomFilters = Boolean(entityType || dateFrom || dateTo || actorRole !== EMPTY_FILTERS.actorRole);
   const changeFilter = (key, value) => setFilters((current) => ({ ...current, [key]: value }));
 
   const appliedFilters = useMemo(() => ({
@@ -145,6 +146,11 @@ const AuditLogPage = ({ accountId }) => {
           <DatePicker value={dateFrom} onChange={(value) => changeFilter("dateFrom", value)} ariaLabel="Dari tanggal" style={{ width: "140px" }} />
           <span style={{ color: C.muted, fontFamily: "monospace", fontSize: "0.75rem" }}>—</span>
           <DatePicker value={dateTo} onChange={(value) => changeFilter("dateTo", value)} ariaLabel="Sampai tanggal" style={{ width: "140px" }} />
+          {hasCustomFilters && (
+            <button type="button" onClick={() => setFilters(EMPTY_FILTERS)} style={tableAction(C, C.magenta)}>
+              RESET
+            </button>
+          )}
         </div>
       </div>
 
