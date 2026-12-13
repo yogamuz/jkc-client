@@ -21,7 +21,7 @@ const DAYS = ["M", "S", "R", "K", "J", "S", "M"];
 // Minimal jumlah hari bulan sebelumnya yang ditampilkan di atas grid
 const PREV_DAYS_MIN = 7;
 
-const DatePicker = ({ value, onChange, style = {}, locale = "id-ID", ariaLabel, fontFamily = "monospace" }) => {
+const DatePicker = ({ value, onChange, style = {}, locale = "id-ID", ariaLabel, fontFamily = "monospace", calendarFooter }) => {
   const english = locale === "en-GB";
   const today = new Date();
 
@@ -309,6 +309,7 @@ const DatePicker = ({ value, onChange, style = {}, locale = "id-ID", ariaLabel, 
           >
             {english ? "TODAY" : "HARI INI"}
           </button>
+          {calendarFooter}
         </div>,
         document.body,
       )

@@ -12,6 +12,7 @@ import WorkersSection from "./OrderForm/WorkersSection";
 import {
   DEFAULT_TIERS,
   getCurrentTime,
+  getOrderDateTimeWib,
   formatRupiahInput,
   toRawDigits,
 } from "./OrderForm/orderForm.constants";
@@ -43,15 +44,7 @@ const EditOrderModal = ({ order, season, onClose, onUpdate, loading, isOwner }) 
     {
       feeAdminId: originalFeeAdminId,
       customerName: order.customerName || "",
-      date: order.date ? new Date(order.date).toISOString().split("T")[0] : "",
-      time: order.date
-        ? (() => {
-            const d = new Date(order.date);
-            return `${String(d.getHours()).padStart(2, "0")}:${String(
-              d.getMinutes(),
-            ).padStart(2, "0")}`;
-          })()
-        : "",
+      ...getOrderDateTimeWib(order.date),
       category: order.category || "JOKI RANK",
       payment: order.payment || "QRIS",
       price: order.price || "",
@@ -171,6 +164,8 @@ const EditOrderModal = ({ order, season, onClose, onUpdate, loading, isOwner }) 
         TIERS={TIERS}
         workerOptions={workerOptions}
         orderForm={orderForm}
+        rateHistory={season?.rateHistory}
+        showCustomSalaryEstimate
       />
     </OrderModalShell>
   );

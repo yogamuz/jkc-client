@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Plus, RefreshCw, X } from "lucide-react";
 import useOrder from "../hooks/useOrder";
+import useRememberedDateFilter, { readRememberedDateFilter } from "../hooks/useRememberedDateFilter";
 import { useDataPageColors, glow, PAGE_SIZES } from "../constants/dataPage.constants";
 import { useTheme } from "../context/ThemeContext";
 import CircuitBg from "../components/ui/CircuitBg";
@@ -60,7 +61,7 @@ const _t = new Date();
 const TODAY = `${_t.getFullYear()}-${String(_t.getMonth() + 1).padStart(2, "0")}-${String(_t.getDate()).padStart(2, "0")}`;
 
 // ── Filter bar ────────────────────────────────────────────
-const FilterBar = ({ filters, onChange, onReset }) => {
+const FilterBar = ({ filters, onChange, onReset, calendarFooter, lastFilterSummary }) => {
   const C = useDataPageColors();
   const controlSize = { width: "132px", height: "34px", boxSizing: "border-box" };
   const hasFilter =
@@ -68,6 +69,11 @@ const FilterBar = ({ filters, onChange, onReset }) => {
 
   return (
     <div style={{ marginBottom: "1.25rem", position: "relative", zIndex: 1 }}>
+      {lastFilterSummary && (
+        <p style={{ margin: "0 0 0.5rem", color: C.muted, fontFamily: "monospace", fontSize: "0.58rem", fontWeight: 900, textTransform: "uppercase" }}>
+          {lastFilterSummary}
+        </p>
+      )}
       <div
         style={{
           display: "flex",
@@ -126,6 +132,7 @@ const FilterBar = ({ filters, onChange, onReset }) => {
           <DatePicker
             value={filters.dateFrom}
             onChange={(val) => onChange({ dateFrom: val })}
+            calendarFooter={calendarFooter}
             style={controlSize}
           />
         </div>
@@ -147,6 +154,7 @@ const FilterBar = ({ filters, onChange, onReset }) => {
           <DatePicker
             value={filters.dateTo}
             onChange={(val) => onChange({ dateTo: val })}
+            calendarFooter={calendarFooter}
             style={controlSize}
           />
         </div>
@@ -274,13 +282,20 @@ const DataPage = ({
   const [page, setPage] = useState(1);
   const [ordersPerPage, setOrdersPerPage] = useState(readOrderPageSize);
   const [highlightOrderId, setHighlightOrderId] = useState(null);
-  const [filters, setFilters] = useState({
-    dateFrom: "",
-    dateTo: "",
-    status: "",
-    workerName: "",
-    customerName: "",
+  const filterStorageKey = user?.id ? `jokicalm_orders_last_date_filter:${user.id}` : null;
+  const [filters, setFilters] = useState(() => {
+    const range = readRememberedDateFilter(filterStorageKey)?.range;
+    return {
+      dateFrom: range?.from || "",
+      dateTo: range?.to || "",
+      status: "",
+      workerName: "",
+      customerName: "",
+    };
   });
+  const { rememberRange, calendarFooter, lastFilterSummary } = useRememberedDateFilter(
+    filterStorageKey, filters.dateFrom, filters.dateTo,
+  );
 
   useEffect(() => {
     setPage(1);
@@ -303,6 +318,9 @@ const DataPage = ({
   }, [focusOrder]);
 
   const handleFilterChange = (patch) => {
+    const from = patch.dateFrom ?? filters.dateFrom;
+    const to = patch.dateTo ?? filters.dateTo;
+    if (from !== filters.dateFrom || to !== filters.dateTo) rememberRange(from, to);
     setPage(1);
     setHighlightOrderId(null);
     setFilters((f) => ({ ...f, ...patch }));
@@ -742,6 +760,8 @@ const DataPage = ({
         filters={filters}
         onChange={handleFilterChange}
         onReset={handleFilterReset}
+        calendarFooter={calendarFooter}
+        lastFilterSummary={lastFilterSummary}
       />
 
       <OrderTable

@@ -138,6 +138,7 @@ const AddOrderModal = ({ season, onClose, onCreate, loading, isOwner }) => {
         workerOptions={workerOptions}
         rowStyle={{ position: "relative" }}
         orderForm={orderForm}
+        rateHistory={season.rateHistory}
       />
     </OrderModalShell>
   );

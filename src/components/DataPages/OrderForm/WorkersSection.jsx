@@ -1,4 +1,6 @@
 import WorkerFormRow from "./WorkerFormRow";
+import { estimateWorkerSalary } from "./estimateWorkerSalary";
+import { formatRupiahInput } from "./orderForm.constants";
 
 // Judul "WORKERS" + tombol tambah + daftar WorkerFormRow.
 const WorkersSection = ({
@@ -9,6 +11,8 @@ const WorkersSection = ({
   workerOptions,
   rowStyle,
   orderForm,
+  rateHistory,
+  showCustomSalaryEstimate = false,
 }) => {
   const {
     form,
@@ -21,6 +25,12 @@ const WorkersSection = ({
     addWorker,
     removeWorker,
   } = orderForm;
+
+  const showEstimate = form.workers.some((worker) =>
+    Object.values(worker.rankBreakdown).some((stars) => stars > 0)
+    || (showCustomSalaryEstimate && worker.customSalary !== ""),
+  );
+  const salaryEstimate = showEstimate ? estimateWorkerSalary(rateHistory, form) : null;
 
   return (
     <div>
@@ -70,6 +80,25 @@ const WorkersSection = ({
           removeWorker={removeWorker}
         />
       ))}
+      {showEstimate && (
+        <div
+          style={{
+            marginTop: "0.75rem",
+            color: C.muted,
+            fontFamily: inputS.fontFamily,
+            fontSize: "0.58rem",
+            fontWeight: 900,
+            letterSpacing: "0.75px",
+          }}
+        >
+          ESTIMASI FEE:{" "}
+          <output>
+            {salaryEstimate === null
+              ? "RATE BELUM TERSEDIA"
+              : `RP ${formatRupiahInput(salaryEstimate)}`}
+          </output>
+        </div>
+      )}
     </div>
   );
 };

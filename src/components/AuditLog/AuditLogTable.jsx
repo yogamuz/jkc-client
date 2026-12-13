@@ -8,12 +8,39 @@ const ACTION_COLOR_KEY = {
   DELETE: "magenta",
 };
 
+const ACTION_LABEL = { CREATE: "Ditambahkan", UPDATE: "Diperbarui", DELETE: "Dihapus" };
+const ENTITY_LABEL = { Order: "Order", Season: "Season", User: "Akun" };
+const STATUS_LABEL = { PENDING: "Menunggu", PROCESS: "Diproses", DONE: "Selesai" };
 const FIELD_LABEL = {
+  customerName: "Nama customer",
+  date: "Tanggal order",
+  category: "Layanan",
+  payment: "Metode pembayaran",
+  price: "Harga order",
   status: "Status",
+  totalWorkerSalary: "Total gaji worker",
+  profit: "Laba",
   workerSalaryPaid: "Gaji pekerja",
-  rateHistory: "Rate",
+  adminFeePaid: "Fee admin",
+  adminInputFee: "Fee input ID",
+  adminInputFeePaid: "Fee input ID",
+  adminInputFeesPaid: "Fee input ID",
+  adminIdsAdded: "ID admin ditambahkan",
+  jobTaken: "Order diambil",
+  jobDropped: "Order dilepas",
+  workerName: "Nama worker",
+  accountId: "ID akun",
+  amount: "Nominal",
+  paidAt: "Waktu pembayaran",
+  orderIds: "ID order",
+  rateHistory: "Daftar tarif",
+  name: "Nama",
+  label: "Label",
+  isActive: "Aktif",
   startDate: "Tanggal mulai",
   endDate: "Tanggal selesai",
+  columnAdded: "Kolom ditambahkan",
+  columnRemoved: "Kolom dihapus",
 };
 
 const SERVICE_LABEL = {
@@ -34,6 +61,7 @@ const fmtValue = (val) => {
       day: "numeric",
       month: "long",
       year: "numeric",
+      timeZone: "Asia/Jakarta",
     });
   }
   if (Array.isArray(val)) return val.map(fmtValue).join(", ");
@@ -91,14 +119,16 @@ const AuditLogTable = ({ logs, loading }) => {
           year: "numeric",
           hour: "2-digit",
           minute: "2-digit",
+          timeZone: "Asia/Jakarta",
         })
       : "—";
 
-  const fmtChanges = (changes) => {
+  const fmtChanges = (changes, entityName) => {
     if (!changes) return "—";
     try {
       return Object.entries(changes).map(([key, val]) => {
         const label = FIELD_LABEL[key] || key;
+        if (key === "customerName" && typeof val === "string" && val === entityName) return null;
 
         if (key === "rateHistory" && val && typeof val === "object") {
           return (
@@ -108,19 +138,32 @@ const AuditLogTable = ({ logs, loading }) => {
           );
         }
 
-        if (key === "workerSalaryPaid" && val && typeof val === "object") {
+        if (val && typeof val.isPaid === "boolean") {
           return (
             <div key={key}>
-              {label}: {val.workerName} —{" "}
+              {label}: {val.workerName && `${val.workerName} — `}
               {val.isPaid ? "sudah dibayar" : "belum dibayar"}
             </div>
           );
         }
 
+        if (key === "jobTaken" || key === "jobDropped") {
+          return <div key={key}>{label}{val?.workerName && ` oleh ${val.workerName}`}</div>;
+        }
+
+        if (key === "adminInputFeesPaid" && typeof val?.count === "number") {
+          return <div key={key}>Fee input ID untuk {val.count} order ditandai sudah dibayar</div>;
+        }
+
         if (val && typeof val === "object" && ("from" in val || "to" in val)) {
+          const formatChangeValue = (value) => key === "status"
+            ? STATUS_LABEL[value] || fmtValue(value)
+            : typeof value === "number" && ["price", "totalWorkerSalary", "profit"].includes(key)
+              ? `Rp${value.toLocaleString("id-ID")}`
+              : fmtValue(value);
           return (
             <div key={key}>
-              {label}: {fmtValue(val.from)} → {fmtValue(val.to)}
+              {label}: {formatChangeValue(val.from)} → {formatChangeValue(val.to)}
             </div>
           );
         }
@@ -150,7 +193,7 @@ const AuditLogTable = ({ logs, loading }) => {
         <table style={{ borderCollapse: "collapse", minWidth: "700px", width: "100%" }}>
           <thead>
             <tr style={{ borderBottom: `1px solid ${C.border}` }}>
-              {["WAKTU", "AKSI", "ENTITAS", "OLEH", "PERUBAHAN"].map((h) => (
+              {["WAKTU (WIB)", "AKSI", "ORDER / DATA", "OLEH", "PERUBAHAN"].map((h) => (
                 <th
                   key={h}
                   style={{
@@ -183,6 +226,9 @@ const AuditLogTable = ({ logs, loading }) => {
             ) : (
               logs.map((log, i) => {
                 const accent = C[ACTION_COLOR_KEY[log.action]] || C.muted;
+                const entityName = log.entityName || (log.entityType === "Order"
+                  ? log.changes?.customerName?.to
+                  : undefined);
                 return (
                   <tr
                     key={log._id}
@@ -206,22 +252,22 @@ const AuditLogTable = ({ logs, loading }) => {
                           boxShadow: glow(theme, `0 0 6px ${accent}40`),
                         }}
                       >
-                        {log.action}
+                        {ACTION_LABEL[log.action] || log.action}
                       </span>
                     </td>
-                    <td style={cell(true, C)}>
-                      {log.entityType}{" "}
+                    <td style={{ ...cell(true, C), whiteSpace: "normal" }}>
+                      {entityName && <div>{entityName}</div>}
                       <span style={{ color: C.muted, fontWeight: 400 }}>
-                        #{String(log.entityId).slice(-6)}
+                        {ENTITY_LABEL[log.entityType] || log.entityType} #{String(log.entityId).slice(-6)}
                       </span>
                     </td>
                     <td style={cell(false, C)}>
                       {log.performedBy?.username
                         ? log.performedBy.username.toUpperCase()
-                        : "SYSTEM"}
+                        : "Sistem"}
                     </td>
                     <td style={{ ...cell(false, C), whiteSpace: "normal", maxWidth: "360px" }}>
-                      {fmtChanges(log.changes)}
+                      {fmtChanges(log.changes, entityName)}
                     </td>
                   </tr>
                 );

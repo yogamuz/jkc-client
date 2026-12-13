@@ -450,7 +450,7 @@ function AdminApp() {
       case "admins":
         return user.role === "owner" ? <AdminsPage /> : <AccessDenied />;
       case "auditLog":
-        return user.role === "owner" ? <AuditLogPage /> : <AccessDenied />;
+        return user.role === "owner" ? <AuditLogPage key={user.id} accountId={user.id} /> : <AccessDenied />;
       case "workerRegistry":
         return user.role === "owner" ? (
           <WorkerRegistryPage />

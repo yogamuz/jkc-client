@@ -9,6 +9,16 @@ export const PAYMENTS = ["QRIS", "BCA", "DANA", "SPAY", "SEABANK", "OVO", "GOPAY
 
 export const DEFAULT_TIERS = ["EPIC", "LEGEND", "MAWI", "HONOR", "GLORY", "IMO"];
 
+const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+export const getOrderDateTimeWib = (value) => {
+  const timestamp = value ? new Date(value).getTime() : NaN;
+  if (!Number.isFinite(timestamp)) return { date: "", time: "" };
+
+  const [date, time] = new Date(timestamp + WIB_OFFSET_MS).toISOString().split("T");
+  return { date, time: time.slice(0, 5) };
+};
+
 // "HH:MM" dari jam sekarang
 export const getCurrentTime = () => {
   const t = new Date();

@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useMemo, useState } from "react";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import DatePicker from "../components/ui/DatePicker";
@@ -7,26 +7,60 @@ import TablePagination from "../components/ui/TablePagination";
 import useAuditLog from "../hooks/useAuditLog";
 import { useDataPageColors } from "../constants/dataPage.constants";
 
-const AuditLogPage = () => {
+const EMPTY_FILTERS = { entityType: "", actorRole: "admin", dateFrom: "", dateTo: "" };
+
+const readFilters = (storageKey) => {
+  try {
+    const stored = JSON.parse(localStorage.getItem(storageKey));
+    return {
+      entityType: ["Order", "Season"].includes(stored?.entityType) ? stored.entityType : "",
+      actorRole: ["admin", "owner"].includes(stored?.actorRole) ? stored.actorRole : EMPTY_FILTERS.actorRole,
+      dateFrom: typeof stored?.dateFrom === "string" ? stored.dateFrom : "",
+      dateTo: typeof stored?.dateTo === "string" ? stored.dateTo : "",
+    };
+  } catch {
+    return EMPTY_FILTERS;
+  }
+};
+
+const AuditLogPage = ({ accountId }) => {
   const C = useDataPageColors();
   const { logs, loading, error, fetchLogs, pagination } = useAuditLog();
-  const [appliedFilters, setAppliedFilters] = useState({});
-  const [entityType, setEntityType] = useState("");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
+  const storageKey = `jokicalm_audit_log_filters:${accountId}`;
+  const [filters, setFilters] = useState(() => readFilters(storageKey));
+  const { entityType, actorRole, dateFrom, dateTo } = filters;
+  const changeFilter = (key, value) => setFilters((current) => ({ ...current, [key]: value }));
 
-  const applyFilters = useCallback(() => {
-    const filters = {};
-    if (entityType) filters.entityType = entityType;
-    if (dateFrom) filters.dateFrom = dateFrom;
-    if (dateTo) filters.dateTo = dateTo;
-    setAppliedFilters(filters);
-    fetchLogs({ ...filters, page: 1 });
-  }, [entityType, dateFrom, dateTo, fetchLogs]);
+  const appliedFilters = useMemo(() => ({
+    entityType,
+    actorRole,
+    dateFrom: dateFrom ? `${dateFrom}T00:00:00.000+07:00` : "",
+    dateTo: dateTo ? `${dateTo}T23:59:59.999+07:00` : "",
+  }), [entityType, actorRole, dateFrom, dateTo]);
 
   useEffect(() => {
-    fetchLogs({ page: 1 });
-  }, [fetchLogs]);
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(filters));
+    } catch {
+      // Filter tetap bisa dipakai saat penyimpanan browser diblokir.
+    }
+  }, [storageKey, filters]);
+
+  useEffect(() => {
+    fetchLogs({ ...appliedFilters, page: 1 });
+  }, [appliedFilters, fetchLogs]);
+
+  const selectStyle = {
+    background: C.bg,
+    border: `1px solid ${C.border}`,
+    color: C.text,
+    padding: "0.55rem 0.875rem",
+    fontFamily: "'Courier New', monospace",
+    fontSize: "0.78rem",
+    fontWeight: 700,
+    outline: "none",
+    cursor: "pointer",
+  };
 
   return (
     <div
@@ -95,43 +129,22 @@ const AuditLogPage = () => {
         {/* Filters */}
         <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
           <select
+            aria-label="Jenis entitas"
             value={entityType}
-            onChange={(e) => setEntityType(e.target.value)}
-            style={{
-              background: C.bg,
-              border: `1px solid ${C.border}`,
-              color: C.text,
-              padding: "0.55rem 0.875rem",
-              fontFamily: "'Courier New', monospace",
-              fontSize: "0.78rem",
-              fontWeight: 700,
-              outline: "none",
-              cursor: "pointer",
-            }}
+            onChange={(e) => changeFilter("entityType", e.target.value)}
+            style={selectStyle}
           >
             <option value="">SEMUA ENTITAS</option>
             <option value="Order">ORDER</option>
             <option value="Season">SEASON</option>
           </select>
-          <DatePicker value={dateFrom} onChange={setDateFrom} style={{ width: "140px" }} />
+          <select aria-label="Peran pelaku" value={actorRole} onChange={(e) => changeFilter("actorRole", e.target.value)} style={selectStyle}>
+            <option value="admin">ADMIN</option>
+            <option value="owner">OWNER</option>
+          </select>
+          <DatePicker value={dateFrom} onChange={(value) => changeFilter("dateFrom", value)} ariaLabel="Dari tanggal" style={{ width: "140px" }} />
           <span style={{ color: C.muted, fontFamily: "monospace", fontSize: "0.75rem" }}>—</span>
-          <DatePicker value={dateTo} onChange={setDateTo} style={{ width: "140px" }} />
-          <button
-            onClick={applyFilters}
-            style={{
-              background: "transparent",
-              border: `1px solid ${C.cyan}`,
-              color: C.cyan,
-              padding: "0.55rem 1rem",
-              fontSize: "0.68rem",
-              fontWeight: 900,
-              letterSpacing: "1.5px",
-              cursor: "pointer",
-              fontFamily: "'Courier New', monospace",
-            }}
-          >
-            TERAPKAN
-          </button>
+          <DatePicker value={dateTo} onChange={(value) => changeFilter("dateTo", value)} ariaLabel="Sampai tanggal" style={{ width: "140px" }} />
         </div>
       </div>
 
