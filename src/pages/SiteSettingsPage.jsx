@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Plus, Trash2, ArrowUp, ArrowDown, Camera, Eye, EyeOff, Link2, Link2Off } from "lucide-react";
+import { Plus, Trash2, ArrowUp, ArrowDown, Camera, Eye, EyeOff, Link2, Link2Off, CircleCheck } from "lucide-react";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import { useWorkersColors, glow } from "../components/DataPages/workers.utils";
@@ -48,7 +48,8 @@ const pick = (d) => ({
   spenderTitle: d.spenderTitle || "",
   profileName: d.profileName || "",
   profileBio: d.profileBio || "",
-  links: (d.links || []).map((l) => ({
+  links: (d.links || []).map((l, savedIndex) => ({
+    savedIndex,
     label: l.label || "",
     type: l.type || "link",
     url: l.url || "",
@@ -83,6 +84,8 @@ const SiteSettingsPage = () => {
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [linkStatus, setLinkStatus] = useState(null);
+  const savedLinks = useRef([]);
   const [error, setError] = useState("");
   const [flash, setFlash] = useState("");
   const fileRef = useRef(null);
@@ -90,7 +93,9 @@ const SiteSettingsPage = () => {
   useEffect(() => {
     getSiteSettings()
       .then((res) => {
-        setForm(pick(res.data));
+        const settings = pick(res.data);
+        savedLinks.current = settings.links;
+        setForm(settings);
         setAvatar(res.data.avatar || null);
       })
       .catch((err) => setError(err.message))
@@ -102,6 +107,12 @@ const SiteSettingsPage = () => {
     const t = setTimeout(() => setFlash(""), 3000);
     return () => clearTimeout(t);
   }, [flash]);
+
+  useEffect(() => {
+    if (!linkStatus?.success) return;
+    const timer = setTimeout(() => setLinkStatus(null), 2000);
+    return () => clearTimeout(timer);
+  }, [linkStatus]);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -164,7 +175,37 @@ const SiteSettingsPage = () => {
     }
   };
 
+  const handleSaveLink = async (i) => {
+    const { savedIndex: index = null, ...link } = form.links[i];
+    setSaving(true);
+    setLinkStatus({ item: form.links[i], message: "Menyimpan..." });
+    setError("");
+    setFlash("");
+    try {
+      const res = await updateSiteSettings({
+        linkUpdate: { index, previous: savedLinks.current[index], link },
+      });
+      const links = pick(res.data).links;
+      const saved = links[index ?? links.length - 1];
+      if (!saved) throw new Error("Link tidak tersimpan.");
+      const snapshot = [...savedLinks.current];
+      snapshot[saved.savedIndex] = saved;
+      savedLinks.current = snapshot;
+      setForm((f) => ({
+        ...f,
+        links: f.links.map((item, idx) => idx !== i ? item :
+          item === form.links[i] ? saved : { ...item, savedIndex: saved.savedIndex }),
+      }));
+      setLinkStatus({ item: saved, message: "Link tersimpan.", success: true });
+    } catch (err) {
+      setLinkStatus({ item: form.links[i], message: err.message, error: true });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleSave = async () => {
+    setLinkStatus(null);
     const socialIcons = form.socialIcons.map((s) => ({
       ...s,
       followerCount: parseFollowerCount(s.followerCount),
@@ -179,8 +220,11 @@ const SiteSettingsPage = () => {
     setSaving(true);
     setError("");
     try {
-      const res = await updateSiteSettings({ ...form, socialIcons });
-      setForm(pick(res.data));
+      const links = form.links.map(({ savedIndex, ...link }) => link);
+      const res = await updateSiteSettings({ ...form, links, socialIcons });
+      const settings = pick(res.data);
+      savedLinks.current = settings.links;
+      setForm(settings);
       setFlash("Pengaturan tersimpan. Halaman publik langsung ikut berubah.");
     } catch (err) {
       setError(err.message);
@@ -564,7 +608,18 @@ const SiteSettingsPage = () => {
                     <div style={{ display: "flex", gap: "0.3rem" }}>
                       <button
                         type="button"
+                        title="Simpan link"
+                        aria-label={`Simpan link ${l.label || i + 1}`}
+                        disabled={saving}
+                        onClick={() => handleSaveLink(i)}
+                        style={{ ...iconBtn(C.cyan), minHeight: 28 }}
+                      >
+                        <CircleCheck size={15} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
                         title="Naik"
+                        disabled={saving}
                         onClick={() => moveLink(i, -1)}
                         style={iconBtn()}
                       >
@@ -573,6 +628,7 @@ const SiteSettingsPage = () => {
                       <button
                         type="button"
                         title="Turun"
+                        disabled={saving}
                         onClick={() => moveLink(i, 1)}
                         style={iconBtn()}
                       >
@@ -581,6 +637,7 @@ const SiteSettingsPage = () => {
                       <button
                         type="button"
                         title="Hapus"
+                        disabled={saving}
                         onClick={() => removeLink(i)}
                         style={iconBtn("#ff6b6b")}
                       >
@@ -588,8 +645,14 @@ const SiteSettingsPage = () => {
                       </button>
                     </div>
                   </div>
+                  {linkStatus?.item === l && (
+                    <span role="status" style={{ ...hint, color: linkStatus.error ? "#ff6b6b" : C.green }}>
+                      {linkStatus.message}
+                    </span>
+                  )}
                 </div>
               ))}
+              <div style={hint}>Simpan link hanya menyimpan isi tombol ini. Untuk urutan dan penghapusan, gunakan SIMPAN di bawah.</div>
               <button type="button" onClick={addLink} style={dashedBtn}>
                 <Plus size={12} /> TAMBAH TOMBOL
               </button>
