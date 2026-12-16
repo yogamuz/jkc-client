@@ -38,6 +38,7 @@ export const TIER_ICONS = {
 };
 
 export const TIER_BONUS_COLOR = {
+  GRANDMASTER: "#60A5FA", // biru
   EPIC: "#4ADE80", // hijau
   LEGEND: "#FACC15", // kuning/emas
   MAWI: "#C0C0C0", // silver

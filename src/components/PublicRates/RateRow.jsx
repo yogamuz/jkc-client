@@ -1,7 +1,9 @@
 import TierIcon from "./TierIcon";
 import PromoOrderButton from "./PromoOrderButton";
+import WaOrderCard from "./WaOrderCard";
 import {
   TIER_BONUS_COLOR,
+  buildWaLink,
   formatRupiah,
   getTierIcon,
   normalizeTier,
@@ -43,7 +45,7 @@ const RateRow = ({
         <h2 style={{ margin: 0, color: textPrimary, fontWeight: 900, fontSize: "clamp(0.58rem, 2.6vw, 0.95rem)", overflowWrap: "anywhere", maxWidth: "100%" }}>
           {tierUpper}
         </h2>
-        <div style={{ color: rate > 0 ? accent : textMuted, fontWeight: 700, fontSize: "clamp(0.65rem, 2.8vw, 1rem)", overflowWrap: "anywhere", maxWidth: "100%" }}>
+        <div style={{ color: rate > 0 ? btnColor : textMuted, fontWeight: 700, fontSize: "clamp(0.65rem, 2.8vw, 1rem)", overflowWrap: "anywhere", maxWidth: "100%" }}>
           {formatRupiah(rate)}
         </div>
 
@@ -63,6 +65,14 @@ const RateRow = ({
             />
           );
         })}
+
+        {promos.length === 0 && rate > 0 && (
+          <WaOrderCard
+            href={buildWaLink(isGendong ? `mau jokgen ${tierLower} dong` : `mau joki ${tierLower} dong`, waNumber)}
+            label="ORDER"
+            accentColor={btnColor}
+          />
+        )}
       </div>
     </article>
   );
