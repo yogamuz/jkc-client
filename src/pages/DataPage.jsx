@@ -797,7 +797,7 @@ const DataPage = ({
         />
       )}
       {showImport && (
-        <Suspense fallback={<p role="status">Memuat impor Excel?</p>}>
+        <Suspense fallback={<p role="status">Memuat impor Excel…</p>}>
           <ImportExcelModal
             season={season}
             onClose={() => setShowImport(false)}

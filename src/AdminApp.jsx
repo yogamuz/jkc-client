@@ -504,6 +504,7 @@ function AdminApp() {
             setSidebarOpen(false);
           }}
           seasons={seasons}
+          onRefresh={fetchAll}
           user={user}
           onLogout={handleLogout}
           isOpen={sidebarOpen}

@@ -72,7 +72,7 @@ export const getLabelS = (c = darkColors) => ({
 export const labelS = getLabelS();
 
 /* ── Constants ─────────────────────────────────────────── */
-export const TIER_PRESETS = ["EPIC", "LEGEND", "MAWI", "HONOR", "GLORY", "IMO"];
+export const TIER_PRESETS = ["GM", "EPIC", "LEGEND", "MAWI", "HONOR", "GLORY", "IMO"];
 
 export const emptyRate = () => ({
   tier: "",

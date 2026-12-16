@@ -60,7 +60,7 @@ const findSaveButtonFor = (el, container) => {
 const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
   const C = useRateConfigColors();
   const { theme } = useTheme();
-  const { loading, updateRates, update } = useSeason(); // ← update baru
+  const { loading, updateRates, update, error } = useSeason(); // ← update baru
   const [selectedId, setSelectedId] = useState(null);
   const [section, setSection] = useState("joki");
   const [openedPackageSections, setOpenedPackageSections] = useState([]);
@@ -355,6 +355,7 @@ const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
               season={selectedSeason}
               onSave={handleSaveDuration}
               loading={loading}
+              error={error}
             />
           )}
 

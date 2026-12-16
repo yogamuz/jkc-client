@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useSidebarColors } from "./SidebarTokens";
+import SeasonNameEditor from "../../DataPages/SeasonNameEditor";
 
 // Klik biasa tetap SPA; Ctrl/Cmd/Shift/klik tengah dibiarkan ke browser (tab baru)
 const linkClick = (e, fn) => {
@@ -26,6 +27,7 @@ const SidebarNav = ({
   activePage,
   activeSeasonId,
   seasons,
+  onRefresh,
   user,
   onNavigate,
   onSelectSeason,
@@ -154,59 +156,64 @@ const SidebarNav = ({
                 const isActive =
                   activePage === "data" && activeSeasonId === s.id;
                 return (
-                  <a
-                    key={s.id}
-                    href={`/admin/data/${s.id}`}
-                    onClick={(e) => linkClick(e, () => onSelectSeason(s.id))}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "0.5rem",
-                      width: "100%",
-                      padding: "0.5rem 1.25rem 0.5rem 2.5rem",
-                      background: isActive ? C.activeBgSoft : "transparent",
-                      border: "none",
-                      borderLeft: isActive
-                        ? `4px solid ${C.yellow}`
-                        : "4px solid transparent",
-                      color: isActive ? C.yellow : C.muted,
-                      fontWeight: isActive ? 900 : 800,
-                      fontSize: "0.7rem",
-                      letterSpacing: "1.5px",
-                      cursor: "pointer",
-                      textAlign: "left",
-                      fontFamily: "'Courier New', monospace",
-                      textTransform: "uppercase",
-                      transition:
-                        "color 0.15s, background 0.15s, border-left-color 0.15s",
-                      textDecoration: "none",
-                    }}
-                    onMouseEnter={(e) => {
-                      if (!isActive) {
-                        e.currentTarget.style.background = C.bgHover;
-                        e.currentTarget.style.color = C.text;
-                      }
-                    }}
-                    onMouseLeave={(e) => {
-                      if (!isActive) {
-                        e.currentTarget.style.background = "transparent";
-                        e.currentTarget.style.color = C.muted;
-                      }
-                    }}
-                  >
-                    <span
+                  <div key={s.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center" }}>
+                    <a
+                      href={`/admin/data/${s.id}`}
+                      onClick={(e) => linkClick(e, () => onSelectSeason(s.id))}
                       style={{
-                        width: "5px",
-                        height: "5px",
-                        background: s.isActive ? C.cyan : C.dimmed,
-                        flexShrink: 0,
-                        display: "inline-block",
-                        borderRadius: "50%",
-                        boxShadow: s.isActive ? `0 0 4px ${C.cyan}` : "none",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "0.5rem",
+                        flex: 1,
+                        minWidth: 0,
+                        padding: "0.5rem 0.5rem 0.5rem 2.5rem",
+                        background: isActive ? C.activeBgSoft : "transparent",
+                        border: "none",
+                        borderLeft: isActive
+                          ? `4px solid ${C.yellow}`
+                          : "4px solid transparent",
+                        color: isActive ? C.yellow : C.muted,
+                        fontWeight: isActive ? 900 : 800,
+                        fontSize: "0.7rem",
+                        letterSpacing: "1.5px",
+                        cursor: "pointer",
+                        textAlign: "left",
+                        fontFamily: "'Courier New', monospace",
+                        textTransform: "uppercase",
+                        transition:
+                          "color 0.15s, background 0.15s, border-left-color 0.15s",
+                        textDecoration: "none",
                       }}
-                    />
-                    {s.name}
-                  </a>
+                      onMouseEnter={(e) => {
+                        if (!isActive) {
+                          e.currentTarget.style.background = C.bgHover;
+                          e.currentTarget.style.color = C.text;
+                        }
+                      }}
+                      onMouseLeave={(e) => {
+                        if (!isActive) {
+                          e.currentTarget.style.background = "transparent";
+                          e.currentTarget.style.color = C.muted;
+                        }
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: "5px",
+                          height: "5px",
+                          background: s.isActive ? C.cyan : C.dimmed,
+                          flexShrink: 0,
+                          display: "inline-block",
+                          borderRadius: "50%",
+                          boxShadow: s.isActive ? `0 0 4px ${C.cyan}` : "none",
+                        }}
+                      />
+                      {s.name}
+                    </a>
+                    {user?.role === "owner" && (
+                      <SeasonNameEditor season={s} onSaved={onRefresh} />
+                    )}
+                  </div>
                 );
               })
             )}

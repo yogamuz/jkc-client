@@ -9,7 +9,7 @@ import DatePicker from "../components/ui/DatePicker"; // ← baru
 const toDisplay = (n) => (n ? Number(n).toLocaleString("id-ID") : "");
 const fromDisplay = (s) => Number(s.replace(/\./g, "")) || 0;
 
-const TIER_PRESETS = ["EPIC", "LEGEND", "MAWI", "HONOR", "GLORY", "IMO"];
+const TIER_PRESETS = ["GM", "EPIC", "LEGEND", "MAWI", "HONOR", "GLORY", "IMO"];
 
 const emptyRate = (tier = "") => ({
   tier,
@@ -68,6 +68,15 @@ const NewSeasonPage = ({ onCreated }) => {
 
   const addRow    = () => setRates((p) => [...p, emptyRate()]);
   const removeRow = (i) => setRates((p) => p.filter((_, idx) => idx !== i));
+
+  const moveRow = (i, step) =>
+    setRates((p) => {
+      const j = i + step;
+      if (j < 0 || j >= p.length) return p;
+      const next = [...p];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
 
   const handleSubmit = async () => {
     if (!name.trim()) return;
@@ -183,14 +192,14 @@ const NewSeasonPage = ({ onCreated }) => {
           {withRates && (
             <div style={{ padding: "1.25rem", display: "flex", flexDirection: "column", gap: "0.6rem", overflowX: "auto" }}>
               {/* table header */}
-              <div style={{ display: "grid",gridTemplateColumns: "100px 1fr 1fr 1fr 1fr 36px", gap: "0.5rem", minWidth: "480px" }}>
+              <div style={{ display: "grid",gridTemplateColumns: "100px 1fr 1fr 1fr 1fr 84px", gap: "0.5rem", minWidth: "528px" }}>
                 {["TIER", "HARGA JOKI RANK /star", "HARGA JOKI GEN /star", "GAJI WORKER RANK /star", "GAJI WORKER GEN /star", ""].map((h) => (
                   <div key={h} style={{ fontSize: "0.55rem", color: C.muted, fontWeight: 900, letterSpacing: "1.5px", fontFamily: "'Courier New', monospace" }}>{h}</div>
                 ))}
               </div>
 
               {rates.map((r, i) => (
-                <div key={i} style={{ display: "grid", gridTemplateColumns: "100px 1fr 1fr 1fr 1fr 36px", gap: "0.5rem", alignItems: "center", minWidth: "480px" }}>
+                <div key={i} style={{ display: "grid", gridTemplateColumns: "100px 1fr 1fr 1fr 1fr 84px", gap: "0.5rem", alignItems: "center", minWidth: "528px" }}>
                   <input
                     style={{ ...inputS, fontWeight: 900, color: C.yellow, letterSpacing: "1px" }}
                     value={r.tier}
@@ -201,14 +210,26 @@ const NewSeasonPage = ({ onCreated }) => {
                   <input style={inputS} type="text" inputMode="numeric" value={toDisplay(r.rate_store_jokgen)}  placeholder="7.000"  onChange={(e) => setRate(i, "rate_store_jokgen",  e.target.value)} />
                   <input style={{ ...inputS, color: C.cyan }} type="text" inputMode="numeric" value={toDisplay(r.rate_worker_joki)}   placeholder="2.500"  onChange={(e) => setRate(i, "rate_worker_joki",   e.target.value)} />
                   <input style={{ ...inputS, color: C.cyan }} type="text" inputMode="numeric" value={toDisplay(r.rate_worker_jokgen)} placeholder="3.000"  onChange={(e) => setRate(i, "rate_worker_jokgen", e.target.value)} />
-                  <button
-                    onClick={() => removeRow(i)}
-                    style={{ background: "transparent", border: "none", color: C.muted, cursor: "pointer", padding: "4px", display: "flex", alignItems: "center" }}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = C.magenta)}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = C.muted)}
-                  >
-                    ✕
-                  </button>
+                  <div style={{ display: "flex", alignItems: "center" }}>
+                    {[["↑", -1], ["↓", 1]].map(([icon, step]) => (
+                      <button
+                        key={icon}
+                        type="button"
+                        onClick={() => moveRow(i, step)}
+                        style={{ background: "transparent", border: "none", color: C.muted, cursor: "pointer", padding: "4px" }}
+                      >
+                        {icon}
+                      </button>
+                    ))}
+                    <button
+                      onClick={() => removeRow(i)}
+                      style={{ background: "transparent", border: "none", color: C.muted, cursor: "pointer", padding: "4px" }}
+                      onMouseEnter={(e) => (e.currentTarget.style.color = C.magenta)}
+                      onMouseLeave={(e) => (e.currentTarget.style.color = C.muted)}
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

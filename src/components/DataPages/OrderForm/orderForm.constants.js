@@ -7,7 +7,7 @@ export const CATEGORIES = [
 
 export const PAYMENTS = ["QRIS", "BCA", "DANA", "SPAY", "SEABANK", "OVO", "GOPAY"];
 
-export const DEFAULT_TIERS = ["EPIC", "LEGEND", "MAWI", "HONOR", "GLORY", "IMO"];
+export const DEFAULT_TIERS = ["GM", "EPIC", "LEGEND", "MAWI", "HONOR", "GLORY", "IMO"];
 
 const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
 

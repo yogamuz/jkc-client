@@ -10,6 +10,7 @@ const Sidebar = ({
   onNavigate,
   onSelectSeason,
   seasons = [],
+  onRefresh,
   user,
   onLogout,
   isOpen,
@@ -97,6 +98,7 @@ const Sidebar = ({
           activePage={activePage}
           activeSeasonId={activeSeasonId}
           seasons={seasons}
+          onRefresh={onRefresh}
           user={user}
           onNavigate={onNavigate}
           onSelectSeason={onSelectSeason}

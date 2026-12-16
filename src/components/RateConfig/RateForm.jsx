@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useTheme } from "../../context/ThemeContext"; // sesuaikan path
 import {
   useRateConfigColors,
@@ -36,11 +36,12 @@ const RateForm = ({
     : { key: "joki", rateKey: "rate_store_joki", workerKey: "rate_worker_joki" };
   const headers = [RATE_HEADERS[0], RATE_HEADERS[svc.key === "joki" ? 1 : 2],
     RATE_HEADERS[svc.key === "joki" ? 3 : 4], RATE_HEADERS[5]];
-  const gridTemplateColumns = "100px minmax(100px, 1fr) minmax(100px, 1fr) 36px";
+  const gridTemplateColumns = "100px minmax(100px, 1fr) minmax(100px, 1fr) 84px";
 
   const [rates, setRates] = useState(() => {
     if (currentRates.length > 0) {
       const existingTiers = new Set(currentRates.map((r) => r.tier));
+      if (existingTiers.has("GRANDMASTER")) existingTiers.add("GM");
       const mapped = currentRates.map((r) => ({
         tier: r.tier,
         rate_store_joki: r.rate_store_joki || 0,
@@ -57,7 +58,11 @@ const RateForm = ({
       const extra = TIER_PRESETS.filter((t) => !existingTiers.has(t)).map(
         (tier) => ({ ...emptyRate(), tier }),
       );
-      return [...mapped, ...extra];
+      return [
+        ...extra.filter((r) => r.tier === "GM"),
+        ...mapped,
+        ...extra.filter((r) => r.tier !== "GM"),
+      ];
     }
     return TIER_PRESETS.map((tier) => ({ ...emptyRate(), tier }));
   });
@@ -82,6 +87,16 @@ const RateForm = ({
   const addRow = () => setRates((prev) => [...prev, emptyRate()]);
   const removeRow = (i) =>
     setRates((prev) => prev.filter((_, idx) => idx !== i));
+
+  // step: -1 = naik, 1 = turun
+  const moveRow = (i, step) =>
+    setRates((prev) => {
+      const j = i + step;
+      if (j < 0 || j >= prev.length) return prev;
+      const next = [...prev];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
 
   // service: "joki" (Joki Rank) atau "jokgen" (Joki Gendong)
   const addPromo = (i, service = "joki") =>
@@ -295,7 +310,7 @@ const RateForm = ({
             style={{
               display: "grid",
               gridTemplateColumns,
-              minWidth: "360px",
+              minWidth: "408px",
               gap: "0.5rem",
               marginBottom: "2px",
             }}
@@ -325,7 +340,7 @@ const RateForm = ({
                 gridTemplateColumns,
                 gap: "0.5rem",
                 alignItems: "center",
-                minWidth: "360px",
+                minWidth: "408px",
               }}
             >
               <input
@@ -349,22 +364,42 @@ const RateForm = ({
                   onChange={(e) => setRate(i, field, fromDisplay(e.target.value))}
                 />
               ))}
-              <button
-                onClick={() => removeRow(i)}
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  color: C.muted,
-                  cursor: "pointer",
-                  padding: "4px",
-                  display: "flex",
-                  alignItems: "center",
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = C.magenta)}
-                onMouseLeave={(e) => (e.currentTarget.style.color = C.muted)}
-              >
-                <Trash2 size={13} strokeWidth={1.5} />
-              </button>
+              <div style={{ display: "flex", alignItems: "center" }}>
+                <button
+                  type="button"
+                  title="Naikkan"
+                  onClick={() => moveRow(i, -1)}
+                  disabled={i === 0}
+                  style={{ background: "transparent", border: "none", color: C.muted, cursor: "pointer", padding: "4px", display: "flex", opacity: i === 0 ? 0.3 : 1 }}
+                >
+                  <ArrowUp size={13} strokeWidth={2} />
+                </button>
+                <button
+                  type="button"
+                  title="Turunkan"
+                  onClick={() => moveRow(i, 1)}
+                  disabled={i === rates.length - 1}
+                  style={{ background: "transparent", border: "none", color: C.muted, cursor: "pointer", padding: "4px", display: "flex", opacity: i === rates.length - 1 ? 0.3 : 1 }}
+                >
+                  <ArrowDown size={13} strokeWidth={2} />
+                </button>
+                <button
+                  onClick={() => removeRow(i)}
+                  style={{
+                    background: "transparent",
+                    border: "none",
+                    color: C.muted,
+                    cursor: "pointer",
+                    padding: "4px",
+                    display: "flex",
+                    alignItems: "center",
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.color = C.magenta)}
+                  onMouseLeave={(e) => (e.currentTarget.style.color = C.muted)}
+                >
+                  <Trash2 size={13} strokeWidth={1.5} />
+                </button>
+              </div>
 
               {/* promo per tier: Joki Rank di bawah kolom Rank, Joki Gendong di bawah kolom Gendong */}
               <div
