@@ -68,7 +68,7 @@ const RateRow = ({
 
         {promos.length === 0 && rate > 0 && (
           <WaOrderCard
-            href={buildWaLink(isGendong ? `mau jokgen ${tierLower} dong` : `mau joki ${tierLower} dong`, waNumber)}
+            href={buildWaLink(isGendong ? `mau jokgen ${tierLower} dong` : `mau joko ${tierLower} dong`, waNumber)}
             label="ORDER"
             accentColor={btnColor}
           />

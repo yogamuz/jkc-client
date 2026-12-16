@@ -144,7 +144,7 @@ export const PUBLIC_CSS = `
   padding: clamp(0.5rem, 2vw, 0.9rem) clamp(0.25rem, 1.5vw, 0.85rem);
 }
 @media (max-width: 639px) {
-  .jc-rank-grid .jc-rate-details { padding-inline: 0.2rem; }
+  .jc-rank-grid .jc-rate-details { padding-inline: 0.5rem; }
 }
 @media (min-width: 640px) { .jc-rate-art { aspect-ratio: 3 / 4; } }
 @media (prefers-reduced-motion: reduce) {
