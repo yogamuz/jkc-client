@@ -87,6 +87,9 @@ const useSeason = () => {
       return r;
     });
 
+  const syncAdminFee = (id) =>
+    run(async () => seasonService.syncAdminFee(id));
+
   return {
     seasons,
     loading,
@@ -98,6 +101,7 @@ const useSeason = () => {
     addCol,
     removeCol,
     updateRates,
+    syncAdminFee,
   };
 };
 

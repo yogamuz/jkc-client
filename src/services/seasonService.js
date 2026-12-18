@@ -28,3 +28,4 @@ export const deleteSeason   = (id)     => apiFetch(`/api/seasons/${id}`, { metho
 export const addColumn      = (id, b)  => apiFetch(`/api/seasons/${id}/columns`, { method: 'POST',   body: JSON.stringify(b) })
 export const removeColumn   = (id, key)=> apiFetch(`/api/seasons/${id}/columns/${key}`, { method: 'DELETE' })
 export const updateRates    = (id, b)  => apiFetch(`/api/seasons/${id}/rates`, { method: 'PUT',    body: JSON.stringify(b) })
+export const syncAdminFee  = (id)     => apiFetch(`/api/seasons/${id}/sync-admin-fee`, { method: 'POST' })

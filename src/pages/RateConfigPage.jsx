@@ -10,6 +10,7 @@ import RateForm from "../components/RateConfig/RateForm";
 import RisingTierForm from "../components/RateConfig/RisingTierForm";
 import RateHistoryPanel from "../components/RateConfig/RateHistoryPanel";
 import SeasonDurationForm from "../components/RateConfig/SeasonDurationForm"; // ← baru
+import AdminFeeSync from "../components/RateConfig/AdminFeeSync";
 import {
   useRateConfigColors,
   glow,
@@ -60,7 +61,7 @@ const findSaveButtonFor = (el, container) => {
 const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
   const C = useRateConfigColors();
   const { theme } = useTheme();
-  const { loading, updateRates, update, error } = useSeason(); // ← update baru
+  const { loading, updateRates, update, error, syncAdminFee } = useSeason(); // ← update baru
   const [selectedId, setSelectedId] = useState(null);
   const [section, setSection] = useState("joki");
   const [openedPackageSections, setOpenedPackageSections] = useState([]);
@@ -354,6 +355,17 @@ const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
               key={`${selectedSeason.id}-${selectedSeason.endDate}`}
               season={selectedSeason}
               onSave={handleSaveDuration}
+              loading={loading}
+              error={error}
+            />
+          )}
+
+          {section === "settings" && (
+            <AdminFeeSync
+              key={selectedSeason.id}
+              seasonId={selectedSeason.id}
+              fee={selectedSeason.adminFee}
+              onSync={syncAdminFee}
               loading={loading}
               error={error}
             />
