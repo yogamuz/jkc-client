@@ -28,13 +28,13 @@ export const orderButtonStyle = (color) => ({
 });
 
 export const TIER_ICONS = {
-  GRANDMASTER: "/assets/grandmaster.png",
-  EPIC: "/assets/epig.png",
-  LEGEND: "/assets/legend.png",
-  MAWI: "/assets/mawi.png",
-  HONOR: "/assets/honor.png",
-  GLORY: "/assets/glory.png",
-  IMO: "/assets/immortal.png",
+  GRANDMASTER: "/assets/grandmaster.webp",
+  EPIC: "/assets/epig.webp",
+  LEGEND: "/assets/legend.webp",
+  MAWI: "/assets/mawi.webp",
+  HONOR: "/assets/honor.webp",
+  GLORY: "/assets/glory.webp",
+  IMO: "/assets/immortal.webp",
 };
 
 export const TIER_BONUS_COLOR = {
@@ -59,12 +59,12 @@ export const ICON_ACCENT = {
 
 // Nama file gambar piala per warna (ada di public/rising/)
 export const RISING_IMG = {
-  merah: "/rising/rising-piala-merah-regional.png",
-  emas: "/rising/rising-piala-emas-subregional.png",
-  ungu: "/rising/rising-piala-ungu-provinsi.png",
-  biru: "/rising/rising-piala-biru-kota.png",
-  hijau: "/rising/rising-piala-hijau.png",
-  coklat: "/rising/rising-piala-coklat.png",
+  merah: "/rising/rising-piala-merah-regional.webp",
+  emas: "/rising/rising-piala-emas-subregional.webp",
+  ungu: "/rising/rising-piala-ungu-provinsi.webp",
+  biru: "/rising/rising-piala-biru-kota.webp",
+  hijau: "/rising/rising-piala-hijau.webp",
+  coklat: "/rising/rising-piala-coklat.webp",
 };
 
 // Alias nama tier dari DB -> nama tier yang dipakai di tabel & tampilan.

@@ -48,13 +48,13 @@ export const TIER_COLORS = {
 };
 
 export const TIER_ICONS = {
-  GM: "/assets/grandmaster.png",
-  EPIC: "/assets/epig.png",
-  LEGEND: "/assets/legend.png",
-  MAWI: "/assets/mawi.png",
-  HONOR: "/assets/honor.png",
-  GLORY: "/assets/glory.png",
-  IMO: "/assets/immortal.png",
+  GM: "/assets/grandmaster.webp",
+  EPIC: "/assets/epig.webp",
+  LEGEND: "/assets/legend.webp",
+  MAWI: "/assets/mawi.webp",
+  HONOR: "/assets/honor.webp",
+  GLORY: "/assets/glory.webp",
+  IMO: "/assets/immortal.webp",
 };
 
 /* glow dimatiin di light mode biar gak norak */
