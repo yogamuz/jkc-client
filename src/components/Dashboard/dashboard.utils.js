@@ -5,6 +5,7 @@ import ThemeContext from "../../context/ThemeContext";
 export const darkColors = {
   bg: "#0D0D0F",
   panel: "#131318",
+  panel2: "#0F0F14",
   border: "#2A2A2E",
   yellow: "#FFE600",
   cyan: "#00E5FF",
@@ -20,6 +21,7 @@ export const darkColors = {
 export const lightColors = {
   bg: "#FAF7F0",
   panel: "#FFFFFF",
+  panel2: "#FFFFFF",
   border: "#1A1A1A",
   yellow: "#B8860B",
   cyan: "#0089A0",
@@ -63,8 +65,8 @@ export const glow = (theme, value) => (theme === "light" ? "none" : value);
 export const glassCard = (accentColor, c) => ({
   position: "relative",
   overflow: "hidden",
-  background: `radial-gradient(ellipse at 60% 40%, ${accentColor}18 0%, ${c.panel}00 60%), ${c.panel}`,
-  border: `1px solid ${accentColor}60`,
+  background: c.panel2, // disamakan dengan card Analytics
+  border: `1px solid ${accentColor}30`,
   padding: "1.1rem 1.25rem 1rem",
   flex: "1 1 140px",
   minWidth: "0",

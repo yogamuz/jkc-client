@@ -5,7 +5,7 @@ import { useDataPageColors } from "../../constants/dataPage.constants";
  * Skeleton loading global — dipakai semua page.
  * - Keyframes di-inject sekali ke <head>
  * - Warna otomatis ikut tema (dark / light)
- * - Hanya bahan dasar: Skeleton (kotak), SkeletonRows (isi <tbody>), SkeletonList.
+ * - Hanya bahan dasar: Skeleton (kotak) dan SkeletonRows (isi <tbody>).
  * - Layout skeleton tiap page ada di components/skeletons/
  */
 
@@ -66,20 +66,5 @@ export const SkeletonRows = ({ rows = 6, cols = 4 }) => {
   ));
 };
 
-// Pengganti teks "MEMUAT..." untuk body berbentuk daftar (bukan tabel)
-export const SkeletonList = ({ rows = 4 }) => (
-  <div style={{ display: "grid", gap: "0.75rem", padding: "1.25rem" }}>
-    {Array.from({ length: rows }).map((_, i) => (
-      <div key={i} style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-        <Skeleton w={36} h={36} r={6} />
-        <div style={{ flex: 1, display: "grid", gap: "6px" }}>
-          <Skeleton w="35%" h={12} />
-          <Skeleton w="60%" h={10} />
-        </div>
-        <Skeleton w={70} h={24} />
-      </div>
-    ))}
-  </div>
-);
 
 export default Skeleton;

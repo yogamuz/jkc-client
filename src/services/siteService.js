@@ -25,6 +25,29 @@ export const getPublicSite = (view) => {
   return pendingPublicSite.get(url);
 };
 
+// Publik: catat klik tombol halaman link. sendBeacon tetap terkirim walau halaman langsung pindah,
+// dan body text/plain tidak memicu preflight CORS. Gagal dicatat tidak boleh mengganggu pengunjung.
+export const trackLinkClick = (label) => {
+  try {
+    const url = `${BASE_URL}/api/site/public/link-click`;
+    const body = JSON.stringify({ label });
+    if (navigator.sendBeacon?.(url, body)) return;
+    fetch(url, {
+      method: "POST",
+      body,
+      keepalive: true,
+      credentials: "omit",
+      headers: { "Content-Type": "text/plain" },
+    }).catch(() => {});
+  } catch {
+    // abaikan
+  }
+};
+
+// Owner: data klik harian halaman link
+export const getLinkClickStats = (days = 366, signal) =>
+  apiFetch(`/api/site/link-clicks?days=${days}`, { signal });
+
 // Owner: pengaturan halaman publik
 export const getSiteSettings = () => apiFetch("/api/site/settings");
 export const updateSiteSettings = (body) =>

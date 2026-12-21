@@ -3,7 +3,7 @@ import MiniDonut from "./MiniDonut";
 const StatusCard = ({ C, activeSeason, statusSlices }) => (
   <div
     style={{
-      background: C.panel,
+      background: C.panel2,
       border: `1px solid ${C.border}`,
       padding: "1.1rem 1.25rem",
     }}

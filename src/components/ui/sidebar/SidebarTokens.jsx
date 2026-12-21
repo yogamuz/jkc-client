@@ -57,22 +57,3 @@ export const getInputStyle = (c = darkColors) => ({
 });
 export const inputStyle = getInputStyle();
 
-export const getSubNavBtnStyle = (c = darkColors) => ({
-  display: "flex",
-  alignItems: "center",
-  gap: "0.5rem",
-  width: "100%",
-  padding: "0.5rem 1.25rem 0.5rem 2.5rem",
-  background: "transparent",
-  border: "none",
-  borderLeft: "3px solid transparent",
-  color: c.muted,
-  fontWeight: 700,
-  fontSize: "0.65rem",
-  letterSpacing: "1.5px",
-  cursor: "pointer",
-  textAlign: "left",
-  fontFamily: "'Courier New', monospace",
-  textTransform: "uppercase",
-});
-export const subNavBtnStyle = getSubNavBtnStyle();

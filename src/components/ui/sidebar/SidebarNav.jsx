@@ -72,24 +72,6 @@ const SidebarNav = ({
 
   return (
     <nav style={{ flex: 1, padding: "0.5rem 0" }}>
-      {user?.workerAccess && (
-        <a href="/admin/my-work" onClick={(event) => linkClick(event, () => onNavigate("myWork"))} style={navItemStyle(activePage === "myWork")}>
-          <Users size={14} strokeWidth={2} />
-          Order Saya
-        </a>
-      )}
-      {user?.workerAccess && user?.workerId && (
-        <a href="/admin/profile" onClick={(event) => linkClick(event, () => onNavigate("profile"))} style={navItemStyle(activePage === "profile")}>
-          <UserRound size={14} strokeWidth={2} />
-          Profile
-        </a>
-      )}
-      {user?.role === "admin" && (
-        <a href="/admin/my-admin-ids" onClick={(event) => linkClick(event, () => onNavigate("myAdminIds"))} style={navItemStyle(activePage === "myAdminIds")}>
-          <Database size={14} strokeWidth={2} />
-          ID SAYA
-        </a>
-      )}
       {user?.role !== "worker" && <>
       {/* Dashboard */}
       <a
@@ -365,6 +347,26 @@ const SidebarNav = ({
         </a>
       )}
       </>}
+
+      {/* Menu pribadi — setelah menu admin: Order Saya, ID Saya, lalu Profile */}
+      {user?.workerAccess && (
+        <a href="/admin/my-work" onClick={(event) => linkClick(event, () => onNavigate("myWork"))} style={navItemStyle(activePage === "myWork")}>
+          <Users size={14} strokeWidth={2} />
+          Order Saya
+        </a>
+      )}
+      {user?.role === "admin" && (
+        <a href="/admin/my-admin-ids" onClick={(event) => linkClick(event, () => onNavigate("myAdminIds"))} style={navItemStyle(activePage === "myAdminIds")}>
+          <Database size={14} strokeWidth={2} />
+          ID SAYA
+        </a>
+      )}
+      {user?.workerAccess && user?.workerId && (
+        <a href="/admin/profile" onClick={(event) => linkClick(event, () => onNavigate("profile"))} style={navItemStyle(activePage === "profile")}>
+          <UserRound size={14} strokeWidth={2} />
+          Profile
+        </a>
+      )}
     </nav>
   );
 };

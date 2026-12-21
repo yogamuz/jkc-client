@@ -80,8 +80,8 @@ export const glow = (theme, value) => (theme === "light" ? "none" : value);
 export const glassCard = (accentColor, c = darkColors) => ({
   position: "relative",
   overflow: "hidden",
-  background: `radial-gradient(ellipse at 60% 40%, ${accentColor}18 0%, ${c.panel}00 60%), ${c.panel}`,
-  border: `1px solid ${accentColor}60`,
+  background: c.panel2, // disamakan dengan card Analytics
+  border: `1px solid ${accentColor}30`,
   padding: "1.1rem 1.25rem 1rem",
   flex: "1 1 140px",
   minWidth: "0",

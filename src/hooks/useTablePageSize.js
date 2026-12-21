@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { PAGE_SIZES } from "../constants/dataPage.constants";
 
-const useTablePageSize = (storageKey) => {
+const useTablePageSize = (storageKey, defaultSize = 25) => {
   const [pageSize, setPageSize] = useState(() => {
     try {
       const saved = Number(localStorage.getItem(storageKey));
@@ -9,7 +9,7 @@ const useTablePageSize = (storageKey) => {
     } catch {
       // A blocked browser store still allows changing the size for this visit.
     }
-    return 25;
+    return defaultSize;
   });
 
   const savePageSize = (size) => {

@@ -1,7 +1,7 @@
 import { Skeleton } from "../ui/Skeleton";
 import { Card, HeaderSkeleton, PageWrap, TableSkeleton } from "./parts";
 
-export const ActivityLoadingContent = ({ ownerView = false, cardCount = 6 }) => (
+export const ActivityLoadingContent = ({ cardCount = 6 }) => (
   <div className="@container" role="status" aria-label="Memuat rekap">
     <div className={`grid grid-cols-2 gap-2 @min-[480px]:gap-3 ${cardCount === 4 ? "@min-[640px]:grid-cols-4" : "@min-[480px]:grid-cols-3"}`} style={{ marginBottom: "1.5rem" }}>
       {Array.from({ length: cardCount }, (_, index) => (
@@ -11,7 +11,6 @@ export const ActivityLoadingContent = ({ ownerView = false, cardCount = 6 }) => 
         </Card>
       ))}
     </div>
-    {ownerView && <div className="flex justify-end" style={{ marginBottom: "0.75rem" }}><Skeleton w={132} h={34} /></div>}
     <div className="flex flex-wrap items-end gap-2" style={{ marginBottom: "0.75rem" }}>
       {Array.from({ length: 4 }, (_, index) => (
         <div key={index} style={{ display: "grid", gap: "3px" }}>
@@ -20,21 +19,14 @@ export const ActivityLoadingContent = ({ ownerView = false, cardCount = 6 }) => 
         </div>
       ))}
     </div>
-    <TableSkeleton cols={ownerView ? 7 : 6} rows={5} />
+    <TableSkeleton cols={6} rows={5} />
   </div>
 );
 
-export const AccountActivitySkeleton = ({ ownerView = false, cardCount }) => (
+export const AccountActivitySkeleton = ({ cardCount }) => (
   <PageWrap>
     <HeaderSkeleton />
-    <ActivityLoadingContent ownerView={ownerView} cardCount={cardCount} />
-  </PageWrap>
-);
-
-export const AdminPaymentsSkeleton = () => (
-  <PageWrap>
-    <HeaderSkeleton />
-    <TableSkeleton cols={3} rows={5} widths={["45%", "65%", "60%"]} />
+    <ActivityLoadingContent cardCount={cardCount} />
   </PageWrap>
 );
 

@@ -151,7 +151,7 @@ const AdminsPage = () => {
       <div
         style={{
           border: `1px solid ${C.border}`,
-          background: C.panel,
+          background: C.panel2,
           padding: "1rem 1.25rem",
           marginBottom: "1.25rem",
           position: "relative",
@@ -187,7 +187,7 @@ const AdminsPage = () => {
           />
           <input
             type="password"
-            placeholder="Password (min. 6)"
+            placeholder="Password (min. 12)"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleCreate()}

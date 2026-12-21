@@ -4,6 +4,7 @@ import ThemeContext from "../../context/ThemeContext";
 const darkColors = {
   bg: "#0D0D0F",
   panel: "#131318",
+  panel2: "#0F0F14",
   rowAlt: "#0D0D0F",
   border: "#2A2A2E",
   yellow: "#FFE600",
@@ -25,6 +26,7 @@ const darkColors = {
 const lightColors = {
   bg: "#FAF7F0",
   panel: "#FFFFFF",
+  panel2: "#FFFFFF",
   rowAlt: "#F2EFE6",
   border: "#1A1A1A",
   yellow: "#B8860B",
@@ -79,8 +81,8 @@ export const fmtDate = (d) =>
 export const glassCard = (accentColor, c = darkColors) => ({
   position: "relative",
   overflow: "hidden",
-  background: `radial-gradient(ellipse at 60% 40%, ${accentColor}18 0%, ${c.panel}00 60%), ${c.panel}`,
-  border: `1px solid ${accentColor}60`,
+  background: c.panel2, // disamakan dengan card Analytics
+  border: `1px solid ${accentColor}30`,
   padding: "1rem 1.25rem",
   flex: "1 1 140px",
   minWidth: "0",

@@ -170,18 +170,6 @@ const TrendPage = ({ season, seasons = [] }) => {
         }}
       >
         <div>
-          <div
-            style={{
-              fontSize: "0.6rem",
-              fontWeight: 700,
-              letterSpacing: "4px",
-              color: C.muted,
-              fontFamily: "'Courier New', monospace",
-              marginBottom: "4px",
-            }}
-          >
-            OWNER ONLY
-          </div>
           <h1
             style={{
               fontSize: "clamp(2rem, 8vw, 4rem)",

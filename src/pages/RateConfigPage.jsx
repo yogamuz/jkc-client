@@ -407,7 +407,7 @@ const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
           <div
             hidden={section !== "history"}
             style={{
-              background: C.panel,
+              background: C.panel2,
               border: `1px solid ${C.border}`,
               overflow: "hidden",
             }}

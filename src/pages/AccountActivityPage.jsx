@@ -1,5 +1,3 @@
-import { Skeleton } from "../components/ui/Skeleton";
-import { summaryCardValue } from "../components/ui/summaryCard.styles";
 import { ActivityLoadingContent } from "../components/skeletons/AccountActivitySkeleton";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -9,7 +7,7 @@ import CornerGlow from "../components/ui/CornerGlow";
 import ConfirmModal from "../components/ui/ConfirmModal";
 import DatePicker from "../components/ui/DatePicker";
 import { useTheme } from "../context/ThemeContext";
-import { cell, getInputS, glassCard, glow, tableAction, tableFrame, tableHeader, tableRow, useDataPageColors } from "../constants/dataPage.constants";
+import { cell, getInputS, glow, tableAction, tableFrame, tableHeader, tableRow, useDataPageColors } from "../constants/dataPage.constants";
 import { getAccountActivity, setAdminFeePaid, setAllAdminFeesPaid } from "../services/authService";
 import { updatePaymentOrders } from "../services/orderService";
 import {
@@ -35,10 +33,24 @@ const dateKey = (value) => {
 
 const seasonKey = (row) => row.seasonId || row.seasonName;
 
-const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false, paymentSeasons = [], onAdminHistoryChange }) => {
+// Badge read-only (worker tidak bisa mengubah status) — warna sama dengan StatusBadge di tabel order
+const statusPill = (C, status) => ({
+  PENDING: { color: C.yellow, bg: C.yellowBg },
+  PROCESS: { color: C.green, bg: C.greenBg },
+  DONE: { color: C.cyan, bg: C.cyanBg },
+}[status] || { color: C.muted, bg: "transparent" });
+const Pill = ({ color, bg, text }) => (
+  <span style={{
+    display: "inline-block", padding: "3px 10px", fontSize: "0.62rem", fontWeight: 900,
+    letterSpacing: "1px", color, background: bg, border: `1px solid ${color}`, whiteSpace: "nowrap",
+  }}>
+    {text || "—"}
+  </span>
+);
+
+const AccountActivityPage = ({ section, accountId, tableOnly = false, paymentSeasons = [], onAdminHistoryChange }) => {
   const admin = section === "admin";
-  const useSharedCards = tableOnly || !accountId;
-  const fontFamily = useSharedCards ? "'Courier New', monospace" : undefined;
+  const fontFamily = "'Courier New', monospace";
   const dataColors = useDataPageColors();
   const workerColors = useWorkersColors();
   const C = tableOnly ? workerColors : dataColors;
@@ -56,7 +68,10 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false, 
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useTablePageSize("jokicalm_admin_payment_page_size");
+  const [pageSize, setPageSize] = useTablePageSize(
+    admin ? "jokicalm_admin_payment_page_size" : "jokicalm_worker_orders_page_size",
+    admin ? 25 : 10,
+  );
 
   useEffect(() => {
     let active = true;
@@ -121,7 +136,6 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false, 
 
   const history = data?.history || [];
   const ownerView = admin && Boolean(accountId);
-  const unpaidRows = ownerView ? history.filter((row) => !row.isAdminFeePaid) : [];
   const seasons = new Map([
     ...paymentSeasons.map((entry) => [entry.id || entry._id, entry.name]),
     ...history.map((row) => [seasonKey(row), row.seasonName]),
@@ -138,9 +152,9 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false, 
   const totalPages = Math.max(1, Math.ceil(visibleRows.length / pageSize));
   const currentPage = Math.min(page, totalPages);
   const pageStart = (currentPage - 1) * pageSize;
-  const pageRows = admin ? visibleRows.slice(pageStart, pageStart + pageSize) : visibleRows;
-  const pagination = admin && <TablePagination C={C} page={currentPage} totalPages={totalPages}
-    onPageChange={setPage} pageSize={pageSize} totalRows={visibleRows.length} rowCount={pageRows.length} unit="ID"
+  const pageRows = visibleRows.slice(pageStart, pageStart + pageSize);
+  const pagination = <TablePagination C={C} page={currentPage} totalPages={totalPages}
+    onPageChange={setPage} pageSize={pageSize} totalRows={visibleRows.length} rowCount={pageRows.length} unit={admin ? "ID" : "Order"}
     loading={Boolean(busy) || !data} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />;
   const openBulkPayment = (rows, isPaid) => setBulkPayment({
     orderIds: rows.map((row) => row.orderId),
@@ -155,22 +169,21 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false, 
     group.amount += amount || 0;
     return result;
   }, { paid: { count: 0, amount: 0 }, unpaid: { count: 0, amount: 0 } });
-  const title = ownerView || backLink ? "Pembayaran Admin" : admin ? "Rekap ID Admin" : "Order Saya";
+  const title = admin ? "Rekap ID Admin" : "Order Saya";
   const emptyHistory = admin ? "Belum ada ID admin yang tercatat." : "Belum ada order yang ditugaskan ke worker ini.";
   const unitLabel = admin ? "ID" : "ORDER";
-  const formatAmount = useSharedCards ? fmtRp : currency.format;
   const summary = [
     { label: `TOTAL ${unitLabel}`, value: totals.paid.count + totals.unpaid.count, color: C.yellow, icon: ClipboardList },
-    { label: "TOTAL INCOME", value: formatAmount(totals.paid.amount + totals.unpaid.amount), color: C.cyan, icon: Wallet },
-    { label: "TOTAL PAID", value: formatAmount(totals.paid.amount), color: C.green, icon: Banknote },
-    { label: "UNPAID", value: formatAmount(totals.unpaid.amount), color: C.magenta, icon: CircleDollarSign },
+    { label: "TOTAL INCOME", value: fmtRp(totals.paid.amount + totals.unpaid.amount), color: C.cyan, icon: Wallet },
+    { label: "TOTAL PAID", value: fmtRp(totals.paid.amount), color: C.green, icon: Banknote },
+    { label: "UNPAID", value: fmtRp(totals.unpaid.amount), color: C.magenta, icon: CircleDollarSign },
   ];
-  const sharedCards = useSharedCards ? (
+  const sharedCards = (
     <WorkerPaymentCards
       cards={summary.map(({ label, value, color, icon }) => ({ label, value, accent: color, Icon: icon }))}
       loading={!data}
     />
-  ) : null;
+  );
   const controlSize = { width: "132px", height: "34px", boxSizing: "border-box" };
   const filterLabel = {
     fontSize: "0.52rem", color: C.muted, fontWeight: 900,
@@ -185,7 +198,7 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false, 
     <ConfirmModal
       open
       title={bulkPayment.isPaid ? "BULK PAID" : "BULK UNPAID"}
-      message={`Tandai ${bulkPayment.orderIds.length} ID (${currency.format(bulkPayment.total)}) milik ${data.name} sebagai ${bulkPayment.isPaid ? "PAID" : "UNPAID"}${tableOnly ? "?" : ", termasuk ID di luar filter aktif?"}`}
+      message={`Tandai ${bulkPayment.orderIds.length} ID (${currency.format(bulkPayment.total)}) milik ${data.name} sebagai ${bulkPayment.isPaid ? "PAID" : "UNPAID"}?`}
       confirmText={bulkPayment.isPaid ? "MARK PAID" : "MARK UNPAID"}
       variant="info"
       loading={Boolean(busy)}
@@ -245,23 +258,23 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false, 
       style={{
         color: C.text,
         fontFamily,
-        background: accountId && !backLink ? C.panel : C.bg,
-        padding: accountId && !backLink ? "1rem" : "clamp(1rem, 4vw, 2.5rem)",
-        minHeight: accountId && !backLink ? undefined : "100vh",
+        background: C.bg,
+        padding: "clamp(1rem, 4vw, 2.5rem)",
+        minHeight: "100vh",
       }}
     >
-      {(!accountId || backLink) && <><CircuitBg /><CornerGlow /></>}
+      <CircuitBg />
+      <CornerGlow />
       <div className="@container relative z-[1] flex min-w-0 flex-col gap-6">
-        {backLink}
         <header>
           {data?.name && <p className="mb-2 text-xs font-bold uppercase tracking-widest" style={{ color: C.muted, marginBottom: "0.5rem" }}>{data.name}</p>}
           <h1
             className="font-black uppercase"
             style={{
               color: C.yellow,
-              fontSize: accountId && !backLink ? "1.25rem" : "clamp(2rem, 8vw, 4rem)",
+              fontSize: "clamp(2rem, 8vw, 4rem)",
               lineHeight: 1,
-              letterSpacing: accountId && !backLink ? undefined : "-2px",
+              letterSpacing: "-2px",
               textShadow: glow(theme, `0 0 40px ${C.yellow}60`),
             }}
           >
@@ -271,45 +284,13 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false, 
         </header>
         {error && <p role="alert">{error}</p>}
         {paymentNotice && <p role="status" style={{ color: C.cyan }}>{paymentNotice}</p>}
-        {!data && !error && <ActivityLoadingContent ownerView={ownerView} cardCount={summary.length} />}
+        {!data && !error && <ActivityLoadingContent cardCount={summary.length} />}
         {data && !data.linked && <p>Akun belum terhubung ke worker aktif. Hubungi owner.</p>}
         {data?.linked && (
           <>
-            {sharedCards ?? <div className={`grid grid-cols-2 gap-2 @min-[480px]:gap-3 ${admin ? "@min-[640px]:grid-cols-4" : "@min-[480px]:grid-cols-3"}`} aria-label="Ringkasan">
-              {summary.map(({ label, value, color, icon: Icon }) => (
-                <div key={label} style={{ ...glassCard(color, C), padding: "clamp(0.55rem, 2.5cqw, 1rem)", containerType: "inline-size" }}>
-                  <Icon aria-hidden="true" size={16} strokeWidth={1.5}
-                    style={{ position: "absolute", top: "9px", right: "9px", color, opacity: 0.7 }} />
-                  <div className="text-xs font-bold uppercase tracking-wide" style={{ color, fontSize: "clamp(0.55rem, 9cqw, 0.75rem)", marginBottom: "0.6rem", paddingRight: "18px" }}>
-                    {label}
-                  </div>
-                  <p
-                    className="font-black leading-none"
-                    style={{
-                      color,
-                      ...summaryCardValue(value),
-                    }}
-                  >
-                    {value}
-                  </p>
-                </div>
-              ))}
-            </div>}
-            {section === "worker" && !accountId && <WorkerRatesPanel seasonName={seasons.get(season)} />}
+            {sharedCards}
+            {section === "worker" && <WorkerRatesPanel seasonName={seasons.get(season)} />}
             <section className="flex flex-col gap-3" aria-label="Orders">
-              {ownerView && (
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    disabled={Boolean(busy) || unpaidRows.length === 0}
-                    className="disabled:opacity-50"
-                    style={tableAction(C)}
-                    onClick={() => openBulkPayment(unpaidRows, true)}
-                  >
-                    {busy === "bulk" ? <Skeleton as="span" w={96} h={10} /> : "PAY ALL UNPAID"}
-                  </button>
-                </div>
-              )}
               <div className="flex flex-wrap items-end gap-2">
                 <div>
                   <span style={filterLabel}>FROM</span>
@@ -363,36 +344,33 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false, 
                   <div style={{ overflowX: "auto" }}>
                     <table style={{ borderCollapse: "collapse", minWidth: "620px", width: "100%" }}>
                       <thead><tr style={{ borderBottom: `1px solid ${C.border}` }}>
-                        {admin && <th scope="col" style={tableHeader(C)}>No</th>}
-                        <th scope="col" style={tableHeader(C)}>Order / ID customer</th>
-                        <th scope="col" style={tableHeader(C)}>DATE</th>
+                        <th scope="col" style={{ ...tableHeader(C), ...(!admin && { textAlign: "center", width: "3rem" }) }}>No</th>
+                        <th scope="col" style={tableHeader(C)}>{admin ? "Order / ID customer" : "Customer"}</th>
+                        <th scope="col" style={tableHeader(C)}>{admin ? "DATE" : "Tanggal"}</th>
                         {!admin && <th scope="col" style={tableHeader(C)}>Season</th>}
-                        <th scope="col" style={tableHeader(C)}>{admin ? "ID COUNT" : "Status order"}</th>
-                        <th scope="col" style={tableHeader(C)}>Fee</th>
-                        <th scope="col" style={tableHeader(C)}>PAYMENT</th>
-                        {ownerView && <th scope="col" style={tableHeader(C)}>Tindakan</th>}
+                        <th scope="col" style={tableHeader(C)}>{admin ? "ID COUNT" : "Status Order"}</th>
+                        <th scope="col" style={tableHeader(C)}>{admin ? "Fee" : "Gaji"}</th>
+                        <th scope="col" style={tableHeader(C)}>{admin ? "PAYMENT" : "Pembayaran"}</th>
                       </tr></thead>
                       <tbody>{pageRows.map((row, index) => {
                         const isPaid = paid(row);
                         return (
                           <tr key={row.orderId} style={tableRow(index, C)}>
-                            {admin && <td style={cell(true, C)}>{pageStart + index + 1}</td>}
+                            <td style={{ ...cell(admin, C), ...(!admin && { textAlign: "center" }) }}>{pageStart + index + 1}</td>
                             <td style={cell(true, C)}>{row.customerName}</td>
                             <td style={cell(false, C)}>{formatDate(row.date || row.inputAt) || "—"}</td>
                             {!admin && <td style={cell(false, C)}>{row.seasonName}</td>}
-                            <td style={{ ...cell(false, C), whiteSpace: "normal", overflowWrap: "anywhere" }}>{admin ? row.idCount : row.status}</td>
+                            <td style={{ ...cell(false, C), whiteSpace: "normal", overflowWrap: "anywhere" }}>{admin ? row.idCount : <Pill {...statusPill(C, row.status)} text={row.status} />}</td>
                             <td style={{ ...cell(true, C), color: isPaid ? C.cyan : C.magenta }}>{currency.format((admin ? row.adminFeeTotal : row.jobSalary) || 0)}</td>
                             <td style={cell(false, C)}>
-                              <span style={{ ...tableAction(C, isPaid ? C.cyan : C.muted), background: isPaid ? C.cyanBg : "transparent", display: "inline-block" }}>
-                                {isPaid ? "PAID" : "UNPAID"}
-                              </span>
+                              {admin ? (
+                                <span style={{ ...tableAction(C, isPaid ? C.cyan : C.muted), background: isPaid ? C.cyanBg : "transparent", display: "inline-block" }}>
+                                  {isPaid ? "PAID" : "UNPAID"}
+                                </span>
+                              ) : (
+                                <Pill color={isPaid ? C.cyan : C.magenta} bg={isPaid ? C.cyanBg : C.magentaBg} text={isPaid ? "PAID" : "UNPAID"} />
+                              )}
                             </td>
-                            {ownerView && <td style={cell(false, C)}>
-                              <button type="button" disabled={Boolean(busy)} style={tableAction(C)} className="disabled:opacity-50"
-                                onClick={() => save(row.orderId, !isPaid)}>
-                                {busy === row.orderId ? <Skeleton as="span" w={72} h={10} /> : isPaid ? "MARK UNPAID" : "MARK PAID"}
-                              </button>
-                            </td>}
                           </tr>
                         );
                       })}</tbody>
@@ -404,7 +382,6 @@ const AccountActivityPage = ({ section, accountId, backLink, tableOnly = false, 
             </section>
           </>
         )}
-        {bulkDialog}
       </div>
     </section>
   );

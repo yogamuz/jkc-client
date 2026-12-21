@@ -115,7 +115,7 @@ const NewSeasonPage = ({ onCreated }) => {
       <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem", position: "relative", zIndex: 1, maxWidth: "800px" }}>
 
         {/* Basic info */}
-        <div style={{ background: C.panel, border: `1px solid ${C.border}`, overflow: "hidden" }}>
+        <div style={{ background: C.panel2, border: `1px solid ${C.border}`, overflow: "hidden" }}>
           <div style={{ borderBottom: `1px solid ${C.border}`, padding: "0.65rem 1.25rem", background: C.yellowBg }}>
             <span style={{ fontSize: "0.62rem", fontWeight: 900, letterSpacing: "3px", color: C.yellow, fontFamily: "'Courier New', monospace" }}>
               // INFO SEASON
@@ -161,7 +161,7 @@ const NewSeasonPage = ({ onCreated }) => {
         </div>
 
         {/* Rate setup */}
-        <div style={{ background: C.panel, border: `1px solid ${C.border}`, overflow: "hidden" }}>
+        <div style={{ background: C.panel2, border: `1px solid ${C.border}`, overflow: "hidden" }}>
           <div style={{ borderBottom: `1px solid ${C.border}`, padding: "0.65rem 1.25rem", background: C.yellowBg, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
             <span style={{ fontSize: "0.62rem", fontWeight: 900, letterSpacing: "3px", color: C.yellow, fontFamily: "'Courier New', monospace" }}>
               // RATE AWAL (opsional)

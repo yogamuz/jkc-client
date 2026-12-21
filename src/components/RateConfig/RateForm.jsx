@@ -163,7 +163,7 @@ const RateForm = ({
       <div
         hidden={section !== "settings"}
         style={{
-          background: C.panel,
+          background: C.panel2,
           border: `1px solid ${C.border}`,
           overflow: "hidden",
         }}
@@ -248,7 +248,7 @@ const RateForm = ({
       <div
         hidden={section === "settings"}
         style={{
-          background: C.panel,
+          background: C.panel2,
           border: `1px solid ${C.border}`,
           overflow: "hidden",
         }}

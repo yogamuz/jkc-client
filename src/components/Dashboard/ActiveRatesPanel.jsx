@@ -18,7 +18,7 @@ const ActiveRatesPanel = ({ C, theme, activeSeason, onNavigate }) => {
   return (
     <div
       style={{
-        background: C.panel,
+        background: C.panel2,
         border: `1px solid ${C.border}`,
         overflow: "hidden",
         position: "relative",

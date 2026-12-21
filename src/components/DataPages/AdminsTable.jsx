@@ -5,10 +5,21 @@ import { useDataPageColors, cell, getInputS, tableAction, tableFrame, tableHeade
 import { Skeleton, SkeletonRows } from "../ui/Skeleton";
 import ConfirmModal from "../ui/ConfirmModal";
 import { createUser, deleteUser, resetUserPassword, revokeUserSessions, updateUserAccess } from "../../services/authService";
+import TablePagination from "../ui/TablePagination";
+import useTablePageSize from "../../hooks/useTablePageSize";
 
-const columns = ["#", "Nama / Username", "Role", "Login Terakhir", "Status", "Password", "Logout Akun", "Hapus Akun"];
+const columns = ["#", "Akun", "Role", "Status", "Login Terakhir", "Password", "Aksi"];
 
-const AdminsRow = ({ account, worker, index, C, onChanged }) => {
+const StatusPill = ({ color, bg, children }) => (
+  <span style={{
+    display: "inline-block", padding: "3px 10px", fontSize: "0.62rem", fontWeight: 900,
+    letterSpacing: "1px", color, background: bg, border: `1px solid ${color}`, whiteSpace: "nowrap",
+  }}>
+    {children}
+  </span>
+);
+
+const AdminsRow = ({ account, worker, index, number, C, onChanged }) => {
   const [admin, setAdmin] = useState(account ? account.role === "admin" : false);
   const [workerAccess, setWorkerAccess] = useState(account ? account.role === "worker" || Boolean(account.workerAccess) : true);
   const [username, setUsername] = useState(account?.username || worker?.name.toLowerCase() || "");
@@ -80,30 +91,45 @@ const AdminsRow = ({ account, worker, index, C, onChanged }) => {
   return (
     <>
       <tr style={tableRow(index, C)}>
-        <td style={cell(false, C)}>{index + 1}</td>
-        <td style={{ ...cell(true, C), color: C.yellow }}>
-          <div className="flex items-center gap-2">
-            {account?.avatar && <img src={account.avatar} alt="" className="h-[22px] w-[22px] rounded-full object-cover" />}
-            <div>
-              <div>{worker?.name || account.username}</div>
-              {worker && account && <small style={{ color: C.muted }}>{account.username}</small>}
+        <td style={{ ...cell(false, C), textAlign: "center", verticalAlign: "middle" }}>{number}</td>
+        <td style={{ ...cell(true, C), verticalAlign: "middle" }}>
+          <div className="flex items-center gap-3">
+            {account?.avatar ? (
+              <img src={account.avatar} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
+            ) : (
+              <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full"
+                style={{ border: `1px solid ${C.border}`, color: C.muted, fontWeight: 900 }}>
+                {(worker?.name || account?.username || "?").charAt(0).toUpperCase()}
+              </span>
+            )}
+            <div className="min-w-0 leading-tight">
+              <div style={{ color: C.yellow }}>{worker?.name || account.username}</div>
+              <div style={{ color: C.muted, fontSize: "0.7rem", fontWeight: 500, marginTop: "2px" }}>
+                {account ? `@${account.username}` : "Belum punya akun login"}
+              </div>
             </div>
           </div>
         </td>
-        <td style={cell(false, C)}>
-          <div className="flex flex-wrap items-center gap-3">
-            <ColoredChoice label="Admin" checked={admin} disabled={Boolean(busy) || inactive} color={C.yellow} onChange={(event) => setAdmin(event.target.checked)} />
-            <ColoredChoice label="Worker" checked={workerAccess} disabled={Boolean(busy) || inactive || !access.workerId} color={C.cyan} onChange={(event) => setWorkerAccess(event.target.checked)} />
+        <td style={{ ...cell(false, C), verticalAlign: "middle" }}>
+          <div className="flex flex-col items-start gap-2">
+            <div className="flex items-center gap-3">
+              <ColoredChoice label="Admin" checked={admin} disabled={Boolean(busy) || inactive} color={C.yellow} onChange={(event) => setAdmin(event.target.checked)} />
+              <ColoredChoice label="Worker" checked={workerAccess} disabled={Boolean(busy) || inactive || !access.workerId} color={C.cyan} onChange={(event) => setWorkerAccess(event.target.checked)} />
+            </div>
             {rolesChanged && <button type="button" disabled={Boolean(busy)} onClick={saveRoles} style={actionStyle()} aria-busy={busy === "role"}>{busy === "role" ? <Skeleton as="span" w={66} h={10} /> : "Simpan Role"}</button>}
           </div>
         </td>
-        <td style={cell(false, C)}>{date || "—"}</td>
-        <td style={cell(false, C)}>
-          <span style={{ color: account ? C.cyan : C.muted }}>
-            {account ? "Aktif" : inactive ? "Worker nonaktif" : "Belum aktif"}
-          </span>
+        <td style={{ ...cell(false, C), verticalAlign: "middle" }}>
+          {account ? (
+            <StatusPill color={C.cyan} bg={C.cyanBg}>AKTIF</StatusPill>
+          ) : inactive ? (
+            <StatusPill color={C.magenta} bg={C.magentaBg}>WORKER NONAKTIF</StatusPill>
+          ) : (
+            <StatusPill color={C.muted} bg="transparent">BELUM AKTIF</StatusPill>
+          )}
         </td>
-        <td style={cell(false, C)}>
+        <td style={{ ...cell(false, C), verticalAlign: "middle" }}>{date || "—"}</td>
+        <td style={{ ...cell(false, C), verticalAlign: "middle" }}>
           {(account || !inactive) && (
             <form onSubmit={savePassword} className="flex items-center gap-2">
               {!account && (
@@ -118,18 +144,16 @@ const AdminsRow = ({ account, worker, index, C, onChanged }) => {
               </button>
             </form>
           )}
-          {message && <p role="status" style={{ marginTop: "0.25rem", color: C.cyan }}>{message}</p>}
-          {error && <p role="alert" style={{ marginTop: "0.25rem", color: C.magenta }}>{error}</p>}
+          {message && <p role="status" style={{ marginTop: "0.35rem", color: C.cyan, fontSize: "0.7rem" }}>✓ {message}</p>}
+          {error && <p role="alert" style={{ marginTop: "0.35rem", color: C.magenta, fontSize: "0.7rem", whiteSpace: "normal" }}>⚠ {error}</p>}
         </td>
-        <td style={cell(false, C)}>
+        <td style={{ ...cell(false, C), verticalAlign: "middle" }}>
           {account ? (
-            <button type="button" disabled={Boolean(busy)} style={actionStyle(C.yellow)} aria-busy={busy === "logout"} onClick={() => setConfirmAction("logout")}>{busy === "logout" ? <Skeleton as="span" w={66} h={10} /> : "Force Logout"}</button>
-          ) : "?"}
-        </td>
-        <td style={cell(false, C)}>
-          {account ? (
-            <button type="button" disabled={Boolean(busy)} style={actionStyle(C.magenta)} aria-busy={busy === "delete"} onClick={() => setConfirmAction("delete")}>{busy === "delete" ? <Skeleton as="span" w={66} h={10} /> : "Hapus"}</button>
-          ) : "?"}
+            <div className="flex items-center gap-2">
+              <button type="button" disabled={Boolean(busy)} style={actionStyle(C.yellow)} aria-busy={busy === "logout"} onClick={() => setConfirmAction("logout")}>{busy === "logout" ? <Skeleton as="span" w={66} h={10} /> : "Force Logout"}</button>
+              <button type="button" disabled={Boolean(busy)} style={actionStyle(C.magenta)} aria-busy={busy === "delete"} onClick={() => setConfirmAction("delete")}>{busy === "delete" ? <Skeleton as="span" w={66} h={10} /> : "Hapus"}</button>
+            </div>
+          ) : <span style={{ color: C.dim }}>—</span>}
         </td>
       </tr>
       {confirmAction && createPortal(
@@ -164,15 +188,21 @@ const AdminsTable = ({ admins, workers, loading, onChanged }) => {
     ...workers.map((worker) => ({ worker, account: accountsByWorker.get(worker.id) })),
     ...admins.filter((account) => !workerIds.has(account.workerId)).map((account) => ({ account })),
   ];
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useTablePageSize("jokicalm_accounts_page_size", 10);
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pageStart = (currentPage - 1) * pageSize;
+  const pageRows = rows.slice(pageStart, pageStart + pageSize);
 
   return (
     <div style={tableFrame(C)}>
       <div style={{ overflowX: "auto" }}>
-        <table aria-busy={loading} style={{ borderCollapse: "collapse", minWidth: "960px", width: "100%" }}>
+        <table aria-busy={loading} style={{ borderCollapse: "collapse", minWidth: "980px", width: "100%" }}>
           <thead>
             <tr style={{ borderBottom: `1px solid ${C.border}` }}>
               {columns.map((heading) => (
-                <th key={heading} scope="col" style={tableHeader(C)}>
+                <th key={heading} scope="col" style={{ ...tableHeader(C), ...(heading === "#" && { textAlign: "center", width: "3rem" }) }}>
                   {heading}
                 </th>
               ))}
@@ -183,12 +213,15 @@ const AdminsTable = ({ admins, workers, loading, onChanged }) => {
             {!loading && !rows.length && (
               <tr><td colSpan={columns.length} className="p-8 text-center" style={{ color: C.dim }}>Belum ada akun atau worker.</td></tr>
             )}
-            {!loading && rows.map(({ worker, account }, index) => (
-              <AdminsRow key={`${worker?.id || ""}:${account?._id || ""}`} {...{ worker, account, index, C, onChanged }} />
+            {!loading && pageRows.map(({ worker, account }, index) => (
+              <AdminsRow key={`${worker?.id || ""}:${account?._id || ""}`} number={pageStart + index + 1} {...{ worker, account, index, C, onChanged }} />
             ))}
           </tbody>
         </table>
       </div>
+      <TablePagination C={C} page={currentPage} totalPages={totalPages} onPageChange={setPage}
+        pageSize={pageSize} totalRows={rows.length} rowCount={loading ? 0 : pageRows.length} unit="Akun"
+        loading={loading} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
     </div>
   );
 };

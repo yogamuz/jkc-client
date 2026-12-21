@@ -257,7 +257,7 @@ const SiteSettingsPage = () => {
   const hint = { ...mono, fontSize: "0.62rem", color: C.muted, marginTop: "5px" };
   const panel = {
     border: `1px solid ${C.border}`,
-    background: C.panel,
+    background: C.panel2,
     padding: "1.25rem",
     display: "flex",
     flexDirection: "column",

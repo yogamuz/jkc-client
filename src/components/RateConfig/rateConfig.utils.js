@@ -5,6 +5,7 @@ import ThemeContext from "../../context/ThemeContext"; // sesuaikan path
 const darkColors = {
   bg: "#0D0D0F",
   panel: "#121214",
+  panel2: "#0F0F14",
   border: "#2A2A2E",
   yellow: "#FFE600",
   cyan: "#00E5FF",
@@ -18,6 +19,7 @@ const darkColors = {
 const lightColors = {
   bg: "#FAF7F0",
   panel: "#FFFFFF",
+  panel2: "#FFFFFF",
   border: "#1A1A1A",
   yellow: "#B8860B",
   cyan: "#0089A0",

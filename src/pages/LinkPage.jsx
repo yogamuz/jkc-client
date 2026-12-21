@@ -14,7 +14,7 @@ import {
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import { useTheme } from "../context/ThemeContext";
-import { getPublicSite } from "../services/siteService";
+import { getPublicSite, trackLinkClick } from "../services/siteService";
 import { Skeleton as Skel } from "../components/ui/Skeleton";
 
 // Default; nomor sebenarnya diatur owner dari dashboard (Halaman Harga).
@@ -213,6 +213,7 @@ const LinkPage = () => {
           key={i}
           to={pricelistPath}
           style={style}
+          onClick={() => site && trackLinkClick(l.label)}
           onMouseEnter={onEnter}
           onMouseLeave={onLeave}
         >
@@ -230,6 +231,7 @@ const LinkPage = () => {
         target="_blank"
         rel="noopener noreferrer"
         style={style}
+        onClick={() => site && trackLinkClick(l.label)}
         onMouseEnter={onEnter}
         onMouseLeave={onLeave}
       >

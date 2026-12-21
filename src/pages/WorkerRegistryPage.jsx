@@ -419,7 +419,7 @@ const WorkerRegistryPage = () => {
       <div
         style={{
           border: `1px solid ${C.border}`,
-          background: C.panel,
+          background: C.panel2,
           padding: "1rem 1.25rem",
           marginBottom: "1.25rem",
           position: "relative",

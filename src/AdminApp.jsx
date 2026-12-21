@@ -25,8 +25,8 @@ const RateConfigPage = lazy(() => import("./pages/RateConfigPage"));
 const NewSeasonPage = lazy(() => import("./pages/NewSeasonPage"));
 const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"));
 const TrendPage = lazy(() => import("./pages/TrendPage"));
+const LinkClicksPage = lazy(() => import("./pages/LinkClicksPage"));
 const AdminsPage = lazy(() => import("./pages/AdminsPage"));
-const AdminPaymentsPage = lazy(() => import("./pages/AdminPaymentsPage"));
 const AuditLogPage = lazy(() => import("./pages/AuditLogPage"));
 const WorkerRegistryPage = lazy(() => import("./pages/WorkerRegistryPage"));
 const SiteSettingsPage = lazy(() => import("./pages/SiteSettingsPage"));
@@ -39,7 +39,6 @@ const PAGE_PATH = {
   myWork: "my-work",
   profile: "profile",
   myAdminIds: "my-admin-ids",
-  adminPayments: "admin-payments",
   dashboard: "dashboard",
   data: "data",
   newSeason: "new-season",
@@ -135,6 +134,7 @@ const AnalyticsHub = ({ season, seasons, isOwner }) => {
   const tabs = [
     { key: "analytics", label: "ANALYTICS", color: C.cyan },
     { key: "trend", label: "TREND", color: C.yellow },
+    { key: "links", label: "LINK", color: C.green },
   ];
 
   return (
@@ -178,6 +178,8 @@ const AnalyticsHub = ({ season, seasons, isOwner }) => {
 
       {view === "analytics" ? (
         <AnalyticsPage season={season} seasons={seasons} />
+      ) : view === "links" ? (
+        <LinkClicksPage />
       ) : (
         <TrendPage season={season} seasons={seasons} />
       )}
@@ -445,8 +447,6 @@ function AdminApp() {
         ) : (
           <AccessDenied />
         );
-      case "adminPayments":
-        return user.role === "owner" ? <AdminPaymentsPage accountId={segs[1]} /> : <AccessDenied />;
       case "admins":
         return user.role === "owner" ? <AdminsPage /> : <AccessDenied />;
       case "auditLog":
@@ -574,7 +574,7 @@ function AdminApp() {
           </div>
           <ErrorBoundary key={activePage}>
             <Suspense fallback={
-              <PageLoadingSkeleton page={activePage} adminView={user.role === "admin"} paymentDetail={Boolean(segs[1])} />
+              <PageLoadingSkeleton page={activePage} adminView={user.role === "admin"} />
             }>
               {renderPage()}
             </Suspense>

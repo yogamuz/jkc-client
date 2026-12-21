@@ -10,7 +10,7 @@ import NewSeasonSkeleton from "./NewSeasonSkeleton";
 import AdminsSkeleton from "./AdminsSkeleton";
 import AuditLogSkeleton from "./AuditLogSkeleton";
 import WorkerRegistrySkeleton from "./WorkerRegistrySkeleton";
-import { AccountActivitySkeleton, AdminPaymentsSkeleton, RateDashboardSkeleton } from "./AccountActivitySkeleton";
+import { AccountActivitySkeleton, RateDashboardSkeleton } from "./AccountActivitySkeleton";
 
 // Skeleton milik masing-masing page, dipilih dari halaman aktif (URL)
 const PAGE_SKELETON = {
@@ -24,14 +24,12 @@ const PAGE_SKELETON = {
   admins: AdminsSkeleton,
   myWork: AccountActivitySkeleton,
   myAdminIds: AccountActivitySkeleton,
-  adminPayments: AdminPaymentsSkeleton,
   auditLog: AuditLogSkeleton,
   workerRegistry: WorkerRegistrySkeleton,
 };
 
-export const PageLoadingSkeleton = ({ page, adminView = false, paymentDetail = false }) => {
+export const PageLoadingSkeleton = ({ page, adminView = false }) => {
   if (page === "dashboard" && adminView) return <RateDashboardSkeleton />;
-  if (page === "adminPayments" && paymentDetail) return <AccountActivitySkeleton ownerView cardCount={4} />;
   if (page === "myAdminIds" || page === "myWork") return <AccountActivitySkeleton cardCount={4} />;
   const PageSkeleton = PAGE_SKELETON[page] || DataSkeleton;
   return <PageSkeleton />;
