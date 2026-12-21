@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import ConfirmModal from "../components/ui/ConfirmModal";
 import { Plus, Trash2, ArrowUp, ArrowDown, Camera, Eye, EyeOff, Link2, Link2Off, CircleCheck } from "lucide-react";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
@@ -60,7 +62,8 @@ const pick = (d) => ({
     isVisible: l.isVisible !== false,
     isDisabled: l.isDisabled === true,
   })),
-  socialIcons: (d.socialIcons || []).map((s) => ({
+  socialIcons: (d.socialIcons || []).map((s, savedIndex) => ({
+    savedIndex,
     platform: s.platform || "instagram",
     url: s.url || "",
     followerCount: s.followerCount ?? null,
@@ -86,6 +89,12 @@ const SiteSettingsPage = () => {
   const [saving, setSaving] = useState(false);
   const [linkStatus, setLinkStatus] = useState(null);
   const savedLinks = useRef([]);
+  const savedSocials = useRef([]);
+  // status simpan per item ikon sosmed & per section (profil / list harga)
+  const [socialStatus, setSocialStatus] = useState(null);
+  const [sectionStatus, setSectionStatus] = useState(null);
+  // konfirmasi hapus item yang sudah tersimpan: { kind: "link" | "social", index }
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [error, setError] = useState("");
   const [flash, setFlash] = useState("");
   const fileRef = useRef(null);
@@ -95,6 +104,7 @@ const SiteSettingsPage = () => {
       .then((res) => {
         const settings = pick(res.data);
         savedLinks.current = settings.links;
+        savedSocials.current = settings.socialIcons;
         setForm(settings);
         setAvatar(res.data.avatar || null);
       })
@@ -114,6 +124,18 @@ const SiteSettingsPage = () => {
     return () => clearTimeout(timer);
   }, [linkStatus]);
 
+  useEffect(() => {
+    if (!socialStatus?.success) return;
+    const timer = setTimeout(() => setSocialStatus(null), 2000);
+    return () => clearTimeout(timer);
+  }, [socialStatus]);
+
+  useEffect(() => {
+    if (!sectionStatus?.success) return;
+    const timer = setTimeout(() => setSectionStatus(null), 2500);
+    return () => clearTimeout(timer);
+  }, [sectionStatus]);
+
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
   const setLink = (i, key, val) =>
@@ -129,16 +151,58 @@ const SiteSettingsPage = () => {
         { label: "", type: "link", url: "", subtext: "", subtextColor: "auto", iconUrl: "", accentColor: "auto", isVisible: true, isDisabled: false },
       ],
     }));
-  const removeLink = (i) =>
-    setForm((f) => ({ ...f, links: f.links.filter((_, idx) => idx !== i) }));
-  const moveLink = (i, dir) =>
-    setForm((f) => {
-      const j = i + dir;
-      if (j < 0 || j >= f.links.length) return f;
-      const links = [...f.links];
-      [links[i], links[j]] = [links[j], links[i]];
-      return { ...f, links };
-    });
+  // Simpan urutan/isi daftar tombol yang SUDAH tersimpan sesuai urutan `nextLinks`.
+  // Isi yang dikirim diambil dari data tersimpan (bukan form), jadi editan tombol lain
+  // yang belum di-✓ tidak ikut tersimpan. Tombol baru yang belum disimpan tetap lokal.
+  const persistLinkOrder = async (nextLinks, previousLinks) => {
+    const payload = nextLinks
+      .filter((l) => l.savedIndex != null)
+      .map((l) => {
+        const { savedIndex: _savedIndex, ...rest } = savedLinks.current[l.savedIndex];
+        return rest;
+      });
+    setSaving(true);
+    setError("");
+    try {
+      const res = await updateSiteSettings({ links: payload });
+      const persisted = pick(res.data).links;
+      savedLinks.current = persisted;
+      if (persisted.length !== payload.length) {
+        // server membuang tombol yang tidak valid -> samakan form dengan data server
+        setForm((f) => ({ ...f, links: persisted }));
+        setError("Sebagian tombol tidak valid dan tidak tersimpan. Daftar dimuat ulang dari server.");
+        return;
+      }
+      let k = 0;
+      setForm((f) => ({
+        ...f,
+        links: nextLinks.map((l) => (l.savedIndex == null ? l : { ...l, savedIndex: k++ })),
+      }));
+    } catch (err) {
+      setForm((f) => ({ ...f, links: previousLinks }));
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const removeLink = (i) => {
+    if (form.links[i].savedIndex == null) {
+      setForm((f) => ({ ...f, links: f.links.filter((_, idx) => idx !== i) }));
+      return;
+    }
+    setDeleteTarget({ kind: "link", index: i });
+  };
+  const moveLink = (i, dir) => {
+    const j = i + dir;
+    if (j < 0 || j >= form.links.length) return;
+    const previous = form.links;
+    const next = [...previous];
+    [next[i], next[j]] = [next[j], next[i]];
+    setForm((f) => ({ ...f, links: next }));
+    const order = (list) => list.filter((l) => l.savedIndex != null).map((l) => l.savedIndex).join(",");
+    // cuma kirim ke server kalau urutan tombol yang tersimpan berubah
+    if (order(next) !== order(previous)) persistLinkOrder(next, previous);
+  };
 
   const setSocial = (i, key, val) =>
     setForm((f) => ({
@@ -152,11 +216,115 @@ const SiteSettingsPage = () => {
       ...f,
       socialIcons: [...f.socialIcons, { platform: "instagram", url: "" }],
     }));
-  const removeSocial = (i) =>
-    setForm((f) => ({
-      ...f,
-      socialIcons: f.socialIcons.filter((_, idx) => idx !== i),
-    }));
+  const removeSocial = (i) => {
+    if (form.socialIcons[i].savedIndex == null) {
+      setForm((f) => ({ ...f, socialIcons: f.socialIcons.filter((_, idx) => idx !== i) }));
+      return;
+    }
+    setDeleteTarget({ kind: "social", index: i });
+  };
+
+  // isi ikon sosmed yang dikirim ke server (tanpa savedIndex, follower sudah jadi angka)
+  const toSavedSocial = ({ savedIndex: _savedIndex, ...item }) => ({
+    ...item,
+    followerCount: parseFollowerCount(item.followerCount),
+  });
+
+  // Simpan satu ikon sosmed. Ikon lain dikirim apa adanya dari data tersimpan.
+  const handleSaveSocial = async (i) => {
+    const item = form.socialIcons[i];
+    const clean = toSavedSocial(item);
+    if (clean.followerCount !== null && !Number.isSafeInteger(clean.followerCount)) {
+      setSocialStatus({ item, message: "Isi jumlah follower seperti 35000, 35k, atau 35.9k.", error: true });
+      return;
+    }
+    if (clean.platform !== "whatsapp" && !clean.url.trim()) {
+      setSocialStatus({ item, message: "Isi URL sosmed dulu.", error: true });
+      return;
+    }
+    const payload = savedSocials.current.map(toSavedSocial);
+    const index = item.savedIndex ?? payload.length;
+    payload[index] = clean;
+    setSaving(true);
+    setSocialStatus({ item, message: "Menyimpan..." });
+    setError("");
+    try {
+      const res = await updateSiteSettings({ socialIcons: payload });
+      const persisted = pick(res.data).socialIcons;
+      savedSocials.current = persisted;
+      if (persisted.length !== payload.length) {
+        setForm((f) => ({ ...f, socialIcons: persisted }));
+        setError("Ikon sosmed tidak valid dan tidak tersimpan. Daftar dimuat ulang dari server.");
+        setSocialStatus(null);
+        return;
+      }
+      const saved = persisted[index];
+      setForm((f) => ({
+        ...f,
+        socialIcons: f.socialIcons.map((s, idx) => (idx === i ? saved : s)),
+      }));
+      setSocialStatus({ item: saved, message: "Ikon tersimpan.", success: true });
+    } catch (err) {
+      setSocialStatus({ item, message: err.message, error: true });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Hapus item yang sudah tersimpan (setelah konfirmasi)
+  const confirmDelete = async () => {
+    const { kind, index } = deleteTarget;
+    if (kind === "link") {
+      const previous = form.links;
+      const next = previous.filter((_, idx) => idx !== index);
+      setForm((f) => ({ ...f, links: next }));
+      await persistLinkOrder(next, previous);
+    } else {
+      const removed = form.socialIcons[index];
+      const payload = savedSocials.current
+        .filter((_, idx) => idx !== removed.savedIndex)
+        .map(toSavedSocial);
+      setSaving(true);
+      setError("");
+      try {
+        const res = await updateSiteSettings({ socialIcons: payload });
+        savedSocials.current = pick(res.data).socialIcons;
+        setForm((f) => ({
+          ...f,
+          socialIcons: f.socialIcons
+            .filter((_, idx) => idx !== index)
+            .map((s) =>
+              s.savedIndex != null && s.savedIndex > removed.savedIndex
+                ? { ...s, savedIndex: s.savedIndex - 1 }
+                : s,
+            ),
+        }));
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setSaving(false);
+      }
+    }
+    setDeleteTarget(null);
+  };
+
+  // Simpan sekumpulan field teks (profil / list harga) tanpa menyentuh bagian lain
+  const handleSaveSection = async (key, fields, successMessage) => {
+    setSaving(true);
+    setError("");
+    setSectionStatus({ key, message: "Menyimpan..." });
+    try {
+      const body = Object.fromEntries(fields.map((field) => [field, form[field]]));
+      const res = await updateSiteSettings(body);
+      const fresh = pick(res.data);
+      setForm((f) => ({ ...f, ...Object.fromEntries(fields.map((field) => [field, fresh[field]])) }));
+      setSectionStatus({ key, message: successMessage, success: true });
+    } catch (err) {
+      setSectionStatus({ key, message: err.message, error: true });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const handleAvatar = async (e) => {
     const file = e.target.files?.[0];
@@ -191,43 +359,22 @@ const SiteSettingsPage = () => {
       const snapshot = [...savedLinks.current];
       snapshot[saved.savedIndex] = saved;
       savedLinks.current = snapshot;
+      const nextLinks = form.links.map((item, idx) => idx !== i ? item : saved);
       setForm((f) => ({
         ...f,
         links: f.links.map((item, idx) => idx !== i ? item :
           item === form.links[i] ? saved : { ...item, savedIndex: saved.savedIndex }),
       }));
       setLinkStatus({ item: saved, message: "Link tersimpan.", success: true });
+      // tombol baru disimpan di urutan paling akhir di server; kalau di form posisinya
+      // bukan di akhir, simpan juga urutannya supaya sama dengan yang terlihat
+      const order = nextLinks.filter((l) => l.savedIndex != null).map((l) => l.savedIndex);
+      if (index === null && order.some((v, k) => v !== k)) {
+        setSaving(false);
+        await persistLinkOrder(nextLinks, nextLinks);
+      }
     } catch (err) {
       setLinkStatus({ item: form.links[i], message: err.message, error: true });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleSave = async () => {
-    setLinkStatus(null);
-    const socialIcons = form.socialIcons.map((s) => ({
-      ...s,
-      followerCount: parseFollowerCount(s.followerCount),
-    }));
-    const hasInvalidFollowerCount = socialIcons.some(
-      ({ followerCount }) => followerCount !== null && !Number.isSafeInteger(followerCount),
-    );
-    if (hasInvalidFollowerCount) {
-      setError("Isi jumlah follower seperti 35000, 35k, atau 35.9k.");
-      return;
-    }
-    setSaving(true);
-    setError("");
-    try {
-      const links = form.links.map(({ savedIndex, ...link }) => link);
-      const res = await updateSiteSettings({ ...form, links, socialIcons });
-      const settings = pick(res.data);
-      savedLinks.current = settings.links;
-      setForm(settings);
-      setFlash("Pengaturan tersimpan. Halaman publik langsung ikut berubah.");
-    } catch (err) {
-      setError(err.message);
     } finally {
       setSaving(false);
     }
@@ -283,6 +430,30 @@ const SiteSettingsPage = () => {
     alignItems: "center",
     justifyContent: "center",
   });
+  const saveBtn = {
+    ...mono,
+    background: "transparent",
+    border: `1px solid ${C.yellow}`,
+    color: C.yellow,
+    padding: "0.5rem 1.2rem",
+    fontSize: "0.68rem",
+    fontWeight: 900,
+    letterSpacing: "2px",
+    cursor: saving ? "not-allowed" : "pointer",
+    opacity: saving ? 0.6 : 1,
+  };
+  const sectionSave = (key, fields, successMessage, text = "SIMPAN") => (
+    <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
+      <button type="button" disabled={saving} onClick={() => handleSaveSection(key, fields, successMessage)} style={saveBtn}>
+        {saving && sectionStatus?.key === key && !sectionStatus.error && !sectionStatus.success ? "MENYIMPAN..." : text}
+      </button>
+      {sectionStatus?.key === key && (sectionStatus.error || sectionStatus.success) && (
+        <span role="status" style={{ ...hint, marginTop: 0, color: sectionStatus.error ? "#ff6b6b" : C.green }}>
+          {sectionStatus.message}
+        </span>
+      )}
+    </div>
+  );
   const dashedBtn = {
     ...mono,
     background: "transparent",
@@ -441,6 +612,7 @@ const SiteSettingsPage = () => {
                 Enter = baris baru. ({form.profileBio.length}/300)
               </div>
             </div>
+            {sectionSave("profile", ["profileName", "profileBio"], "Nama profil & bio tersimpan.", "SIMPAN PROFIL")}
 
             <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
               <label style={label}>Ikon sosmed (di bawah bio)</label>
@@ -469,7 +641,18 @@ const SiteSettingsPage = () => {
                   />
                   <button
                     type="button"
+                    title="Simpan ikon"
+                    aria-label={`Simpan ikon ${s.platform}`}
+                    disabled={saving}
+                    onClick={() => handleSaveSocial(i)}
+                    style={iconBtn(C.cyan)}
+                  >
+                    <CircleCheck size={15} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
                     title="Hapus"
+                    disabled={saving}
                     onClick={() => removeSocial(i)}
                     style={iconBtn("#ff6b6b")}
                   >
@@ -485,8 +668,14 @@ const SiteSettingsPage = () => {
                     }
                     style={{ ...input, width: "100%" }}
                   />
+                  {socialStatus?.item === s && (
+                    <span role="status" style={{ ...hint, marginTop: 0, width: "100%", color: socialStatus.error ? "#ff6b6b" : C.green }}>
+                      {socialStatus.message}
+                    </span>
+                  )}
                 </div>
               ))}
+              <div style={hint}>Klik ✓ untuk menyimpan ikon itu. Hapus langsung tersimpan setelah dikonfirmasi.</div>
               <button type="button" onClick={addSocial} style={dashedBtn}>
                 <Plus size={12} /> TAMBAH IKON
               </button>
@@ -652,7 +841,7 @@ const SiteSettingsPage = () => {
                   )}
                 </div>
               ))}
-              <div style={hint}>Simpan link hanya menyimpan isi tombol ini. Untuk urutan dan penghapusan, gunakan SIMPAN di bawah.</div>
+              <div style={hint}>Klik ✓ untuk menyimpan isi tombol itu. Naik/turun dan hapus langsung tersimpan.</div>
               <button type="button" onClick={addLink} style={dashedBtn}>
                 <Plus size={12} /> TAMBAH TOMBOL
               </button>
@@ -706,6 +895,7 @@ const SiteSettingsPage = () => {
               />
             </div>
 
+            {sectionSave("pricelist", ["announcementText", "waNumber", "spenderTitle"], "List harga tersimpan. Halaman publik langsung ikut berubah.")}
             </div>
 
             <div
@@ -723,31 +913,26 @@ const SiteSettingsPage = () => {
               <div style={{ ...mono, fontSize: "0.72rem", color: C.green }}>{flash}</div>
             )}
 
-            <div>
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={saving}
-                style={{
-                  ...mono,
-                  background: "transparent",
-                  border: `1px solid ${C.yellow}`,
-                  color: C.yellow,
-                  padding: "0.55rem 1.4rem",
-                  fontSize: "0.7rem",
-                  fontWeight: 900,
-                  letterSpacing: "2px",
-                  cursor: saving ? "not-allowed" : "pointer",
-                  opacity: saving ? 0.6 : 1,
-                }}
-              >
-                {saving ? "MENYIMPAN..." : "SIMPAN"}
-              </button>
-            </div>
             </div>
           </>
         )}
       </div>
+
+      {deleteTarget && createPortal(
+        <ConfirmModal
+          open
+          title={deleteTarget.kind === "link" ? "HAPUS TOMBOL" : "HAPUS IKON"}
+          message={deleteTarget.kind === "link"
+            ? `Hapus tombol "${form.links[deleteTarget.index]?.label || "tanpa nama"}" dari halaman link? Langsung tersimpan.`
+            : `Hapus ikon ${(form.socialIcons[deleteTarget.index]?.platform || "").toUpperCase()} dari halaman link? Langsung tersimpan.`}
+          confirmText="HAPUS"
+          variant="danger"
+          loading={saving}
+          onConfirm={confirmDelete}
+          onCancel={() => { if (!saving) setDeleteTarget(null); }}
+        />,
+        document.body,
+      )}
     </div>
   );
 };
