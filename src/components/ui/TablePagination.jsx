@@ -24,7 +24,7 @@ const TablePagination = ({ C, page, totalPages, onPageChange, loading, pageSize,
               {PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
             </select>
           </label>
-          <span aria-live="polite">{rowCount ? `${offset + 1}–${offset + rowCount} dari ` : ""}{totalRows} {unit === "ID" ? unit : unit.toLowerCase()}</span>
+          <span aria-live="polite">{rowCount ? `${offset + 1}–${offset + rowCount} dari ` : ""}{totalRows} {unit === "ID" || unit === "VIP" ? unit : unit.toLowerCase()}</span>
         </>
       )}
       <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>

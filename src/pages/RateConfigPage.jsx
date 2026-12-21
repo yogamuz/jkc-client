@@ -26,7 +26,7 @@ const rateSections = [
   { key: "montage", label: "MONTAGE", accent: serviceTabAccents.montage },
   { key: "rising", label: "RISING STAR", accent: serviceTabAccents.rising },
   { key: "settings", label: "PENGATURAN SEASON", accent: "#94A3B8" },
-  { key: "history", label: "HISTORY RATE", accent: "#F472B6" },
+  { key: "history", label: "HISTORY RATE", accent: "#C8475A" },
 ];
 const packageSections = [
   { key: "rising", field: "risingTiers", title: "RISING STAR" },

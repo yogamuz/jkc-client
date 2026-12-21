@@ -97,3 +97,13 @@ export const uploadSpenderAvatar = (id, file) => {
     body: formData,
   }).then(handle);
 };
+
+// ── VIP (owner) ──────────────────────────────────────────────
+export const getVips = () => apiFetch("/api/vips");
+export const createVip = (body) =>
+  apiFetch("/api/vips", { method: "POST", body: JSON.stringify(body) });
+export const updateVip = (id, body) =>
+  apiFetch(`/api/vips/${id}`, { method: "PATCH", body: JSON.stringify(body) });
+export const deleteVip = (id) => apiFetch(`/api/vips/${id}`, { method: "DELETE" });
+export const updateVipMatchPrice = (matchPrice) =>
+  apiFetch("/api/vips/match-price", { method: "PUT", body: JSON.stringify({ matchPrice }) });

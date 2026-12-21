@@ -6,6 +6,7 @@ import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import ConfirmModal from "../components/ui/ConfirmModal";
 import DatePicker from "../components/ui/DatePicker";
+import FilterResetButton from "../components/ui/FilterResetButton";
 import { useTheme } from "../context/ThemeContext";
 import { cell, getInputS, glow, tableAction, tableFrame, tableHeader, tableRow, useDataPageColors } from "../constants/dataPage.constants";
 import { getAccountActivity, setAdminFeePaid, setAllAdminFeesPaid } from "../services/authService";
@@ -316,7 +317,7 @@ const AccountActivityPage = ({ section, accountId, tableOnly = false, paymentSea
                   </select>
                 </label>
                 {(filter || season || dateFiltered) && (
-                  <button type="button" style={{ ...tableAction(C, C.magenta), height: controlSize.height }}
+                  <FilterResetButton C={C}
                     onClick={() => {
                       setPage(1);
                       setFilter("");
@@ -324,9 +325,7 @@ const AccountActivityPage = ({ section, accountId, tableOnly = false, paymentSea
                       setDateFrom("");
                       setDateTo("");
                     }}
-                  >
-                    RESET
-                  </button>
+                  />
                 )}
               </div>
               {visibleRows.length === 0 ? (

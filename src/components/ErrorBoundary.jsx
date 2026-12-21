@@ -18,7 +18,7 @@ export default class ErrorBoundary extends Component {
         style={{
           padding: "2rem",
           fontFamily: "'Courier New', monospace",
-          color: "#FF3CAC",
+          color: "#C8475A",
           fontSize: "0.8rem",
           lineHeight: 1.6,
         }}
@@ -34,8 +34,8 @@ export default class ErrorBoundary extends Component {
           style={{
             marginTop: "1rem",
             background: "transparent",
-            border: "1px solid #FF3CAC",
-            color: "#FF3CAC",
+            border: "1px solid #C8475A",
+            color: "#C8475A",
             padding: "0.4rem 1rem",
             fontFamily: "'Courier New', monospace",
             fontWeight: 900,

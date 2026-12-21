@@ -9,7 +9,7 @@ const darkColors = {
   border: "#2A2A2E",
   yellow: "#FFE600",
   cyan: "#00E5FF",
-  magenta: "#FF3CAC",
+  magenta: "#C8475A",
   green: "#39FF14",
   text: "#E8E8E8",
   muted: "#A8A8B2",
@@ -20,7 +20,7 @@ const darkColors = {
   yellowBg: "rgba(255,230,0,0.08)",
   cyanBg: "rgba(0,229,255,0.08)",
   greenBg: "rgba(57,255,20,0.08)",
-  magentaBg: "rgba(255,60,172,0.08)",
+  magentaBg: "rgba(200,71,90,0.08)",
 };
 
 const lightColors = {
@@ -31,7 +31,7 @@ const lightColors = {
   border: "#1A1A1A",
   yellow: "#B8860B",
   cyan: "#0089A0",
-  magenta: "#CC2E89",
+  magenta: "#8B1A2B",
   green: "#1F9D2E",
   text: "#1A1A1A",
   muted: "#5C5C62",
@@ -42,7 +42,7 @@ const lightColors = {
   yellowBg: "rgba(184,134,11,0.16)",
   cyanBg: "rgba(0,137,160,0.16)",
   greenBg: "rgba(31,157,46,0.16)",
-  magentaBg: "rgba(204,46,137,0.16)",
+  magentaBg: "rgba(139,26,43,0.16)",
 };
 
 export const getColors = (theme) =>

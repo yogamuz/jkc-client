@@ -3,6 +3,8 @@ import { lazy, Suspense, useState, useEffect } from "react";
 import SoftAurora from "./components/SoftAurora";
 import Sidebar from "./components/ui/Sidebar";
 import ThemeToggle from "./components/ui/sidebar/ThemeToggle";
+import LanguageToggle from "./components/ui/sidebar/LanguageToggle";
+import { useDomTranslation } from "./i18n/language";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { useSidebarColors } from "./components/ui/sidebar/SidebarTokens";
 import { useDataPageColors } from "./constants/dataPage.constants";
@@ -31,6 +33,7 @@ const AuditLogPage = lazy(() => import("./pages/AuditLogPage"));
 const WorkerRegistryPage = lazy(() => import("./pages/WorkerRegistryPage"));
 const SiteSettingsPage = lazy(() => import("./pages/SiteSettingsPage"));
 const SpendersPage = lazy(() => import("./pages/SpendersPage"));
+const VipPage = lazy(() => import("./pages/VipPage"));
 
 // ── Pemetaan nama halaman (state lama) <-> segmen URL ─────
 const AccountActivityPage = lazy(() => import("./pages/AccountActivityPage"));
@@ -51,6 +54,7 @@ const PAGE_PATH = {
   workerRegistry: "worker-registry",
   siteSettings: "site-settings",
   spenders: "spenders",
+  vip: "vip",
 };
 const PATH_PAGE = Object.fromEntries(
   Object.entries(PAGE_PATH).map(([page, seg]) => [seg, page]),
@@ -189,6 +193,8 @@ const AnalyticsHub = ({ season, seasons, isOwner }) => {
 
 function AdminApp() {
   const { user, setUser, checkSession, logout } = useAuth();
+  // Bahasa ID/EN hanya untuk dashboard setelah login (halaman publik & login tetap Indonesia)
+  useDomTranslation(Boolean(user));
   const { seasons, fetchAll, loading: seasonsLoading } = useSeason();
   const location = useLocation();
   const navigate = useNavigate();
@@ -461,6 +467,8 @@ function AdminApp() {
         return user.role === "owner" ? <SiteSettingsPage /> : <AccessDenied />;
       case "spenders":
         return user.role === "owner" ? <SpendersPage /> : <AccessDenied />;
+      case "vip":
+        return user.role === "owner" ? <VipPage /> : <AccessDenied />;
       default:
         return <NotFoundInApp />;
     }
@@ -570,6 +578,7 @@ function AdminApp() {
             >
               ☰
             </button>
+            <LanguageToggle />
             <ThemeToggle iconOnly />
           </div>
           <ErrorBoundary key={activePage}>

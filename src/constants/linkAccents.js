@@ -1,7 +1,7 @@
 export const linkAccents = [
   { value: "yellow", label: "Kuning", light: "#B8860B", dark: "#FFE600" },
   { value: "cyan", label: "Cyan", light: "#0089A0", dark: "#00E5FF" },
-  { value: "pink", label: "Pink", light: "#CC2E89", dark: "#FF3CAC" },
+  { value: "pink", label: "Maroon", light: "#8B1A2B", dark: "#C8475A" },
   { value: "green", label: "Hijau", light: "#1F9D2E", dark: "#39FF14" },
 ];
 

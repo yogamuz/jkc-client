@@ -9,11 +9,14 @@ import {
   UserRound,
   Globe,
   Trophy,
+  Crown,
   ChevronDown,
   ChevronRight,
+  Undo2,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSidebarColors } from "./SidebarTokens";
+import { useTheme } from "../../../context/ThemeContext";
 import SeasonNameEditor from "../../DataPages/SeasonNameEditor";
 
 // Klik biasa tetap SPA; Ctrl/Cmd/Shift/klik tengah dibiarkan ke browser (tab baru)
@@ -22,6 +25,38 @@ const linkClick = (e, fn) => {
   e.preventDefault();
   fn();
 };
+
+// Urutan menu bisa diatur sendiri; disimpan per akun di browser ini.
+const navOrderKey = (user) => `jokicalm_nav_order_${user?.id || user?._id || user?.username || "me"}`;
+const readOrder = (key) => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    return Array.isArray(saved) ? saved : null;
+  } catch {
+    return null;
+  }
+};
+// Item yang tersimpan dipakai sesuai urutan simpanan; menu baru (belum tersimpan) ditaruh di akhir.
+const applyOrder = (items, order) => {
+  if (!order) return items;
+  const rank = new Map(order.map((key, i) => [key, i]));
+  return items
+    .map((item, i) => ({ item, i }))
+    .sort((a, b) => (rank.get(a.item.key) ?? order.length + a.i) - (rank.get(b.item.key) ?? order.length + b.i))
+    .map(({ item }) => item);
+};
+
+// Kursor sarung tangan (grab/grabbing) warna biru (cyan tema terang) untuk mode terang,
+// karena kursor bawaan berwarna putih dan kurang terlihat di latar terang.
+const gloveCursor = (closed, fallback) => {
+  const top = closed ? [12, 11, 11, 12.5] : [9, 6.5, 6, 8];
+  const d = `M9 18V${top[0]}a1.5 1.5 0 0 1 3 0V14V${top[1]}a1.5 1.5 0 0 1 3 0V14V${top[2]}a1.5 1.5 0 0 1 3 0V14V${top[3]}`
+    + "a1.5 1.5 0 0 1 3 0V20c0 5-3 8-7.5 8h-1.5c-3 0-4.5-1.5-6-3.5L3.5 19a1.6 1.6 0 0 1 2.6-1.9L9 20Z";
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='20' height='23' viewBox='0 0 28 32'><path d='${d}' `
+    + "fill='#0089A0' stroke='#1A1A1A' stroke-width='1.4' stroke-linejoin='round'/></svg>";
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 10 11, ${fallback}`;
+};
+const GLOVE_LIGHT = { grab: gloveCursor(false, "grab"), grabbing: gloveCursor(true, "grabbing") };
 
 const SidebarNav = ({
   activePage,
@@ -34,7 +69,20 @@ const SidebarNav = ({
   onOpenManageAdmin,
 }) => {
   const C = useSidebarColors();
+  const { theme } = useTheme();
   const [dataOpen, setDataOpen] = useState(true);
+  const orderKey = navOrderKey(user);
+  const [order, setOrder] = useState(() => readOrder(orderKey));
+  // Riwayat urutan sebelumnya (untuk undo), berlaku selama halaman terbuka
+  const [history, setHistory] = useState([]);
+  // Mode atur (seperti iPhone): tahan menu ±0,5 detik -> semua menu bergoyang,
+  // menu bisa diseret ke mana saja dan menu lain bergeser memberi tempat.
+  const [arranging, setArranging] = useState(false);
+  const [drag, setDrag] = useState(null); // { from, to, dy, height }
+  const navRef = useRef(null);
+  const itemEls = useRef(new Map());
+  const press = useRef(null);
+  const suppressClick = useRef(false);
 
   const navItemStyle = (isActive) => ({
     display: "flex",
@@ -70,10 +118,12 @@ const SidebarNav = ({
     }
   };
 
-  return (
-    <nav style={{ flex: 1, padding: "0.5rem 0" }}>
-      {user?.role !== "worker" && <>
-      {/* Dashboard */}
+  // Default (urutan awal): menu admin/owner dulu, lalu menu pribadi (Order Saya, ID Saya, Profile)
+  const allItems = [
+    {
+      key: "dashboard",
+      show: Boolean(user?.role !== "worker"),
+      node: (
       <a
         href="/admin/dashboard"
         onClick={(e) => linkClick(e, () => onNavigate("dashboard"))}
@@ -84,8 +134,12 @@ const SidebarNav = ({
         <LayoutDashboard size={14} strokeWidth={2} />
         {user?.role === "admin" ? "Rate Harga" : "Dashboard"}
       </a>
-
-      {/* Data — collapsible */}
+      ),
+    },
+    {
+      key: "data",
+      show: Boolean(user?.role !== "worker"),
+      node: (
       <div>
         <button
           onClick={() => setDataOpen((v) => !v)}
@@ -238,8 +292,12 @@ const SidebarNav = ({
           </div>
         )}
       </div>
-
-      {/* Workers */}
+      ),
+    },
+    {
+      key: "workers",
+      show: Boolean(user?.role !== "worker"),
+      node: (
       <a
         href="/admin/workers"
         onClick={(e) => linkClick(e, () => onNavigate("workers"))}
@@ -250,8 +308,12 @@ const SidebarNav = ({
         <Users size={14} strokeWidth={2} />
         Workers
       </a>
-      {/* Analytics — owner only */}
-      {user?.role === "owner" && (
+      ),
+    },
+    {
+      key: "analytics",
+      show: Boolean(user?.role !== "worker" && user?.role === "owner"),
+      node: (
         <a
           href="/admin/analytics"
           onClick={(e) => linkClick(e, () => onNavigate("analytics"))}
@@ -262,10 +324,12 @@ const SidebarNav = ({
           <BarChart2 size={14} strokeWidth={2} />
           Analytics
         </a>
-      )}
-
-      {/* Rate Config — owner only */}
-      {user?.role === "owner" && (
+      ),
+    },
+    {
+      key: "rates",
+      show: Boolean(user?.role !== "worker" && user?.role === "owner"),
+      node: (
         <a
           href="/admin/rates"
           onClick={(e) => linkClick(e, () => onNavigate("rates"))}
@@ -276,10 +340,12 @@ const SidebarNav = ({
           <SlidersHorizontal size={14} strokeWidth={2} />
           Rate Config
         </a>
-      )}
-
-      {/* Audit Log — owner only */}
-      {user?.role === "owner" && (
+      ),
+    },
+    {
+      key: "auditLog",
+      show: Boolean(user?.role !== "worker" && user?.role === "owner"),
+      node: (
         <a
           href="/admin/audit-log"
           onClick={(e) => linkClick(e, () => onNavigate("auditLog"))}
@@ -290,10 +356,12 @@ const SidebarNav = ({
           <History size={14} strokeWidth={2} />
           Audit Log
         </a>
-      )}
-
-      {/* Kelola Worker — owner only */}
-      {user?.role === "owner" && (
+      ),
+    },
+    {
+      key: "workerRegistry",
+      show: Boolean(user?.role !== "worker" && user?.role === "owner"),
+      node: (
         <a
           href="/admin/worker-registry"
           onClick={(e) => linkClick(e, () => onNavigate("workerRegistry"))}
@@ -304,10 +372,12 @@ const SidebarNav = ({
           <UserCheck size={14} strokeWidth={2} />
           Kelola Worker
         </a>
-      )}
-
-      {/* Top Spender — owner only */}
-      {user?.role === "owner" && (
+      ),
+    },
+    {
+      key: "spenders",
+      show: Boolean(user?.role !== "worker" && user?.role === "owner"),
+      node: (
         <a
           href="/admin/spenders"
           onClick={(e) => linkClick(e, () => onNavigate("spenders"))}
@@ -318,10 +388,28 @@ const SidebarNav = ({
           <Trophy size={14} strokeWidth={2} />
           Top Spender
         </a>
-      )}
-
-      {/* Halaman Harga — owner only */}
-      {user?.role === "owner" && (
+      ),
+    },
+    {
+      key: "vip",
+      show: Boolean(user?.role !== "worker" && user?.role === "owner"),
+      node: (
+        <a
+          href="/admin/vip"
+          onClick={(e) => linkClick(e, () => onNavigate("vip"))}
+          style={navItemStyle(activePage === "vip")}
+          onMouseEnter={(e) => hoverOn(e, activePage === "vip")}
+          onMouseLeave={(e) => hoverOff(e, activePage === "vip")}
+        >
+          <Crown size={14} strokeWidth={2} />
+          VIP
+        </a>
+      ),
+    },
+    {
+      key: "siteSettings",
+      show: Boolean(user?.role !== "worker" && user?.role === "owner"),
+      node: (
         <a
           href="/admin/site-settings"
           onClick={(e) => linkClick(e, () => onNavigate("siteSettings"))}
@@ -332,9 +420,12 @@ const SidebarNav = ({
           <Globe size={14} strokeWidth={2} />
           Halaman Harga
         </a>
-      )}
-
-      {user?.role === "owner" && (
+      ),
+    },
+    {
+      key: "admins",
+      show: Boolean(user?.role !== "worker" && user?.role === "owner"),
+      node: (
         <a
           href="/admin/admins"
           onClick={(e) => linkClick(e, onOpenManageAdmin)}
@@ -345,27 +436,252 @@ const SidebarNav = ({
           <Users size={14} strokeWidth={2} />
           Account
         </a>
-      )}
-      </>}
-
-      {/* Menu pribadi — setelah menu admin: Order Saya, ID Saya, lalu Profile */}
-      {user?.workerAccess && (
+      ),
+    },
+    {
+      key: "myWork",
+      show: Boolean(user?.workerAccess),
+      node: (
         <a href="/admin/my-work" onClick={(event) => linkClick(event, () => onNavigate("myWork"))} style={navItemStyle(activePage === "myWork")}>
           <Users size={14} strokeWidth={2} />
           Order Saya
         </a>
-      )}
-      {user?.role === "admin" && (
+      ),
+    },
+    {
+      key: "myAdminIds",
+      show: Boolean(user?.role === "admin"),
+      node: (
         <a href="/admin/my-admin-ids" onClick={(event) => linkClick(event, () => onNavigate("myAdminIds"))} style={navItemStyle(activePage === "myAdminIds")}>
           <Database size={14} strokeWidth={2} />
           ID SAYA
         </a>
-      )}
-      {user?.workerAccess && user?.workerId && (
+      ),
+    },
+    {
+      key: "profile",
+      show: Boolean(user?.workerAccess && user?.workerId),
+      node: (
         <a href="/admin/profile" onClick={(event) => linkClick(event, () => onNavigate("profile"))} style={navItemStyle(activePage === "profile")}>
           <UserRound size={14} strokeWidth={2} />
           Profile
         </a>
+      ),
+    },
+  ];
+  const visible = allItems.filter((item) => item.show);
+  const items = applyOrder(visible, order);
+
+  const writeOrder = (keys) => {
+    setOrder(keys);
+    try {
+      if (keys) localStorage.setItem(orderKey, JSON.stringify(keys));
+      else localStorage.removeItem(orderKey);
+    } catch { /* storage tidak tersedia */ }
+  };
+  const saveOrder = (next) => {
+    setHistory((h) => [...h, order]); // simpan urutan sebelum diubah
+    writeOrder(next.map((item) => item.key));
+  };
+  const moveItem = (from, to) => {
+    if (to < 0 || to >= items.length || from === to) return;
+    const next = [...items];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    saveOrder(next);
+  };
+  // Undo: kembali ke urutan sebelum perubahan terakhir
+  const undoOrder = () => {
+    if (!history.length) return;
+    writeOrder(history[history.length - 1]);
+    setHistory((h) => h.slice(0, -1));
+  };
+
+  const LONG_PRESS_MS = 450;
+  const MOVE_TOLERANCE = 8;
+
+  // Cegah halaman ikut scroll (sentuhan) selama menu diseret
+  const blockTouchScroll = (e) => e.preventDefault();
+
+  const finishPress = () => {
+    const p = press.current;
+    if (!p) return;
+    clearTimeout(p.timer);
+    window.removeEventListener("pointermove", p.onMove);
+    window.removeEventListener("pointerup", p.onUp);
+    window.removeEventListener("pointercancel", p.onCancel);
+    document.removeEventListener("touchmove", blockTouchScroll);
+    press.current = null;
+  };
+
+  const beginDrag = (p) => {
+    p.dragging = true;
+    p.rects = items.map((it) => itemEls.current.get(it.key)?.getBoundingClientRect());
+    suppressClick.current = true;
+    document.addEventListener("touchmove", blockTouchScroll, { passive: false });
+    setArranging(true);
+    setDrag({ from: p.index, to: p.index, dy: 0, height: p.rects[p.index]?.height || 0 });
+  };
+
+  const onPointerDown = (e, index) => {
+    if (e.button !== 0 || press.current) return;
+    const p = { index, startX: e.clientX, startY: e.clientY, dragging: false, timer: null };
+    p.onMove = (ev) => {
+      const dx = ev.clientX - p.startX;
+      const dy = ev.clientY - p.startY;
+      if (!p.dragging) {
+        if (Math.hypot(dx, dy) < MOVE_TOLERANCE) return;
+        // Belum mode atur: bergerak sebelum ditahan lama = scroll/klik biasa
+        if (!arranging) return finishPress();
+        beginDrag(p);
+      }
+      // Posisi tujuan: banyaknya menu lain yang titik tengahnya di atas titik tengah menu yang diseret
+      const r = p.rects[p.index];
+      const center = r.top + r.height / 2 + dy;
+      let to = 0;
+      p.rects.forEach((rect, i) => {
+        if (i !== p.index && rect && rect.top + rect.height / 2 < center) to += 1;
+      });
+      p.to = to;
+      setDrag((d) => d && { ...d, dy, to });
+    };
+    p.onUp = () => {
+      if (p.dragging) {
+        moveItem(p.index, p.to ?? p.index);
+        setDrag(null);
+        // click (kalau ada) terjadi sebelum timer ini; setelahnya klik normal lagi
+        setTimeout(() => { suppressClick.current = false; }, 0);
+      }
+      finishPress();
+    };
+    p.onCancel = () => {
+      setDrag(null);
+      suppressClick.current = false;
+      finishPress();
+    };
+    if (!arranging) {
+      p.timer = setTimeout(() => {
+        navigator.vibrate?.(15); // getar singkat di HP yang mendukung
+        beginDrag(p);
+      }, LONG_PRESS_MS);
+    }
+    press.current = p;
+    window.addEventListener("pointermove", p.onMove);
+    window.addEventListener("pointerup", p.onUp);
+    window.addEventListener("pointercancel", p.onCancel);
+  };
+
+  // Klik setelah menyeret / saat mode atur tidak dianggap klik menu
+  // (hanya untuk item menu; tombol SELESAI & reset tetap bisa diklik)
+  const onClickCapture = (e) => {
+    if (!e.target.closest?.("[data-nav-item]")) return;
+    if (suppressClick.current || arranging) {
+      e.preventDefault();
+      e.stopPropagation();
+      suppressClick.current = false;
+    }
+  };
+
+  // Keluar mode atur: klik di luar menu atau tekan Esc
+  useEffect(() => {
+    if (!arranging) { suppressClick.current = false; return; }
+    const onOutside = (e) => { if (!navRef.current?.contains(e.target)) setArranging(false); };
+    const onKey = (e) => { if (e.key === "Escape") setArranging(false); };
+    document.addEventListener("pointerdown", onOutside);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onOutside);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [arranging]);
+
+  useEffect(() => () => finishPress(), []);
+
+  // Geser menu lain memberi tempat untuk menu yang sedang diseret
+  const shiftFor = (i) => {
+    if (!drag || i === drag.from) return 0;
+    if (drag.from < drag.to && i > drag.from && i <= drag.to) return -drag.height;
+    if (drag.from > drag.to && i >= drag.to && i < drag.from) return drag.height;
+    return 0;
+  };
+
+  const doneBtn = {
+    display: "flex", alignItems: "center", justifyContent: "center", flex: 1, padding: "0.45rem",
+    background: "transparent", border: `1px solid ${C.yellow}`, color: C.yellow,
+    fontFamily: "'Courier New', monospace", fontSize: "0.6rem", fontWeight: 900, letterSpacing: "1.5px", cursor: "pointer",
+  };
+
+  return (
+    <nav ref={navRef} onClickCapture={onClickCapture}
+      style={{ flex: 1, padding: "0.5rem 0", userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }}>
+      <style>{`
+        @keyframes jcNavWiggle { 0%,100% { transform: rotate(-0.6deg); } 50% { transform: rotate(0.6deg); } }
+        .jc-nav-wiggle { animation: jcNavWiggle 0.28s ease-in-out infinite; transform-origin: 50% 50%; }
+        .jc-nav-wiggle:nth-child(2n) { animation-delay: -0.14s; animation-duration: 0.3s; }
+        @media (prefers-reduced-motion: reduce) { .jc-nav-wiggle { animation: none; } }
+      `}</style>
+      {items.map((item, index) => {
+        const dragging = drag && drag.from === index;
+        return (
+          <div
+            key={item.key}
+            ref={(el) => (el ? itemEls.current.set(item.key, el) : itemEls.current.delete(item.key))}
+            onPointerDown={(e) => onPointerDown(e, index)}
+            onContextMenu={(e) => { if (press.current || arranging) e.preventDefault(); }}
+            onDragStart={(e) => e.preventDefault()}
+            data-nav-item=""
+            title={arranging ? undefined : "Tahan untuk mengatur urutan menu (keyboard: Alt + ↑/↓)"}
+            onKeyDown={(e) => {
+              if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+              e.preventDefault();
+              moveItem(index, index + (e.key === "ArrowUp" ? -1 : 1));
+            }}
+            style={{
+              position: "relative",
+              zIndex: dragging ? 5 : 1,
+              touchAction: arranging ? "none" : "auto",
+              transform: dragging
+                ? `translateY(${drag.dy}px) scale(1.03)`
+                : `translateY(${shiftFor(index)}px)`,
+              transition: dragging || !drag ? "none" : "transform 0.2s ease",
+              boxShadow: dragging ? "0 10px 24px rgba(0,0,0,0.35)" : "none",
+              background: dragging ? C.bgHover : "transparent",
+              cursor: arranging
+                ? (theme === "light" ? GLOVE_LIGHT : { grab: "grab", grabbing: "grabbing" })[dragging ? "grabbing" : "grab"]
+                : undefined,
+            }}
+          >
+            {/* Menu bergoyang saat mode atur; selama itu menu tidak bisa diklik */}
+            <div className={arranging && !dragging ? "jc-nav-wiggle" : undefined}
+              aria-hidden={arranging || undefined} style={{ pointerEvents: arranging ? "none" : "auto" }}>
+              {item.node}
+            </div>
+          </div>
+        );
+      })}
+
+      {/* Petunjuk & tombol di bawah, supaya posisi menu tidak bergeser saat mode atur dimulai */}
+      {arranging && (
+        <div role="status" style={{
+          padding: "0.75rem 1.25rem 0", fontFamily: "'Courier New', monospace", fontSize: "0.58rem",
+          fontWeight: 700, letterSpacing: "1px", color: C.muted,
+        }}>
+          Seret menu untuk mengubah urutan.
+        </div>
+      )}
+      {arranging && (
+        <div style={{ display: "flex", gap: 6, padding: "0.5rem 1.25rem 0.25rem" }}>
+          <button type="button" onClick={() => setArranging(false)} style={doneBtn}>SELESAI</button>
+          {history.length > 0 && (
+            <button type="button" title="Undo perubahan terakhir" aria-label="Undo perubahan terakhir" onClick={undoOrder}
+              style={{
+                display: "inline-flex", alignItems: "center", justifyContent: "center", width: 32, padding: 0,
+                background: "transparent", border: `1px solid ${C.magenta}`, color: C.magenta, cursor: "pointer", flexShrink: 0,
+              }}>
+              <Undo2 size={14} strokeWidth={2.25} />
+            </button>
+          )}
+        </div>
       )}
     </nav>
   );

@@ -135,15 +135,15 @@ const Sidebar = ({
               alignItems: "center",
               justifyContent: "center",
               gap: "0.5rem",
-              boxShadow: `0 0 8px rgba(255,60,172,0.2)`,
+              boxShadow: `0 0 8px rgba(200,71,90,0.2)`,
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.background = "rgba(255,60,172,0.1)";
-              e.currentTarget.style.boxShadow = `0 0 14px rgba(255,60,172,0.4)`;
+              e.currentTarget.style.background = "rgba(200,71,90,0.1)";
+              e.currentTarget.style.boxShadow = `0 0 14px rgba(200,71,90,0.4)`;
             }}
             onMouseLeave={(e) => {
               e.currentTarget.style.background = "transparent";
-              e.currentTarget.style.boxShadow = `0 0 8px rgba(255,60,172,0.2)`;
+              e.currentTarget.style.boxShadow = `0 0 8px rgba(200,71,90,0.2)`;
             }}
           >
             <LogOut size={12} strokeWidth={2} />

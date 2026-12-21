@@ -35,7 +35,7 @@ const LoginPage = ({ onLoginSuccess }) => {
         glowRadius={40}
         glowIntensity={1.2}
         coneSpread={25}
-        colors={["#A6C8FF", "#5227FF", "#FF9FFC"]}
+        colors={["#A6C8FF", "#5227FF", "#E8707F"]}
         className="w-80"
       >
         <div

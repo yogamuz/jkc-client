@@ -208,7 +208,7 @@ const WorkersPage = ({
       {error && (
         <div
           style={{
-            background: "rgba(255,60,172,0.06)",
+            background: "rgba(200,71,90,0.06)",
             border: `1px solid ${C.magenta}`,
             padding: "0.75rem 1.25rem",
             color: C.magenta,

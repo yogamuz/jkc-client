@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import DatePicker from "../components/ui/DatePicker";
+import FilterResetButton from "../components/ui/FilterResetButton";
 import AuditLogTable from "../components/AuditLog/AuditLogTable";
 import TablePagination from "../components/ui/TablePagination";
 import useAuditLog from "../hooks/useAuditLog";
-import { tableAction, useDataPageColors } from "../constants/dataPage.constants";
+import { useDataPageColors } from "../constants/dataPage.constants";
 
 const EMPTY_FILTERS = { entityType: "", actorRole: "admin", dateFrom: "", dateTo: "" };
 
@@ -147,9 +148,7 @@ const AuditLogPage = ({ accountId }) => {
           <span style={{ color: C.muted, fontFamily: "monospace", fontSize: "0.75rem" }}>—</span>
           <DatePicker value={dateTo} onChange={(value) => changeFilter("dateTo", value)} ariaLabel="Sampai tanggal" style={{ width: "140px" }} />
           {hasCustomFilters && (
-            <button type="button" onClick={() => setFilters(EMPTY_FILTERS)} style={tableAction(C, C.magenta)}>
-              RESET
-            </button>
+            <FilterResetButton C={C} onClick={() => setFilters(EMPTY_FILTERS)} />
           )}
         </div>
       </div>
@@ -157,7 +156,7 @@ const AuditLogPage = ({ accountId }) => {
       {error && (
         <div
           style={{
-            background: "rgba(255,60,172,0.06)",
+            background: "rgba(200,71,90,0.06)",
             border: `1px solid ${C.magenta}`,
             padding: "0.75rem 1.25rem",
             color: C.magenta,

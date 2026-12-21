@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Plus, RefreshCw, X } from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
+import FilterResetButton from "../components/ui/FilterResetButton";
 import useOrder from "../hooks/useOrder";
 import useRememberedDateFilter, { readRememberedDateFilter } from "../hooks/useRememberedDateFilter";
 import { useDataPageColors, glow, PAGE_SIZES } from "../constants/dataPage.constants";
@@ -232,27 +233,7 @@ const FilterBar = ({ filters, onChange, onReset, calendarFooter, lastFilterSumma
         </div>
 
         {/* Reset */}
-        {hasFilter && (
-          <button
-            onClick={onReset}
-            style={{
-              background: "transparent",
-              border: `1px solid ${C.magenta}`,
-              color: C.magenta,
-              padding: "5px 12px",
-              fontSize: "0.65rem",
-              fontWeight: 900,
-              letterSpacing: "1.5px",
-              cursor: "pointer",
-              fontFamily: "monospace",
-              display: "flex",
-              alignItems: "center",
-              gap: "4px",
-            }}
-          >
-            <X size={11} strokeWidth={2.5} /> RESET
-          </button>
-        )}
+        {hasFilter && <FilterResetButton C={C} onClick={onReset} />}
       </div>
     </div>
   );
@@ -740,7 +721,7 @@ const DataPage = ({
       {error && isOwner && (
         <div
           style={{
-            background: "rgba(255,60,172,0.06)",
+            background: "rgba(200,71,90,0.06)",
             border: `1px solid ${C.magenta}`,
             padding: "0.75rem 1.25rem",
             color: C.magenta,
