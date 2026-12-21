@@ -48,6 +48,9 @@ export const trackLinkClick = (label) => {
 export const getLinkClickStats = (days = 366, signal) =>
   apiFetch(`/api/site/link-clicks?days=${days}`, { signal });
 
+// Owner: hapus semua data klik halaman link
+export const resetLinkClickStats = () => apiFetch("/api/site/link-clicks", { method: "DELETE" });
+
 // Owner: pengaturan halaman publik
 export const getSiteSettings = () => apiFetch("/api/site/settings");
 export const updateSiteSettings = (body) =>

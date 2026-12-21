@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Trash2 } from "lucide-react";
+import { createPortal } from "react-dom";
+import ConfirmModal from "../components/ui/ConfirmModal";
 import { useDataPageColors, glow } from "../constants/dataPage.constants";
 import { useTheme } from "../context/ThemeContext";
 import CircuitBg from "../components/ui/CircuitBg";
@@ -8,7 +10,8 @@ import Section from "../components/Analytics/Section";
 import TrendChart from "../components/Analytics/TrendChart";
 import Empty from "../components/Analytics/Empty";
 import { summaryCardValue } from "../components/ui/summaryCard.styles";
-import { getLinkClickStats } from "../services/siteService";
+import { getLinkClickStats, getSiteSettings, resetLinkClickStats } from "../services/siteService";
+import { getLinkAccentColor } from "../constants/linkAccents";
 import { Skeleton } from "../components/ui/Skeleton";
 
 // Semua tanggal dari server berupa "YYYY-MM-DD" (WIB). Dihitung sebagai tanggal UTC
@@ -54,6 +57,50 @@ const GRANS = {
   },
 };
 
+// Inisial untuk tombol tanpa ikon: pricelist -> "PL", lainnya huruf depan 2 kata pertama
+const initialsOf = (label = "", type) => {
+  if (type === "pricelist") return "PL";
+  const words = label.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return "?";
+  return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
+};
+
+const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : null);
+
+// Ikon kecil tombol (gambar ikon tombol, atau lingkaran inisial dengan warna tombol)
+const LinkBadge = ({ meta, size = 22 }) =>
+  meta.iconUrl ? (
+    <img
+      src={meta.iconUrl}
+      alt=""
+      width={size}
+      height={size}
+      style={{ width: size, height: size, borderRadius: "50%", objectFit: "cover", flexShrink: 0, border: `1px solid ${meta.color}` }}
+    />
+  ) : (
+    <span
+      aria-hidden="true"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: "50%",
+        flexShrink: 0,
+        display: "inline-grid",
+        placeItems: "center",
+        border: `1px solid ${meta.color}`,
+        background: `${meta.color}22`,
+        color: meta.color,
+        fontSize: size * 0.4,
+        fontWeight: 900,
+        letterSpacing: 0,
+        lineHeight: 1,
+        fontFamily: "'Courier New', monospace",
+      }}
+    >
+      {meta.initials}
+    </span>
+  );
+
 const LinkClicksPage = () => {
   const C = useDataPageColors();
   const { theme } = useTheme();
@@ -63,6 +110,21 @@ const LinkClicksPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [tick, setTick] = useState(0);
+  const [siteLinks, setSiteLinks] = useState([]);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [resetMsg, setResetMsg] = useState("");
+  const isLight = theme === "light";
+
+  // Ikon & warna tiap tombol diambil dari pengaturan halaman link.
+  // Kalau gagal dimuat, halaman tetap jalan dengan warna netral + inisial.
+  useEffect(() => {
+    let active = true;
+    getSiteSettings()
+      .then((res) => { if (active) setSiteLinks(res.data?.links || []); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [tick]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -109,6 +171,24 @@ const LinkClicksPage = () => {
   }, [data, gran]);
 
   const g = GRANS[gran];
+
+  // label -> { color, iconUrl, initials }. Index warna otomatis dihitung dari urutan
+  // tombol yang tampil (sama seperti di halaman link).
+  const linkMeta = useMemo(() => {
+    const map = new Map();
+    siteLinks
+      .filter((l) => l.isVisible !== false)
+      .forEach((l, i) => {
+        map.set(l.label, {
+          color: getLinkAccentColor(l.accentColor, i, isLight),
+          iconUrl: safeUrl(l.iconUrl),
+          initials: initialsOf(l.label, l.type),
+        });
+      });
+    return map;
+  }, [siteLinks, isLight]);
+  const metaOf = (label) => linkMeta.get(label) || { color: C.muted, iconUrl: null, initials: initialsOf(label) };
+
   const series = useMemo(
     () => [...periods].reverse().map((p) => ({ value: p.total, label: g.short(p.date), fullLabel: g.full(p.date) })),
     [periods, g],
@@ -179,6 +259,22 @@ const LinkClicksPage = () => {
   });
 
   const fmtClicks = (v) => `${v.toLocaleString("id-ID")} klik`;
+  const allClicks = (data?.rows || []).reduce((sum, r) => sum + r.clicks, 0);
+
+  const handleReset = async () => {
+    setResetting(true);
+    setError("");
+    try {
+      await resetLinkClickStats();
+      setResetMsg("Data klik berhasil direset. Hitungan dimulai dari 0.");
+      setTick((t) => t + 1);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setResetting(false);
+      setConfirmReset(false);
+    }
+  };
 
   return (
     <div
@@ -233,25 +329,48 @@ const LinkClicksPage = () => {
           />
         </div>
 
-        <button
-          onClick={() => setTick((t) => t + 1)}
-          style={{
-            background: "transparent",
-            border: `1px solid ${C.border}`,
-            color: C.text,
-            padding: "6px 14px",
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-            gap: "6px",
-            fontWeight: 700,
-            fontSize: "0.7rem",
-            letterSpacing: "2px",
-            fontFamily: "'Courier New', monospace",
-          }}
-        >
-          <RefreshCw size={13} strokeWidth={2} /> REFRESH
-        </button>
+        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+          <button
+            onClick={() => setTick((t) => t + 1)}
+            style={{
+              background: "transparent",
+              border: `1px solid ${C.border}`,
+              color: C.text,
+              padding: "6px 14px",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              fontWeight: 700,
+              fontSize: "0.7rem",
+              letterSpacing: "2px",
+              fontFamily: "'Courier New', monospace",
+            }}
+          >
+            <RefreshCw size={13} strokeWidth={2} /> REFRESH
+          </button>
+          <button
+            onClick={() => { setResetMsg(""); setConfirmReset(true); }}
+            disabled={resetting || !allClicks}
+            style={{
+              background: "transparent",
+              border: `1px solid ${C.magenta}`,
+              color: C.magenta,
+              padding: "6px 14px",
+              cursor: resetting || !allClicks ? "not-allowed" : "pointer",
+              opacity: resetting || !allClicks ? 0.5 : 1,
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              fontWeight: 700,
+              fontSize: "0.7rem",
+              letterSpacing: "2px",
+              fontFamily: "'Courier New', monospace",
+            }}
+          >
+            <Trash2 size={13} strokeWidth={2} /> RESET
+          </button>
+        </div>
       </div>
 
       {/* Periode */}
@@ -276,6 +395,11 @@ const LinkClicksPage = () => {
         </span>
       </div>
 
+      {resetMsg && (
+        <p role="status" style={{ color: C.cyan, fontFamily: "monospace", position: "relative", zIndex: 1 }}>
+          ✓ {resetMsg}
+        </p>
+      )}
       {error && (
         <p role="alert" style={{ color: C.magenta, fontFamily: "monospace", position: "relative", zIndex: 1 }}>
           {error}
@@ -307,6 +431,45 @@ const LinkClicksPage = () => {
           <TrendChart data={series} color={C.green} fmt={(v) => String(Math.round(v))} />
         </Section>
 
+        <Section title={`KLIK PER TOMBOL — ${g.count} ${g.unit} TERAKHIR`} accent={C.cyan}>
+          {!labels.length ? (
+            <Empty />
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.7rem" }}>
+              {labels.map((l) => {
+                const meta = metaOf(l.label);
+                const pct = stats?.total ? (l.total / stats.total) * 100 : 0;
+                const maxTotal = labels[0].total || 1;
+                return (
+                  <div key={l.label} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: "0.35rem 0.75rem", alignItems: "center" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", minWidth: 0 }}>
+                      <LinkBadge meta={meta} />
+                      <span style={{ color: meta.color, fontFamily: "monospace", fontWeight: 900, fontSize: "0.75rem", letterSpacing: "1px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {l.label}
+                      </span>
+                    </div>
+                    <span style={{ fontFamily: "monospace", fontSize: "0.72rem", color: C.text, fontWeight: 700, whiteSpace: "nowrap" }}>
+                      {l.total.toLocaleString("id-ID")} <span style={{ color: C.muted, fontWeight: 400 }}>· {pct.toFixed(0)}%</span>
+                    </span>
+                    <div style={{ gridColumn: "1 / -1", height: "8px", background: C.trackBg }}>
+                      <div
+                        style={{
+                          width: `${(l.total / maxTotal) * 100}%`,
+                          minWidth: l.total ? "4px" : 0,
+                          height: "100%",
+                          background: meta.color,
+                          boxShadow: glow(theme, `0 0 8px ${meta.color}60`),
+                          transition: "width 0.4s ease",
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Section>
+
         <Section title={`RINCIAN PER TOMBOL — ${g.label}`} accent={C.yellow}>
           {!labels.length ? (
             <Empty />
@@ -316,9 +479,17 @@ const LinkClicksPage = () => {
                 <thead>
                   <tr style={{ borderBottom: `1px solid ${C.border}` }}>
                     <th style={th("left")}>PERIODE</th>
-                    {labels.map((l) => (
-                      <th key={l.label} style={th()}>{l.label}</th>
-                    ))}
+                    {labels.map((l) => {
+                      const meta = metaOf(l.label);
+                      return (
+                        <th key={l.label} style={{ ...th(), color: meta.color }}>
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
+                            <LinkBadge meta={meta} size={18} />
+                            {l.label}
+                          </span>
+                        </th>
+                      );
+                    })}
                     <th style={th()}>TOTAL</th>
                   </tr>
                 </thead>
@@ -347,6 +518,20 @@ const LinkClicksPage = () => {
           )}
         </Section>
       </div>
+
+      {confirmReset && createPortal(
+        <ConfirmModal
+          open
+          title="RESET KLIK LINK"
+          message={`Hapus semua data klik tombol (${allClicks.toLocaleString("id-ID")} klik)? Hitungan dimulai lagi dari 0 dan data yang dihapus tidak bisa dikembalikan.`}
+          confirmText="RESET"
+          variant="danger"
+          loading={resetting}
+          onConfirm={handleReset}
+          onCancel={() => { if (!resetting) setConfirmReset(false); }}
+        />,
+        document.body,
+      )}
 
       {loading && (
         <div
