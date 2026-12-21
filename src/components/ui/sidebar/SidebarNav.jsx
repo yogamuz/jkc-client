@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSidebarColors } from "./SidebarTokens";
 import { useTheme } from "../../../context/ThemeContext";
 import SeasonNameEditor from "../../DataPages/SeasonNameEditor";
+import { updateNavOrder } from "../../../services/authService";
 
 // Klik biasa tetap SPA; Ctrl/Cmd/Shift/klik tengah dibiarkan ke browser (tab baru)
 const linkClick = (e, fn) => {
@@ -26,7 +27,8 @@ const linkClick = (e, fn) => {
   fn();
 };
 
-// Urutan menu bisa diatur sendiri; disimpan per akun di browser ini.
+// Urutan menu bisa diatur sendiri; disimpan per akun di server (sama di semua device),
+// localStorage hanya cadangan agar menu langsung tampil.
 const navOrderKey = (user) => `jokicalm_nav_order_${user?.id || user?._id || user?.username || "me"}`;
 const readOrder = (key) => {
   try {
@@ -35,6 +37,13 @@ const readOrder = (key) => {
   } catch {
     return null;
   }
+};
+// Urutan yang disimpan selama sesi ini; data user dari login/getMe bisa lebih lama dari simpanan terakhir.
+const sessionOrders = new Map();
+const initialOrder = (user, key) => {
+  if (sessionOrders.has(key)) return sessionOrders.get(key);
+  if (Array.isArray(user?.navOrder)) return user.navOrder;
+  return readOrder(key);
 };
 // Item yang tersimpan dipakai sesuai urutan simpanan; menu baru (belum tersimpan) ditaruh di akhir.
 const applyOrder = (items, order) => {
@@ -72,7 +81,7 @@ const SidebarNav = ({
   const { theme } = useTheme();
   const [dataOpen, setDataOpen] = useState(true);
   const orderKey = navOrderKey(user);
-  const [order, setOrder] = useState(() => readOrder(orderKey));
+  const [order, setOrder] = useState(() => initialOrder(user, orderKey));
   // Riwayat urutan sebelumnya (untuk undo), berlaku selama halaman terbuka
   const [history, setHistory] = useState([]);
   // Mode atur (seperti iPhone): tahan menu ±0,5 detik -> semua menu bergoyang,
@@ -472,13 +481,31 @@ const SidebarNav = ({
   const visible = allItems.filter((item) => item.show);
   const items = applyOrder(visible, order);
 
-  const writeOrder = (keys) => {
-    setOrder(keys);
+  const writeLocal = (keys) => {
     try {
       if (keys) localStorage.setItem(orderKey, JSON.stringify(keys));
       else localStorage.removeItem(orderKey);
     } catch { /* storage tidak tersedia */ }
   };
+  const writeOrder = (keys) => {
+    setOrder(keys);
+    sessionOrders.set(orderKey, keys);
+    writeLocal(keys);
+    // [] = urutan default (null di server berarti belum pernah diatur)
+    updateNavOrder(keys || []).catch(() => { /* gagal simpan ke server: tetap tersimpan di browser ini */ });
+  };
+
+  // Sinkron saat login: urutan dari akun menimpa cadangan lokal; urutan lama
+  // yang hanya ada di browser ini diunggah sekali ke akun.
+  useEffect(() => {
+    if (sessionOrders.has(orderKey)) return;
+    if (Array.isArray(user?.navOrder)) {
+      writeLocal(user.navOrder.length ? user.navOrder : null);
+    } else if (user?.navOrder === null && order?.length) {
+      updateNavOrder(order).catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orderKey]);
   const saveOrder = (next) => {
     setHistory((h) => [...h, order]); // simpan urutan sebelum diubah
     writeOrder(next.map((item) => item.key));

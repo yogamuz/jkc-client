@@ -22,6 +22,12 @@ export const getMe = (signal) => apiFetch("/api/auth/me", { signal });
 export const logoutUser = () =>
   apiFetch("/api/auth/logout", { method: "POST" });
 
+export const updateNavOrder = (navOrder) =>
+  apiFetch("/api/auth/me/nav-order", {
+    method: "PATCH",
+    body: JSON.stringify({ navOrder }),
+  });
+
 export const getUsers = () => apiFetch("/api/auth/users");
 
 export const createUser = ({ username, password, role, workerId, workerAccess }) =>
