@@ -46,7 +46,7 @@ input, select, textarea {
 /* Halaman Script Konten: semua kolom sejajar dan sama ukurannya */
 .script-konten-actions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.5rem;
   flex: 1 1 min(480px, 100%);
   min-width: 0;
@@ -99,6 +99,15 @@ input, select, textarea {
     grid-template-columns: 1fr 1fr;
   }
   .script-konten-history > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .script-konten-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+  .script-konten-actions > input {
     grid-column: 1 / -1;
   }
 }

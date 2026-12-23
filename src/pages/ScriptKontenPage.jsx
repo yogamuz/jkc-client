@@ -1,11 +1,11 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Check, Download, Plus, RotateCcw, Save, Trash2, Undo2 } from "lucide-react";
+import { Check, FileText, Mic, Plus, RotateCcw, Save, Trash2, Undo2 } from "lucide-react";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import ConfirmModal from "../components/ui/ConfirmModal";
 import { useDataPageColors } from "../constants/dataPage.constants";
-import { buildScriptPdf, createBubble, exportScriptPdf, purgeBubbles, restoreBubbles, softDelete } from "../components/ScriptKonten/scriptKonten.utils";
+import { buildScriptPdf, createBubble, exportAudioPdf, exportScriptPdf, purgeBubbles, restoreBubbles, softDelete } from "../components/ScriptKonten/scriptKonten.utils";
 import useScriptDraft from "../components/ScriptKonten/useScriptDraft";
 
 const SCRIPT_PATH = "/admin/script-konten";
@@ -63,10 +63,10 @@ const ScriptKontenPage = ({ accountId }) => {
   // Undo mengembalikan hapusan terakhir; "Script baru" menghapus banyak bubble sekaligus dengan waktu yang sama.
   const undoDelete = () => restore(deleted.filter((b) => b.deletedAt === deleted[0].deletedAt));
 
-  const handleExport = async () => {
+  const handleExport = async (exportPdf) => {
     setError("");
     try {
-      await exportScriptPdf(contact.trim(), bubbles);
+      await exportPdf(contact.trim(), bubbles);
     } catch (err) {
       setError(`Gagal export PDF: ${err.message}`);
     }
@@ -171,8 +171,11 @@ const ScriptKontenPage = ({ accountId }) => {
               <button type="button" onClick={undoDelete} disabled={!deleted.length} style={buttonStyle(C.cyan, !deleted.length)}>
                 <Undo2 size={14} /> UNDO HAPUS
               </button>
-              <button type="button" onClick={handleExport} disabled={!canExport} style={buttonStyle(C.yellow, !canExport)}>
-                <Download size={14} /> EXPORT PDF
+              <button type="button" title="Script lengkap untuk dikasih ke AI" onClick={() => handleExport(exportScriptPdf)} disabled={!canExport} style={buttonStyle(C.yellow, !canExport)}>
+                <FileText size={14} /> SCRIPT
+              </button>
+              <button type="button" title="Tanpa jam dan reply, untuk rekam suara" onClick={() => handleExport(exportAudioPdf)} disabled={!canExport} style={buttonStyle(C.green, !canExport)}>
+                <Mic size={14} /> AUDIO
               </button>
             </div>}
           </div>

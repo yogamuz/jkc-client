@@ -1,6 +1,6 @@
 // Cek cepat format export: node src/components/ScriptKonten/scriptKonten.check.js
 import assert from "node:assert/strict";
-import { buildScriptPdf, createBubble, hasContent, purgeBubbles, restoreBubbles, sameDraft, softDelete, toPdfText, toScriptLines } from "./scriptKonten.utils.js";
+import { buildScriptPdf, createBubble, hasContent, purgeBubbles, restoreBubbles, sameDraft, softDelete, toAudioLines, toPdfText, toScriptLines } from "./scriptKonten.utils.js";
 
 const pertama = createBubble();
 const kedua = createBubble({ ...pertama, time: "09:15" });
@@ -16,6 +16,10 @@ assert.deepEqual(
     b("d", "out", "08:59", "ok", "kosong"),
   ]),
   ["#1 in 08:56: seriusan bukan?", "#2 out 08:58 [re: #1 seriusan bukan?]: yah bkn lah", "#3 out 08:59: ok"],
+);
+assert.deepEqual(
+  toAudioLines([b("a", "in", "08:56", "seriusan 😂 bukan? "), b("x", "in", "08:57", "😂"), b("c", "out", "08:58", "yah bkn lah", "a")]),
+  ["cust: seriusan bukan?", "me: yah bkn lah"],
 );
 assert.equal(toPdfText("epig 1 – honor 😂 é"), "epig 1 - honor [U+1F602] é");
 

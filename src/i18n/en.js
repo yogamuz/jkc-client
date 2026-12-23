@@ -45,6 +45,7 @@ export const DICT = {
     "A period at the end of a sentence starts a new bubble. Press Enter for the next row. Write images or stickers between asterisks, e.g. *bukti tf*.",
   "Semua chat di script ini dipindah ke riwayat hapus, dan nama kontak dikosongkan.": "All chats in this script move to the delete history, and the contact name is cleared.",
   "TERSIMPAN": "SAVED", "BELUM TERSIMPAN": "NOT SAVED", "GAGAL SIMPAN": "SAVE FAILED", "GAGAL MEMUAT": "LOAD FAILED", "BENTROK": "CONFLICT",
+  "Script lengkap untuk dikasih ke AI": "Full script to give to AI", "Tanpa jam dan reply, untuk rekam suara": "No times or replies, for voice recording",
   "Simpan script": "Save script", "PAKAI YANG TERBARU": "USE THE LATEST", "PAKAI YANG DI SINI": "USE THIS ONE",
   "Script ini sudah diubah di perangkat lain. Pilih mau lanjut pakai yang mana; yang tidak dipilih akan hilang.":
     "This script was changed on another device. Choose which one to keep; the other will be lost.",

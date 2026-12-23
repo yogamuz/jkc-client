@@ -50,34 +50,55 @@ export const toScriptLines = (bubbles) => {
   });
 };
 
-// Dipakai export dan indikator halaman, jadi batas page di layar sama persis dengan PDF.
-// pageStarts: id bubble pertama di tiap page baru -> nomor page.
-export const buildScriptPdf = async (contact, bubbles) => {
+// Naskah untuk rekam suara: hanya siapa dan isinya. Emoji dibuang karena tidak dibaca. Contoh:
+// me: yah bkn lah anjrot
+export const toAudioLines = (bubbles) =>
+  filledBubbles(bubbles)
+    .map((b) => [b.side === "in" ? "cust" : "me", toPdfText(b.text).replace(/\[U\+[0-9A-F]+\]/g, "").replace(/\s+/g, " ").trim()])
+    .filter(([, text]) => text)
+    .map(([who, text]) => `${who}: ${text}`);
+
+// breaks: nomor urut baris pertama di tiap page baru -> nomor page.
+const layoutPdf = async (lines, { fontSize, lineHeight, gap }) => {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const margin = 56;
-  const lineHeight = 16;
   const bottom = doc.internal.pageSize.getHeight() - margin;
   const width = doc.internal.pageSize.getWidth() - margin * 2;
-  const filled = filledBubbles(bubbles);
-  const pageStarts = new Map();
+  const breaks = new Map();
   let y = margin;
   doc.setFont("courier", "normal");
-  doc.setFontSize(11);
-  [`kontak: ${contact}`, ...toScriptLines(bubbles)].forEach((line, i) => {
+  doc.setFontSize(fontSize);
+  lines.forEach((line, i) => {
     const rows = doc.splitTextToSize(toPdfText(line), width);
     if (y + rows.length * lineHeight > bottom && y > margin) {
       doc.addPage();
       y = margin;
-      pageStarts.set(filled[i - 1].id, doc.getNumberOfPages());
+      breaks.set(i, doc.getNumberOfPages());
     }
-    doc.text(rows, margin, y, { lineHeightFactor: lineHeight / 11 });
-    y += rows.length * lineHeight + 6;
+    doc.text(rows, margin, y, { lineHeightFactor: lineHeight / fontSize });
+    y += rows.length * lineHeight + gap;
   });
+  return { doc, breaks };
+};
+
+// Dipakai export dan indikator halaman, jadi batas page di layar sama persis dengan PDF.
+// pageStarts: id bubble pertama di tiap page baru -> nomor page.
+export const buildScriptPdf = async (contact, bubbles) => {
+  const filled = filledBubbles(bubbles);
+  const { doc, breaks } = await layoutPdf([`kontak: ${contact}`, ...toScriptLines(bubbles)], { fontSize: 11, lineHeight: 16, gap: 6 });
+  const pageStarts = new Map([...breaks].map(([i, page]) => [filled[i - 1].id, page]));
   return { doc, pageStarts, pages: doc.getNumberOfPages() };
 };
 
+const pdfName = (contact) => contact.replace(/[\\/:*?"<>|]/g, "-");
+
 export const exportScriptPdf = async (contact, bubbles) => {
   const { doc } = await buildScriptPdf(contact, bubbles);
-  doc.save(`${contact.replace(/[\\/:*?"<>|]/g, "-")}.pdf`);
+  doc.save(`${pdfName(contact)}.pdf`);
+};
+
+export const exportAudioPdf = async (contact, bubbles) => {
+  const { doc } = await layoutPdf(toAudioLines(bubbles), { fontSize: 15, lineHeight: 22, gap: 14 });
+  doc.save(`${pdfName(contact)}-audio.pdf`);
 };
