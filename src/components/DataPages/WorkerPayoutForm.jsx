@@ -170,7 +170,8 @@ const WorkerPayoutForm = ({ workerName }) => {
     <section aria-label="Metode pembayaran worker" style={{ color: C.text }}>
       {savedPayment === undefined ? (!error && <p role="status" className="text-xs">Memuat metode pembayaran…</p>) : (
         <form onSubmit={handleSubmit}>
-          <fieldset disabled={saving || confirmDelete} className="jc-detail-controls flex min-w-0 flex-wrap items-center gap-2">
+          <fieldset disabled={saving || confirmDelete} className="jc-join jc-detail-controls min-w-0"
+            style={{ "--jc-join-border": C.border, "--jc-join-bg": C.bg }}>
             <input type="hidden" name="method" value={payment.method} />
             <MatchSelect C={C} id="worker-payout-method" label="Metode pembayaran worker" disabled={!canEdit}
               value={methods.indexOf(payment.method)} max={methods.length - 1}

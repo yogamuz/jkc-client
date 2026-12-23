@@ -1,5 +1,6 @@
 import { Skeleton } from "../components/ui/Skeleton";
 import { useState, useEffect } from "react";
+import { KeyRound, Plus, User } from "lucide-react";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import AdminsTable from "../components/DataPages/AdminsTable.jsx";
@@ -13,7 +14,7 @@ const AdminsPage = () => {
   const { theme } = useTheme();
 
   const inputStyle = {
-    padding: "0.6rem 0.875rem",
+    padding: "0.6rem 0.875rem 0.6rem 32px",
     background: C.trackBg,
     border: `1px solid ${C.border}`,
     color: C.text,
@@ -21,9 +22,10 @@ const AdminsPage = () => {
     fontSize: "0.78rem",
     outline: "none",
     letterSpacing: "1px",
-    width: "160px",
+    width: "100%",
     boxSizing: "border-box",
   };
+  const fieldIcon = { position: "absolute", left: "11px", top: "50%", transform: "translateY(-50%)", color: C.muted, pointerEvents: "none" };
 
   const [admins, setAdmins] = useState([]);
   const [accountsReady, setAccountsReady] = useState(false);
@@ -170,29 +172,31 @@ const AdminsPage = () => {
         >
           BUAT AKUN
         </div>
-        <div
-          style={{
-            display: "flex",
-            gap: "0.5rem",
-            flexWrap: "wrap",
-            alignItems: "flex-start",
-          }}
-        >
-          <input
-            type="text"
-            placeholder="Username"
-            value={newUsername}
-            onChange={(e) => setNewUsername(e.target.value)}
-            style={inputStyle}
-          />
-          <input
-            type="password"
-            placeholder="Password (min. 12)"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleCreate()}
-            style={inputStyle}
-          />
+        <div className="jc-join jc-join-fill" style={{ "--jc-join-border": C.border }}>
+          <div className="relative" style={{ width: "220px" }}>
+            <User size={14} aria-hidden="true" style={fieldIcon} />
+            <input
+              type="text"
+              aria-label="Username"
+              placeholder="Username"
+              value={newUsername}
+              onChange={(e) => setNewUsername(e.target.value)}
+              style={inputStyle}
+            />
+          </div>
+          <div className="relative" style={{ width: "220px" }}>
+            <KeyRound size={14} aria-hidden="true" style={fieldIcon} />
+            <input
+              type="password"
+              aria-label="Password"
+              aria-describedby="create-account-hint"
+              placeholder="Password (min. 12)"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleCreate()}
+              style={inputStyle}
+            />
+          </div>
           <button
             aria-busy={createLoading}
             onClick={handleCreate}
@@ -205,9 +209,10 @@ const AdminsPage = () => {
               fontWeight: 900,
               fontSize: "0.72rem",
               minWidth: "7rem",
-              height: "34px",
+              minHeight: "34px",
               display: "inline-flex",
               alignItems: "center",
+              gap: "6px",
               justifyContent: "center",
               letterSpacing: "2px",
               cursor: createLoading ? "not-allowed" : "pointer",
@@ -215,9 +220,12 @@ const AdminsPage = () => {
               boxShadow: createLoading ? "none" : glow(theme, `0 0 14px ${C.yellow}40`),
             }}
           >
-            {createLoading ? <Skeleton as="span" w={62} h={10} /> : "+ TAMBAH"}
+            {createLoading ? <Skeleton as="span" w={62} h={10} /> : <><Plus size={13} strokeWidth={2.5} aria-hidden="true" /> TAMBAH</>}
           </button>
         </div>
+        <p id="create-account-hint" style={{ marginTop: "0.5rem", fontSize: "0.65rem", lineHeight: 1.5, color: C.muted, fontFamily: "'Courier New', monospace" }}>
+          Isi username dan password min. 12 karakter, lalu klik Tambah.
+        </p>
         {createError && (
           <div
             style={{

@@ -438,7 +438,7 @@ const WorkerRegistryPage = () => {
         >
           TAMBAH NAMA WORKER
         </div>
-        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+        <div className="jc-join jc-join-fill" style={{ "--jc-join-border": C.border }}>
           <input
             type="text"
             placeholder="ACIL"
@@ -618,7 +618,7 @@ const WorkerRegistryPage = () => {
                       </td>
                       <td style={cell(false, C)}>{fmtDateTime(w.verifiedAt)}</td>
                       <td style={cell(false, C)}>
-                        <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                        <div className="jc-join" style={{ "--jc-join-border": C.border, flexWrap: "nowrap" }}>
                           {!w.isVerified && (
                             <ActionBtn
                               color={C.cyan}

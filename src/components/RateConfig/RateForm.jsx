@@ -364,7 +364,7 @@ const RateForm = ({
                   onChange={(e) => setRate(i, field, fromDisplay(e.target.value))}
                 />
               ))}
-              <div style={{ display: "flex", alignItems: "center" }}>
+              <div className="jc-join" style={{ "--jc-join-border": C.border, flexWrap: "nowrap", alignSelf: "center" }}>
                 <button
                   type="button"
                   title="Naikkan"

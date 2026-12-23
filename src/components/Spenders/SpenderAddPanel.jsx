@@ -10,7 +10,7 @@ const SpenderAddPanel = ({ C, name, setName, adding, add, suggestions }) => (
       marginBottom: "1rem",
     }}
   >
-    <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+    <div className="jc-join" style={{ "--jc-join-border": C.border, width: "100%" }}>
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}
@@ -19,7 +19,7 @@ const SpenderAddPanel = ({ C, name, setName, adding, add, suggestions }) => (
         maxLength={40}
         style={{
           ...mono,
-          flex: "1 1 200px",
+          flex: "1 1 120px", minWidth: 0,
           background: C.trackBg,
           color: C.text,
           border: `1px solid ${C.border}`,
@@ -66,7 +66,7 @@ const SpenderAddPanel = ({ C, name, setName, adding, add, suggestions }) => (
         >
           CUSTOMER BELUM PUNYA PROFIL (klik untuk buat)
         </div>
-        <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+        <div className="jc-join jc-join-fill" style={{ "--jc-join-border": C.border }}>
           {suggestions.slice(0, 12).map((x) => (
             <button
               key={x.name}

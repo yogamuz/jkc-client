@@ -102,6 +102,7 @@ const WorkersPage = ({
           setSelectedWorker(null);
           fetchWorkers(); // status bayar bisa berubah di halaman detail
         }}
+        onSelectWorker={setSelectedWorker}
         onGoToOrder={onGoToOrder}
         adminLookupError={isOwner ? adminError || registryError : ""}
         adminHistory={adminHistory}

@@ -231,7 +231,7 @@ const NewSeasonPage = ({ onCreated }) => {
                   <input style={inputS} type="text" inputMode="numeric" value={toDisplay(r.rate_store_jokgen)}  placeholder="7.000"  onChange={(e) => setRate(i, "rate_store_jokgen",  e.target.value)} />
                   <input style={{ ...inputS, color: C.cyan }} type="text" inputMode="numeric" value={toDisplay(r.rate_worker_joki)}   placeholder="2.500"  onChange={(e) => setRate(i, "rate_worker_joki",   e.target.value)} />
                   <input style={{ ...inputS, color: C.cyan }} type="text" inputMode="numeric" value={toDisplay(r.rate_worker_jokgen)} placeholder="3.000"  onChange={(e) => setRate(i, "rate_worker_jokgen", e.target.value)} />
-                  <div style={{ display: "flex", alignItems: "center" }}>
+                  <div className="jc-join" style={{ "--jc-join-border": C.border, flexWrap: "nowrap", alignSelf: "center" }}>
                     {[["↑", -1], ["↓", 1]].map(([icon, step]) => (
                       <button
                         key={icon}

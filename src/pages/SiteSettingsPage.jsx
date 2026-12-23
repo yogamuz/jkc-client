@@ -617,7 +617,8 @@ const SiteSettingsPage = () => {
             <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
               <label style={label}>Ikon sosmed (di bawah bio)</label>
               {form.socialIcons.map((s, i) => (
-                <div key={i} style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
+                <div key={i}>
+                  <div className="jc-join" style={{ "--jc-join-border": C.border, width: "100%" }}>
                   <select
                     value={s.platform}
                     onChange={(e) => setSocial(i, "platform", e.target.value)}
@@ -668,6 +669,7 @@ const SiteSettingsPage = () => {
                     }
                     style={{ ...input, width: "100%" }}
                   />
+                  </div>
                   {socialStatus?.item === s && (
                     <span role="status" style={{ ...hint, marginTop: 0, width: "100%", color: socialStatus.error ? "#ff6b6b" : C.green }}>
                       {socialStatus.message}
@@ -772,7 +774,7 @@ const SiteSettingsPage = () => {
                       flexWrap: "wrap",
                     }}
                   >
-                    <div style={{ display: "flex", gap: "0.3rem" }}>
+                    <div className="jc-join" style={{ "--jc-join-border": C.border }}>
                       <button
                         type="button"
                         aria-label="Tampilkan tombol"
@@ -794,7 +796,7 @@ const SiteSettingsPage = () => {
                         {l.isDisabled ? <Link2Off size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
                       </button>
                     </div>
-                    <div style={{ display: "flex", gap: "0.3rem" }}>
+                    <div className="jc-join" style={{ "--jc-join-border": C.border }}>
                       <button
                         type="button"
                         title="Simpan link"

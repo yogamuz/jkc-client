@@ -201,14 +201,7 @@ const TrendPage = ({ season, seasons = [] }) => {
           />
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            gap: "0.5rem",
-            alignItems: "center",
-            flexWrap: "wrap",
-          }}
-        >
+        <div className="jc-join" style={{ "--jc-join-border": C.border }}>
           <select
             value={seasonId}
             onChange={(e) => setSeasonId(e.target.value)}
@@ -266,18 +259,21 @@ const TrendPage = ({ season, seasons = [] }) => {
           zIndex: 1,
         }}
       >
-        {Object.entries(METRICS).map(([key, x]) => (
-          <button key={key} onClick={() => setMetric(key)} style={btn(metric === key, x.color)}>
-            {x.label}
+        <div className="jc-join" style={{ "--jc-join-border": C.border }}>
+          {Object.entries(METRICS).map(([key, x]) => (
+            <button key={key} onClick={() => setMetric(key)} style={btn(metric === key, x.color)}>
+              {x.label}
+            </button>
+          ))}
+        </div>
+        <div className="jc-join" style={{ "--jc-join-border": C.border }}>
+          <button onClick={() => setGran("day")} style={btn(gran === "day", C.yellow)}>
+            HARIAN
           </button>
-        ))}
-        <span style={{ width: "1px", height: "22px", background: C.border, margin: "0 0.25rem" }} />
-        <button onClick={() => setGran("day")} style={btn(gran === "day", C.yellow)}>
-          HARIAN
-        </button>
-        <button onClick={() => setGran("week")} style={btn(gran === "week", C.yellow)}>
-          MINGGUAN
-        </button>
+          <button onClick={() => setGran("week")} style={btn(gran === "week", C.yellow)}>
+            MINGGUAN
+          </button>
+        </div>
       </div>
 
       {/* Ringkasan */}

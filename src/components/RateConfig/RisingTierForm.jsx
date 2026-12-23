@@ -286,7 +286,7 @@ const RisingTierForm = ({ field = "risingTiers", title = "RISING STAR", showTrop
                     onChange={(e) => setTier(i, "isVisible", e.target.checked)}
                   />
                 </label>
-                <div style={{ display: "flex", gap: "0.3rem" }}>
+                <div className="jc-join" style={{ "--jc-join-border": C.border, flexWrap: "nowrap" }}>
                   <button
                     type="button"
                     title="Naik"

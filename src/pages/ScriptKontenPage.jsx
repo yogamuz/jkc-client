@@ -118,17 +118,19 @@ const ScriptKontenPage = ({ accountId }) => {
     <div>
       {/* Tab sama gayanya dengan halaman Analytics */}
       <div style={{ position: "sticky", top: "58px", zIndex: 20, display: "flex", gap: "0.5rem", alignItems: "center", height: "70px", padding: "0 clamp(1rem, 4vw, 2.5rem)", background: C.bg, borderBottom: `1px solid ${C.border}` }}>
-        {tabs.map((t) => (
-          <button
-            key={t.path}
-            type="button"
-            aria-pressed={t.active}
-            onClick={() => !t.active && navigate(t.path)}
-            style={{ background: t.active ? t.color : "transparent", border: `1px solid ${t.active ? t.color : C.border}`, color: t.active ? "#000" : C.muted, padding: "6px 18px", fontSize: "0.68rem", fontWeight: 900, letterSpacing: "2px", cursor: "pointer", fontFamily: "'Courier New', monospace" }}
-          >
-            <span>{t.label}</span>{t.count > 0 && <span> ({t.count})</span>}
-          </button>
-        ))}
+        <div className="jc-join" style={{ "--jc-join-border": C.border, flexShrink: 0 }}>
+          {tabs.map((t) => (
+            <button
+              key={t.path}
+              type="button"
+              aria-pressed={t.active}
+              onClick={() => !t.active && navigate(t.path)}
+              style={{ background: t.active ? t.color : "transparent", border: `1px solid ${t.active ? t.color : C.border}`, color: t.active ? "#000" : C.muted, padding: "6px 18px", fontSize: "0.68rem", fontWeight: 900, letterSpacing: "2px", cursor: "pointer", fontFamily: "'Courier New', monospace" }}
+            >
+              <span>{t.label}</span>{t.count > 0 && <span> ({t.count})</span>}
+            </button>
+          ))}
+        </div>
         <div style={{ marginLeft: "auto", textAlign: "right", fontFamily: "'Courier New', monospace", fontSize: "0.75rem", fontWeight: 900, whiteSpace: "nowrap" }}>
           {!showHistory && pageInfo && (
             <div title="Page yang sedang dilihat / jumlah page di PDF" style={{ color: C.cyan }}>
@@ -159,7 +161,7 @@ const ScriptKontenPage = ({ accountId }) => {
               </h1>
               <div style={{ width: "40px", height: "2px", background: C.yellow, marginTop: "10px", boxShadow: `0 0 10px ${C.yellow}` }} />
             </div>
-            {!showHistory && <div className="script-konten-actions">
+            {!showHistory && <div className="jc-join script-konten-actions" style={{ "--jc-join-border": C.border }}>
               <input
                 aria-label="Nama kontak"
                 placeholder="Nama kontak, mis. 1700"
@@ -197,14 +199,14 @@ const ScriptKontenPage = ({ accountId }) => {
               <div className="script-konten-history" style={{ marginBottom: deleted.length ? "0.75rem" : 0 }}>
                 <strong style={{ color: C.cyan }}>{deleted.length ? "RIWAYAT HAPUS" : "Belum ada chat yang dihapus."}</strong>
                 {deleted.length > 0 && (
-                  <>
+                  <div className="jc-join" style={{ "--jc-join-border": C.border }}>
                     <button type="button" onClick={() => restore(deleted)} style={buttonStyle(C.cyan)}>
                       <RotateCcw size={14} /> RESTORE ALL
                     </button>
                     <button type="button" onClick={() => setPurgeIds(new Set(deleted.map((b) => b.id)))} style={buttonStyle(C.magenta)}>
                       <Trash2 size={14} /> HAPUS ALL
                     </button>
-                  </>
+                  </div>
                 )}
               </div>
               <div style={{ display: "grid", gap: "0.5rem" }}>
@@ -216,12 +218,14 @@ const ScriptKontenPage = ({ accountId }) => {
                       </div>
                       {b.text}
                     </div>
-                    <button type="button" aria-label={`Restore ${b.text}`} onClick={() => restore([b])} style={buttonStyle(C.cyan)}>
-                      <RotateCcw size={14} /> RESTORE
-                    </button>
-                    <button type="button" aria-label={`Hapus permanen ${b.text}`} onClick={() => setPurgeIds(new Set([b.id]))} style={buttonStyle(C.magenta)}>
-                      <Trash2 size={14} /> HAPUS
-                    </button>
+                    <div className="jc-join" style={{ "--jc-join-border": C.border }}>
+                      <button type="button" aria-label={`Restore ${b.text}`} onClick={() => restore([b])} style={buttonStyle(C.cyan)}>
+                        <RotateCcw size={14} /> RESTORE
+                      </button>
+                      <button type="button" aria-label={`Hapus permanen ${b.text}`} onClick={() => setPurgeIds(new Set([b.id]))} style={buttonStyle(C.magenta)}>
+                        <Trash2 size={14} /> HAPUS
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -310,18 +314,20 @@ const ScriptKontenPage = ({ accountId }) => {
                       }}
                       style={fieldStyle}
                     />
-                    <button type="button" aria-label={`Tambah bubble setelah ${nomor}`} onClick={() => addAfter(bubble)} style={buttonStyle(C.cyan)}>
-                      <Plus size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Hapus bubble ${nomor}`}
-                      onClick={() => removeBubble(bubble.id)}
-                      disabled={bubbles.length === 1}
-                      style={buttonStyle(C.magenta, bubbles.length === 1)}
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    <div className="jc-join" style={{ "--jc-join-border": C.border }}>
+                      <button type="button" aria-label={`Tambah bubble setelah ${nomor}`} onClick={() => addAfter(bubble)} style={buttonStyle(C.cyan)}>
+                        <Plus size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Hapus bubble ${nomor}`}
+                        onClick={() => removeBubble(bubble.id)}
+                        disabled={bubbles.length === 1}
+                        style={buttonStyle(C.magenta, bubbles.length === 1)}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
                     {nomor === bubbles.length && (
                       <button type="button" className="script-konten-save" aria-label="Simpan script" title="Simpan script" onClick={save} disabled={saving || !draft.dirty} style={buttonStyle(draft.dirty ? C.yellow : C.green, saving)}>
                         {draft.dirty ? <Save size={14} /> : <Check size={14} />} SIMPAN

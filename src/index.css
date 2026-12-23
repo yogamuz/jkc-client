@@ -53,19 +53,13 @@ input, select, textarea {
   }
   .jc-detail-controls button:not(.absolute, .size-7) {
     position: relative;
-    height: 22px !important;
+    height: 26px !important;
     padding: 0 6px !important;
     font-size: 0.5rem !important;
     letter-spacing: 0.5px !important;
   }
 }
-/* Area tekan lebih besar dari tampilannya */
 @media (max-width: 767.98px) {
-  .jc-detail-controls button:not(.absolute, .size-7)::after {
-    content: "";
-    position: absolute;
-    inset: -5px -3px;
-  }
   .jc-history nav button {
     width: 24px !important;
     height: 24px !important;
@@ -105,6 +99,43 @@ input, select, textarea {
     width: 28px !important;
   }
 }
+/* Tombol menyatu seperti .header-button-group, tapi boleh turun baris; garis pemisah = bayangan 1px tiap isi */
+.jc-join {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 1px;
+  width: fit-content;
+  max-width: 100%;
+  background: var(--jc-join-bg, transparent);
+  border: 1px solid var(--jc-join-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.jc-join > * {
+  box-shadow: 0 0 0 1px var(--jc-join-border) !important;
+}
+.jc-join > button,
+.jc-join > input,
+.jc-join > select,
+.jc-join > .relative > input {
+  border: none !important;
+  border-radius: 0 !important;
+  outline-offset: -3px;
+}
+/* Baris yang turun di HP tetap penuh, tidak menyisakan kotak kosong */
+.jc-join-fill > * {
+  flex-grow: 1;
+  justify-content: center;
+}
+.jc-join > div:not(.relative) {
+  padding-left: 6px;
+}
+.jc-join > span {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+}
 /* Font asli tetap 16px agar iPhone tidak zoom; hanya tampilannya diperkecil dengan scale */
 @media (max-width: 767.98px) and (pointer: coarse) {
   /* 93x26 / 0.56 = 166x46.4; margin negatif supaya sisa ukuran asli tidak melebarkan halaman */
@@ -113,7 +144,6 @@ input, select, textarea {
     height: 46.4px !important;
     margin: 0 -73px -20.4px 0;
     padding: 0 28px 0 8px !important;
-    border-width: 1.8px !important;
     font-size: 16px !important;
     transform: scale(0.56);
     transform-origin: 0 0;
@@ -129,25 +159,34 @@ input, select, textarea {
 .script-konten-actions {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.5rem;
   flex: 1 1 min(480px, 100%);
   min-width: 0;
   max-width: 800px;
 }
 .script-konten-row {
   display: grid;
-  grid-template-columns: 2.4rem 140px 140px 140px minmax(0, 1fr) 40px 40px;
+  grid-template-columns: 2.4rem 140px 140px 140px minmax(0, 1fr) 84px;
   align-items: center;
   gap: 0.4rem;
   padding: 0.5rem;
 }
 /* Tombol simpan di bubble terakhir: tepat di bawah tombol tambah + hapus */
 .script-konten-row > .script-konten-save {
-  grid-column: 6 / 8;
+  grid-column: 6;
+}
+.script-konten-row > .jc-join > button {
+  flex: 1;
+}
+.script-konten-row > .jc-join,
+.script-konten-history > .jc-join {
+  width: 100%;
+}
+.script-konten-history > .jc-join > button {
+  flex: 1 1 100px;
 }
 .script-konten-history {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 130px 130px;
+  grid-template-columns: minmax(0, 1fr) 260px;
   align-items: center;
   gap: 0.5rem;
 }
@@ -170,18 +209,15 @@ input, select, textarea {
   .script-konten-row > .script-konten-text {
     flex-basis: calc(100% - 100px);
   }
-  .script-konten-row > button {
-    flex: 0 0 40px;
+  .script-konten-row > .jc-join {
+    flex: 0 0 84px;
   }
   .script-konten-row > .script-konten-save {
-    flex: 0 0 calc(80px + 0.4rem);
+    flex: 0 0 84px;
     margin-left: auto;
   }
   .script-konten-history {
-    grid-template-columns: 1fr 1fr;
-  }
-  .script-konten-history > :first-child {
-    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

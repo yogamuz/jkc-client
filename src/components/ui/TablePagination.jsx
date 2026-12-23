@@ -27,7 +27,7 @@ const TablePagination = ({ C, page, totalPages, onPageChange, loading, pageSize,
           <span aria-live="polite">{rowCount ? `${offset + 1}–${offset + rowCount} dari ` : ""}{totalRows} {unit === "ID" || unit === "VIP" ? unit : unit.toLowerCase()}</span>
         </>
       )}
-      <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+      <div className="jc-join" style={{ "--jc-join-border": C.border }}>
         <button type="button" aria-label="Halaman sebelumnya" style={button}
           disabled={loading || page <= 1} onClick={() => onPageChange(page - 1)}>
           <ChevronLeft size={18} aria-hidden="true" />

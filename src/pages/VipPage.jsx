@@ -514,7 +514,7 @@ const VipPage = () => {
               {loading ? <Skeleton w={90} h={24} /> : fmtRp(matchPrice)}
             </div>
           ) : (
-            <form onSubmit={savePrice} style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 6 }}>
+            <form onSubmit={savePrice} className="jc-join" style={{ "--jc-join-border": C.border, flexWrap: "nowrap", width: "100%", marginTop: 6 }}>
               <input autoFocus aria-label="Harga per match" inputMode="numeric" disabled={priceSaving}
                 value={priceDraft === "" ? "" : formatRupiahInput(toRawDigits(String(priceDraft)))}
                 onChange={(e) => setPriceDraft(toRawDigits(e.target.value))}

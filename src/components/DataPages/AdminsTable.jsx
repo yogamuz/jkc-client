@@ -1,5 +1,6 @@
 ﻿import { useState } from "react";
 import { createPortal } from "react-dom";
+import { KeyRound, LogOut, Save, Trash2, User } from "lucide-react";
 import ColoredChoice from "../ui/ColoredChoice";
 import { useDataPageColors, cell, getInputS, tableAction, tableFrame, tableHeader, tableRow } from "../../constants/dataPage.constants";
 import { Skeleton, SkeletonRows } from "../ui/Skeleton";
@@ -28,6 +29,7 @@ const AdminsRow = ({ account, worker, index, number, C, onChanged }) => {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [confirmAction, setConfirmAction] = useState(null);
+  const hintId = `password-hint-${worker?.id || account._id}`;
   const inactive = worker?.isActive === false;
   const rolesChanged = account && (
     admin !== (account.role === "admin") ||
@@ -74,16 +76,19 @@ const AdminsRow = ({ account, worker, index, number, C, onChanged }) => {
   const inputStyle = getInputS(C);
   const actionStyle = (color) => ({
     ...tableAction(C, color),
-    width: "7rem",
+    minWidth: "7rem",
     height: "34px",
     boxSizing: "border-box",
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
+    gap: "6px",
     whiteSpace: "nowrap",
     letterSpacing: "0.35px",
     opacity: busy ? 0.65 : 1,
   });
+  const fieldIcon = { position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)", color: password ? C.cyan : C.muted, pointerEvents: "none" };
+  const hint = { marginTop: "0.35rem", color: C.muted, fontSize: "0.65rem", fontWeight: 500, lineHeight: 1.5 };
   const date = account?.lastLogin && new Date(account.lastLogin).toLocaleString("id-ID", {
     day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
   });
@@ -116,7 +121,7 @@ const AdminsRow = ({ account, worker, index, number, C, onChanged }) => {
               <ColoredChoice label="Admin" checked={admin} disabled={Boolean(busy) || inactive} color={C.yellow} onChange={(event) => setAdmin(event.target.checked)} />
               <ColoredChoice label="Worker" checked={workerAccess} disabled={Boolean(busy) || inactive || !access.workerId} color={C.cyan} onChange={(event) => setWorkerAccess(event.target.checked)} />
             </div>
-            {rolesChanged && <button type="button" disabled={Boolean(busy)} onClick={saveRoles} style={actionStyle()} aria-busy={busy === "role"}>{busy === "role" ? <Skeleton as="span" w={66} h={10} /> : "Simpan Role"}</button>}
+            {rolesChanged && <button type="button" disabled={Boolean(busy)} onClick={saveRoles} style={actionStyle()} aria-busy={busy === "role"}>{busy === "role" ? <Skeleton as="span" w={66} h={10} /> : <><Save size={13} aria-hidden="true" /> Simpan Role</>}</button>}
           </div>
         </td>
         <td style={{ ...cell(false, C), verticalAlign: "middle" }}>
@@ -131,28 +136,41 @@ const AdminsRow = ({ account, worker, index, number, C, onChanged }) => {
         <td style={{ ...cell(false, C), verticalAlign: "middle" }}>{date || "—"}</td>
         <td style={{ ...cell(false, C), verticalAlign: "middle" }}>
           {(account || !inactive) && (
-            <form onSubmit={savePassword} className="flex items-center gap-2">
+            <form onSubmit={savePassword} className="jc-join" style={{ "--jc-join-border": C.border, width: "18.5rem" }}>
               {!account && (
-                <input aria-label={`Username login ${worker.name}`} autoComplete="off" value={username} onChange={(event) => setUsername(event.target.value)}
-                  style={{ ...inputStyle, width: "7rem", height: "34px" }} required minLength={3} />
+                <div className="relative" style={{ flex: "1 0 100%" }}>
+                  <User size={13} aria-hidden="true" style={{ ...fieldIcon, color: C.muted }} />
+                  <input aria-label={`Username login ${worker.name}`} autoComplete="off" value={username} onChange={(event) => setUsername(event.target.value)}
+                    style={{ ...inputStyle, width: "100%", height: "34px", padding: "0 6px 0 30px" }} required minLength={3} />
+                </div>
               )}
-              <input aria-label={`Password baru ${worker?.name || account.username}`} autoComplete="new-password" type="password" value={password}
-                onChange={(event) => setPassword(event.target.value)} placeholder={account ? "Password baru" : "Set password"}
-                style={{ ...inputStyle, width: "8rem", height: "34px" }} required minLength={12} />
+              <div className="relative" style={{ flex: "1 1 0", minWidth: 0 }}>
+                <KeyRound size={13} aria-hidden="true" style={fieldIcon} />
+                <input aria-label={`Password baru ${worker?.name || account.username}`} autoComplete="new-password" type="password" value={password}
+                  onChange={(event) => setPassword(event.target.value)} placeholder={account ? "Password baru" : "Set password"} aria-describedby={hintId}
+                  style={{ ...inputStyle, width: "100%", height: "34px", padding: "0 6px 0 30px" }} required minLength={12} />
+              </div>
               <button type="submit" disabled={Boolean(busy)} style={actionStyle()} aria-busy={busy === "password"}>
-                {busy === "password" ? <Skeleton as="span" w={66} h={10} /> : account ? "Reset Password" : "Set Password"}
+                {busy === "password" ? <Skeleton as="span" w={66} h={10} /> : <><KeyRound size={13} aria-hidden="true" /> {account ? "Reset Password" : "Set Password"}</>}
               </button>
             </form>
+          )}
+          {(account || !inactive) && (
+            <p id={hintId} style={hint}>{account ? "Isi min. 12 karakter, lalu klik Reset Password." : "Isi min. 12 karakter untuk mengaktifkan akun."}</p>
           )}
           {message && <p role="status" style={{ marginTop: "0.35rem", color: C.cyan, fontSize: "0.7rem" }}>✓ {message}</p>}
           {error && <p role="alert" style={{ marginTop: "0.35rem", color: C.magenta, fontSize: "0.7rem", whiteSpace: "normal" }}>⚠ {error}</p>}
         </td>
         <td style={{ ...cell(false, C), verticalAlign: "middle" }}>
           {account ? (
-            <div className="flex items-center gap-2">
-              <button type="button" disabled={Boolean(busy)} style={actionStyle(C.yellow)} aria-busy={busy === "logout"} onClick={() => setConfirmAction("logout")}>{busy === "logout" ? <Skeleton as="span" w={66} h={10} /> : "Force Logout"}</button>
-              <button type="button" disabled={Boolean(busy)} style={actionStyle(C.magenta)} aria-busy={busy === "delete"} onClick={() => setConfirmAction("delete")}>{busy === "delete" ? <Skeleton as="span" w={66} h={10} /> : "Hapus"}</button>
+            <>
+            <div className="jc-join" style={{ "--jc-join-border": C.border, flexWrap: "nowrap" }}>
+              <button type="button" disabled={Boolean(busy)} style={actionStyle(C.yellow)} aria-busy={busy === "logout"} onClick={() => setConfirmAction("logout")}>{busy === "logout" ? <Skeleton as="span" w={66} h={10} /> : <><LogOut size={13} aria-hidden="true" /> Force Logout</>}</button>
+              <button type="button" disabled={Boolean(busy)} style={actionStyle(C.magenta)} aria-busy={busy === "delete"} onClick={() => setConfirmAction("delete")}>{busy === "delete" ? <Skeleton as="span" w={66} h={10} /> : <><Trash2 size={13} aria-hidden="true" /> Hapus</>}</button>
             </div>
+            <p style={hint}>Logout: keluar dari semua perangkat.</p>
+            <p style={{ ...hint, marginTop: 0 }}>Hapus: akun login dihapus.</p>
+            </>
           ) : <span style={{ color: C.dim }}>—</span>}
         </td>
       </tr>

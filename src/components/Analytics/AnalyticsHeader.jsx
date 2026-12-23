@@ -94,46 +94,48 @@ const AnalyticsHeader = ({
         />
       )}
 
-      {["overview", "workers"].map((t) => (
+      <div className="jc-join" style={{ "--jc-join-border": C.border }}>
+        {["overview", "workers"].map((t) => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            style={{
+              background: tab === t ? C.cyan : "transparent",
+              border: `1px solid ${tab === t ? C.cyan : C.border}`,
+              color: tab === t ? "#000" : C.muted,
+              padding: "6px 16px",
+              fontSize: "0.65rem",
+              fontWeight: 900,
+              letterSpacing: "1.5px",
+              cursor: "pointer",
+              fontFamily: "'Courier New', monospace",
+              boxShadow: tab === t ? glow(theme, `0 0 10px ${C.cyan}40`) : "none",
+            }}
+          >
+            {t.toUpperCase()}
+          </button>
+        ))}
+
         <button
-          key={t}
-          onClick={() => setTab(t)}
+          onClick={refresh}
           style={{
-            background: tab === t ? C.cyan : "transparent",
-            border: `1px solid ${tab === t ? C.cyan : C.border}`,
-            color: tab === t ? "#000" : C.muted,
-            padding: "6px 16px",
-            fontSize: "0.65rem",
-            fontWeight: 900,
-            letterSpacing: "1.5px",
+            background: "transparent",
+            border: `1px solid ${C.border}`,
+            color: C.text,
+            padding: "6px 14px",
             cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+            fontWeight: 700,
+            fontSize: "0.7rem",
+            letterSpacing: "2px",
             fontFamily: "'Courier New', monospace",
-            boxShadow: tab === t ? glow(theme, `0 0 10px ${C.cyan}40`) : "none",
           }}
         >
-          {t.toUpperCase()}
+          <RefreshCw size={13} strokeWidth={2} /> REFRESH
         </button>
-      ))}
-
-      <button
-        onClick={refresh}
-        style={{
-          background: "transparent",
-          border: `1px solid ${C.border}`,
-          color: C.text,
-          padding: "6px 14px",
-          cursor: "pointer",
-          display: "flex",
-          alignItems: "center",
-          gap: "6px",
-          fontWeight: 700,
-          fontSize: "0.7rem",
-          letterSpacing: "2px",
-          fontFamily: "'Courier New', monospace",
-        }}
-      >
-        <RefreshCw size={13} strokeWidth={2} /> REFRESH
-      </button>
+      </div>
     </div>
   </div>
 );

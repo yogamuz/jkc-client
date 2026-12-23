@@ -265,12 +265,8 @@ const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
           </h1>
           {/* Season selector */}
           <div
-            style={{
-              display: "flex",
-              gap: "0.5rem",
-              flexWrap: "wrap",
-              marginBottom: "4px",
-            }}
+            className="jc-join"
+            style={{ "--jc-join-border": C.border, marginBottom: "4px" }}
           >
             {seasons.map((s) => (
               <button

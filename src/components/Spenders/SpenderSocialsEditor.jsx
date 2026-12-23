@@ -12,7 +12,7 @@ const SpenderSocialsEditor = ({ socials, setDraft, C, input, lbl }) => {
     <div>
       <div style={lbl}>Sosmed</div>
       {socials.map((soc, i) => (
-        <div key={i} style={{ display: "flex", gap: "0.4rem", marginBottom: "0.4rem" }}>
+        <div key={i} className="jc-join" style={{ "--jc-join-border": C.border, flexWrap: "nowrap", width: "100%", marginBottom: "0.4rem" }}>
           <input
             value={soc.platform}
             onChange={(e) => setSocial(i, "platform", e.target.value)}
@@ -23,7 +23,7 @@ const SpenderSocialsEditor = ({ socials, setDraft, C, input, lbl }) => {
             value={soc.url}
             onChange={(e) => setSocial(i, "url", e.target.value)}
             placeholder="https://..."
-            style={{ ...input, flex: 1 }}
+            style={{ ...input, flex: 1, minWidth: 0 }}
           />
           <button
             type="button"
@@ -38,7 +38,7 @@ const SpenderSocialsEditor = ({ socials, setDraft, C, input, lbl }) => {
               background: "transparent",
               border: `1px solid ${C.border}`,
               color: C.muted,
-              cursor: "pointer",
+              cursor: "pointer", flexShrink: 0, padding: "0 10px",
             }}
           >
             <X size={12} />

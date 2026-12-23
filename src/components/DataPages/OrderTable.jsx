@@ -26,7 +26,7 @@ const readLayout = () => {
 };
 const LAYOUT_CSS = `
 .jc-order-toggle, .jc-order-date { display: none; }
-.jc-order-layouts { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; position: relative; z-index: 1; }
+.jc-order-layouts { margin-bottom: 0.5rem; position: relative; z-index: 1; }
 @media (min-width: 768.02px) { .jc-order-layouts > .jc-order-layout { display: none !important; } }
 .jc-order-color[aria-pressed="true"] circle:nth-of-type(1) { color: #FF5C7A; }
 .jc-order-color[aria-pressed="true"] circle:nth-of-type(2) { color: #1F9D2E; }
@@ -182,7 +182,7 @@ const OrderTable = ({
     <>
       <style>{LAYOUT_CSS}</style>
       {layout === "compact" && <style>{COMPACT_CSS}</style>}
-      <div className="jc-order-layouts">
+      <div className="jc-join jc-order-layouts" style={{ "--jc-join-border": C.border }}>
         {/* Satu tombol seperti ThemeToggle: ikon = tampilan tujuan */}
         <button
           type="button"
@@ -673,7 +673,7 @@ const OrderTable = ({
             <span aria-live="polite">
               {pageStart + 1}–{pageStart + orders.length} dari {totalOrders} order
             </span>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div className="jc-join" style={{ "--jc-join-border": C.border }}>
               <button
                 type="button"
                 aria-label="Halaman sebelumnya"

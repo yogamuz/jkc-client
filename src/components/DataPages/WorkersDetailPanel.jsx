@@ -24,8 +24,9 @@ import TablePagination from "../ui/TablePagination";
 import ConfirmModal from "../ui/ConfirmModal";
 import useTablePageSize from "../../hooks/useTablePageSize";
 import WorkerPayoutForm from "./WorkerPayoutForm";
+import UnpaidWorkerShortcuts from "./UnpaidWorkerShortcuts";
 
-const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLookupError, adminHistory, showPayout, children }) => {
+const WorkerDetailPanel = ({ workerName, seasons, onBack, onSelectWorker, onGoToOrder, adminLookupError, adminHistory, showPayout, children }) => {
   const C = useWorkersColors();
   const { theme } = useTheme();
   const [detail, setDetail] = useState(null);
@@ -44,6 +45,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
   const [savingPaid, setSavingPaid] = useState(false);
   const [bulkPayment, setBulkPayment] = useState(null);
   const [paymentNotice, setPaymentNotice] = useState("");
+  const [unpaidVersion, setUnpaidVersion] = useState(0);
   const detailRequest = useRef(null);
   const detailPath = `/api/workers/${encodeURIComponent(workerName)}`;
 
@@ -95,6 +97,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
       if (!signal?.aborted) setError(err.message);
     } finally {
       setSavingPaid(false);
+      setUnpaidVersion((value) => value + 1);
     }
   };
 
@@ -123,7 +126,18 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
     } finally {
       setBulkPayment(null);
       setSavingPaid(false);
+      setUnpaidVersion((value) => value + 1);
     }
+  };
+
+  // Langsung ke order yang belum dibayar; season yang dipilih tetap
+  const handleSelectUnpaid = (name) => {
+    setDetail(null);
+    setPage(1);
+    setPaidFilter("UNPAID");
+    setShowAdminPayments(false);
+    setPaymentNotice("");
+    onSelectWorker(name);
   };
 
   useEffect(() => {
@@ -241,9 +255,12 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
         </div>
       </div>
 
+      <UnpaidWorkerShortcuts seasonId={seasonId} version={unpaidVersion} current={workerName}
+        disabled={savingPaid} onSelect={handleSelectUnpaid} />
+
       <div className="relative z-[1] flex flex-wrap items-center gap-3" style={{ marginBottom: "1.25rem" }}>
         {children && (
-          <div role="group" aria-label="Jenis pembayaran" className="jc-detail-controls flex flex-wrap gap-2">
+          <div role="group" aria-label="Jenis pembayaran" className="jc-join jc-detail-controls" style={{ "--jc-join-border": C.border, "--jc-join-bg": C.bg }}>
             {[false, true].map((isAdmin) => {
               const active = adminFilterActive === isAdmin;
               return (
@@ -257,7 +274,8 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
                     ...tableAction(C, active ? C.yellow : C.muted),
                     background: active ? C.yellow : "transparent",
                     color: active ? C.bg : C.muted,
-                    padding: "0.55rem 0.875rem",
+                    height: "34px",
+                    padding: "0 0.875rem",
                     cursor: "pointer",
                   }}
                 >

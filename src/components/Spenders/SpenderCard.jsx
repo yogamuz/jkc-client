@@ -165,7 +165,7 @@ const SpenderCard = ({ s, rank, C, onSaved, onError, onDelete }) => {
             />
           </div>
 
-          <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.8rem" }}>
+          <div className="jc-join" style={{ "--jc-join-border": C.border, marginTop: "0.8rem" }}>
             <button
               type="button"
               onClick={save}

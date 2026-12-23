@@ -62,7 +62,7 @@ export const DICT = {
   "Sembunyikan sidebar": "Hide sidebar", "Tampilkan sidebar": "Show sidebar", "Ganti avatar": "Change avatar",
   "Rate Harga": "Price Rates", "Kelola Akun": "Manage Accounts", "Kelola Worker": "Manage Workers",
   "Halaman Harga": "Price Page", "Order Saya": "My Orders", "ID SAYA": "MY IDS", "Rekap ID Admin": "Admin ID Recap",
-  "Season Baru": "New Season", "Baru": "New", "Harga": "Prices", "Menu Rate Config": "Rate Config Menu", "PILIH SEASON": "SELECT SEASON",
+  "Season Baru": "New Season", "Worker yang masih unpaid": "Workers with unpaid orders", "Baru": "New", "Harga": "Prices", "Menu Rate Config": "Rate Config Menu", "PILIH SEASON": "SELECT SEASON",
   "PILIH SEASON DI SIDEBAR": "SELECT A SEASON IN THE SIDEBAR", "SEMUA SEASON": "ALL SEASONS",
   "Akun belum terhubung ke worker aktif. Hubungi owner.": "This account is not linked to an active worker. Contact the owner.",
 
@@ -133,6 +133,10 @@ export const DICT = {
 
   // ── Akun ──
   "Akun": "Account", "Login Terakhir": "Last Login", "Belum punya akun login": "No login account yet",
+  "Isi min. 12 karakter, lalu klik Reset Password.": "Type at least 12 characters, then click Reset Password.",
+  "Isi min. 12 karakter untuk mengaktifkan akun.": "Type at least 12 characters to activate the account.",
+  "Logout: keluar dari semua perangkat.": "Logout: signs out of all devices.", "Hapus: akun login dihapus.": "Delete: removes the login account.",
+  "Isi username dan password min. 12 karakter, lalu klik Tambah.": "Enter a username and a password of at least 12 characters, then click Add.",
   "Belum ada akun atau worker.": "No accounts or workers yet.", "BELUM AKTIF": "NOT ACTIVE", "Password baru": "New password",
   "Set password": "Set password", "Password (min. 12)": "Password (min. 12)", "Password diperbarui.": "Password updated.",
   "Password minimal 12 karakter.": "Password must be at least 12 characters.", "Akun diaktifkan.": "Account activated.",
@@ -314,6 +318,7 @@ export const WORDS = {
 // Teks dinamis. `t` = fungsi terjemah (untuk menerjemahkan bagian yang ditangkap).
 // Urutan penting: pola pertama yang cocok yang dipakai.
 export const PATTERNS = [
+  [/^(\d+) order unpaid$/, (t, m) => `${m[1]} unpaid order${m[1] === "1" ? "" : "s"}`],
   [/^SISA ±(\d+) NOMOR SEBELUM PAGE (\d+)$/, (t, m) => `±${m[1]} NUMBERS LEFT BEFORE PAGE ${m[2]}`],
   [/^NOMOR BERIKUTNYA MASUK PAGE (\d+)$/, (t, m) => `NEXT NUMBER GOES TO PAGE ${m[1]}`],
   [/^⚠ (.+)$/s, (t, m) => `⚠ ${t(m[1])}`],

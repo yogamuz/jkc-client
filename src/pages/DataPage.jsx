@@ -626,14 +626,7 @@ const DataPage = ({
           </div>
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            gap: "0.5rem",
-            alignItems: "center",
-            flexWrap: "wrap",
-          }}
-        >
+        <div className="jc-join jc-join-fill" style={{ "--jc-join-border": C.border }}>
           <button
             type="button"
             disabled={loadingPage}

@@ -63,7 +63,7 @@ const SpenderPagination = ({
       <span>
         {pageStart + 1}-{Math.min(pageStart + perPage, total)} dari {total}
       </span>
-      <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
+      <span className="jc-join" style={{ "--jc-join-border": C.border }}>
         <button
           type="button"
           disabled={safePage <= 1}

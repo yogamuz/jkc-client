@@ -66,14 +66,16 @@ const LinkIconPicker = ({ iconUrl, onChange, disabled, buttonStyle, children }) 
         <img src={iconUrl} alt="" width={28} height={28} style={{ borderRadius: "50%", objectFit: "cover" }} />
       )}
       <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={pickFile} hidden />
-      <button type="button" disabled={disabled} style={buttonStyle} onClick={() => fileRef.current?.click()}>
-        <Camera size={12} /> {iconUrl ? "GANTI IKON" : "UPLOAD IKON"}
-      </button>
-      {iconUrl && (
-        <button type="button" disabled={disabled} style={buttonStyle} onClick={() => onChange("")}>
-          HAPUS IKON
+      <div className={iconUrl ? "jc-join" : undefined} style={{ "--jc-join-border": buttonStyle.color }}>
+        <button type="button" disabled={disabled} style={buttonStyle} onClick={() => fileRef.current?.click()}>
+          <Camera size={12} /> {iconUrl ? "GANTI IKON" : "UPLOAD IKON"}
         </button>
-      )}
+        {iconUrl && (
+          <button type="button" disabled={disabled} style={buttonStyle} onClick={() => onChange("")}>
+            HAPUS IKON
+          </button>
+        )}
+      </div>
       {children}
       {!imgSrc && error && <span role="alert">{error}</span>}
       {imgSrc && (

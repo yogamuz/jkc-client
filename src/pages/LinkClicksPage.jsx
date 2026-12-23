@@ -329,7 +329,7 @@ const LinkClicksPage = () => {
           />
         </div>
 
-        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+        <div className="jc-join" style={{ "--jc-join-border": C.border }}>
           <button
             onClick={() => setTick((t) => t + 1)}
             style={{
@@ -385,11 +385,13 @@ const LinkClicksPage = () => {
           zIndex: 1,
         }}
       >
-        {Object.entries(GRANS).map(([key, x]) => (
-          <button key={key} onClick={() => setGran(key)} style={btn(gran === key, C.green)}>
-            {x.label}
-          </button>
-        ))}
+        <div className="jc-join" style={{ "--jc-join-border": C.border }}>
+          {Object.entries(GRANS).map(([key, x]) => (
+            <button key={key} onClick={() => setGran(key)} style={btn(gran === key, C.green)}>
+              {x.label}
+            </button>
+          ))}
+        </div>
         <span style={{ fontFamily: "monospace", fontSize: "0.62rem", color: C.muted, letterSpacing: "1px" }}>
           {g.count} {g.unit} TERAKHIR
         </span>

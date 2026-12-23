@@ -37,7 +37,7 @@ export const WorkerPaymentFilters = ({ status, onStatusChange, onBulk, bulkDisab
   const C = useWorkersColors();
   const seasonOptions = [["", "ALL"], ...seasons];
   return (
-    <div className="jc-detail-controls relative z-[1] flex flex-wrap items-start gap-2" style={{ marginBottom: "1.25rem" }}
+    <div className="jc-join jc-detail-controls relative z-[1]" style={{ "--jc-join-border": C.border, "--jc-join-bg": C.bg, marginBottom: "1.25rem" }}
       role="group" aria-label="Filter pembayaran">
       {PAYMENT_CONTROLS.map(({ label, bulkPaid }) => {
         if (bulkPaid !== undefined) {

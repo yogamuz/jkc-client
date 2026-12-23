@@ -161,25 +161,27 @@ const AnalyticsHub = ({ season, seasons, isOwner }) => {
           borderBottom: `1px solid ${C.border}`,
         }}
       >
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setView(t.key)}
-            style={{
-              background: view === t.key ? t.color : "transparent",
-              border: `1px solid ${view === t.key ? t.color : C.border}`,
-              color: view === t.key ? "#000" : C.muted,
-              padding: "6px 18px",
-              fontSize: "0.68rem",
-              fontWeight: 900,
-              letterSpacing: "2px",
-              cursor: "pointer",
-              fontFamily: "'Courier New', monospace",
-            }}
-          >
-            {t.label}
-          </button>
-        ))}
+        <div className="jc-join" style={{ "--jc-join-border": C.border }}>
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              onClick={() => setView(t.key)}
+              style={{
+                background: view === t.key ? t.color : "transparent",
+                border: `1px solid ${view === t.key ? t.color : C.border}`,
+                color: view === t.key ? "#000" : C.muted,
+                padding: "6px 18px",
+                fontSize: "0.68rem",
+                fontWeight: 900,
+                letterSpacing: "2px",
+                cursor: "pointer",
+                fontFamily: "'Courier New', monospace",
+              }}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {view === "analytics" ? (
