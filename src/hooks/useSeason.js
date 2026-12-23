@@ -62,6 +62,15 @@ const useSeason = () => {
       await fetchAll();
       return r;
     });
+  // Hanya satu season yang aktif: nonaktifkan semua selain id (daftar diambil ulang supaya tidak basi)
+  const deactivateOthers = async (id) => {
+    const list = await fetchAll();
+    if (!list) return false;
+    for (const s of list) {
+      if (s.id !== id && s.isActive && !(await update(s.id, { isActive: false }))) return false;
+    }
+    return true;
+  };
   const remove = (id) =>
     run(async () => {
       const r = await seasonService.deleteSeason(id);
@@ -97,6 +106,7 @@ const useSeason = () => {
     fetchAll,
     create,
     update,
+    deactivateOthers,
     remove,
     addCol,
     removeCol,

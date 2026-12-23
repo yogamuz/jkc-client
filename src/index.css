@@ -24,6 +24,57 @@ body {
   background: #0D0D0D;
 }
 
+/* Halaman Script Konten: semua kolom sejajar dan sama ukurannya */
+.script-konten-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.5rem;
+  flex: 1 1 min(480px, 100%);
+  min-width: 0;
+  max-width: 800px;
+}
+.script-konten-row {
+  display: grid;
+  grid-template-columns: 2.4rem 140px 140px 140px minmax(0, 1fr) 40px 40px;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem;
+}
+.script-konten-history {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px 130px;
+  align-items: center;
+  gap: 0.5rem;
+}
+@media (max-width: 1000px) {
+  /* nomor + pengirim + jam, lalu reply, lalu isi chat + tombol */
+  .script-konten-row {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .script-konten-row > * {
+    flex: 1 1 100px;
+  }
+  .script-konten-row > span {
+    flex: 0 0 2rem;
+  }
+  .script-konten-row > .script-konten-reply {
+    flex-basis: 100%;
+  }
+  .script-konten-row > .script-konten-text {
+    flex-basis: calc(100% - 100px);
+  }
+  .script-konten-row > button {
+    flex: 0 0 40px;
+  }
+  .script-konten-history {
+    grid-template-columns: 1fr 1fr;
+  }
+  .script-konten-history > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
 /* Scrollbar styling for dark theme */
 ::-webkit-scrollbar {
   width: 6px;
@@ -107,4 +158,45 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem !important;
   }
+}
+
+/* Daftar season di sidebar: 3 baris terlihat, sisanya digulir; melebar saat form nama terbuka */
+.sidebar-season-list {
+  max-height: 99px;
+  overflow-y: auto;
+}
+.sidebar-season-list:has(form) {
+  max-height: 240px;
+}
+.sidebar-season-list::-webkit-scrollbar {
+  width: 4px;
+}
+.sidebar-season-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar-season-list::-webkit-scrollbar-thumb {
+  background: var(--season-scroll);
+  border: none;
+}
+
+/* Tombol header (menu, bahasa, tema) menyatu dalam satu bingkai; border bawaan tiap tombol ditimpa */
+.header-button-group {
+  display: inline-flex;
+  flex-shrink: 0;
+  border: 1px solid var(--group-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.header-button-group > button {
+  border: none !important;
+  border-radius: 0 !important;
+}
+.header-button-group > button + button {
+  border-left: 1px solid var(--group-border) !important;
+}
+.header-button-group > button:hover {
+  background: var(--group-hover) !important;
+}
+.header-button-group > button:focus-visible {
+  outline-offset: -3px;
 }

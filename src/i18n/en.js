@@ -29,6 +29,25 @@ export const DICT = {
   "Filter status": "Status filter", "Filter pembayaran": "Payment filter", "HARI INI": "TODAY",
   "Akses Ditolak": "Access Denied", "UI crash:": "UI crash:", "Remember last filter": "Remember last filter",
 
+  // ── Aksi season di sidebar ──
+  "AKTIFKAN SEASON": "ACTIVATE SEASON", "HAPUS SEASON": "DELETE SEASON", "Hapus season": "Delete season",
+  "Season aktif": "Active season", "Aksi season": "Season actions", "Jadikan season aktif": "Set as active season",
+  "Aktifkan season lain dulu sebelum menghapus": "Activate another season before deleting this one",
+
+  "JADIKAN SEASON AKTIF": "SET AS ACTIVE SEASON", "Season lain otomatis dinonaktifkan.": "Other seasons are deactivated automatically.",
+  "Season yang aktif sekarang tidak berubah.": "The current active season stays the same.",
+
+  // ── Script Konten ──
+  "Script Konten": "Content Script", "SCRIPT BARU": "NEW SCRIPT", "Nama kontak": "Contact name",
+  "Nama kontak, mis. 1700": "Contact name, e.g. 1700", "Isi chat": "Chat text",
+  "in (cust)": "in (cust)", "out (gue)": "out (me)",
+  "Titik di akhir kalimat = bubble baru. Enter untuk baris berikutnya. Gambar atau stiker ditulis di antara bintang, misalnya *bukti tf*.":
+    "A period at the end of a sentence starts a new bubble. Press Enter for the next row. Write images or stickers between asterisks, e.g. *bukti tf*.",
+  "Semua chat di script ini dipindah ke riwayat hapus, dan nama kontak dikosongkan.": "All chats in this script move to the delete history, and the contact name is cleared.",
+  "UNDO HAPUS": "UNDO DELETE", "RIWAYAT": "HISTORY", "RIWAYAT HAPUS": "DELETE HISTORY", "Riwayat hapus": "Delete history",
+  "Belum ada chat yang dihapus.": "No deleted chats yet.", "HAPUS ALL": "DELETE ALL", "HAPUS PERMANEN": "DELETE PERMANENTLY",
+  "Chat yang dihapus permanen tidak bisa dikembalikan lagi.": "Permanently deleted chats cannot be recovered.",
+
   // ── Tema / sidebar / layout ──
   "Ganti ke Dark Mode": "Switch to Dark Mode", "Ganti ke Light Mode": "Switch to Light Mode",
   "Sembunyikan sidebar": "Hide sidebar", "Tampilkan sidebar": "Show sidebar", "Ganti avatar": "Change avatar",

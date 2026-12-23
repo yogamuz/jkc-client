@@ -34,6 +34,7 @@ const WorkerRegistryPage = lazy(() => import("./pages/WorkerRegistryPage"));
 const SiteSettingsPage = lazy(() => import("./pages/SiteSettingsPage"));
 const SpendersPage = lazy(() => import("./pages/SpendersPage"));
 const VipPage = lazy(() => import("./pages/VipPage"));
+const ScriptKontenPage = lazy(() => import("./pages/ScriptKontenPage"));
 
 // ── Pemetaan nama halaman (state lama) <-> segmen URL ─────
 const AccountActivityPage = lazy(() => import("./pages/AccountActivityPage"));
@@ -55,6 +56,7 @@ const PAGE_PATH = {
   siteSettings: "site-settings",
   spenders: "spenders",
   vip: "vip",
+  scriptKonten: "script-konten",
 };
 const PATH_PAGE = Object.fromEntries(
   Object.entries(PAGE_PATH).map(([page, seg]) => [seg, page]),
@@ -309,7 +311,11 @@ function AdminApp() {
     };
   }, [userId, role, setUser]);
   useEffect(() => {
-    if (userId && !workerOnly) fetchAll();
+    if (!userId || workerOnly) return;
+    fetchAll();
+    // Season & rate bisa diubah dari perangkat lain: ambil ulang saat kembali ke tab ini
+    window.addEventListener("focus", fetchAll);
+    return () => window.removeEventListener("focus", fetchAll);
   }, [userId, workerOnly, fetchAll]);
   // Sinkronkan season dari URL (link langsung / back-forward)
   useEffect(() => {
@@ -424,7 +430,12 @@ function AdminApp() {
         );
       case "newSeason":
         return user.role === "owner" ? (
-          <NewSeasonPage onCreated={(id) => handleSelectSeason(id)} />
+          <NewSeasonPage
+            onCreated={async (id) => {
+              await fetchAll(); // sidebar memakai daftar season di sini, bukan milik NewSeasonPage
+              handleSelectSeason(id);
+            }}
+          />
         ) : (
           <AccessDenied />
         );
@@ -469,6 +480,8 @@ function AdminApp() {
         return user.role === "owner" ? <SpendersPage /> : <AccessDenied />;
       case "vip":
         return user.role === "owner" ? <VipPage /> : <AccessDenied />;
+      case "scriptKonten":
+        return user.role === "owner" ? <ScriptKontenPage key={user.id} accountId={user.id} /> : <AccessDenied />;
       default:
         return <NotFoundInApp />;
     }
@@ -549,37 +562,39 @@ function AdminApp() {
               background: C.bg,
             }}
           >
-            <button
-              onClick={() =>
-                isMobile ? setSidebarOpen((v) => !v) : setSidebarHidden((v) => !v)
-              }
-              title={
-                isMobile
-                  ? "Menu"
-                  : sidebarHidden
-                    ? "Tampilkan sidebar"
-                    : "Sembunyikan sidebar"
-              }
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: "34px",
-                height: "34px",
-                background: C.bgPanel,
-                border: `1px solid ${C.border}`,
-                color: C.yellow,
-                cursor: "pointer",
-                padding: 0,
-                fontFamily: "monospace",
-                fontSize: "1rem",
-                lineHeight: 1,
-              }}
-            >
-              ☰
-            </button>
-            <LanguageToggle />
-            <ThemeToggle iconOnly />
+            <div className="header-button-group" style={{ "--group-border": C.border, "--group-hover": C.bgHover }}>
+              <button
+                onClick={() =>
+                  isMobile ? setSidebarOpen((v) => !v) : setSidebarHidden((v) => !v)
+                }
+                title={
+                  isMobile
+                    ? "Menu"
+                    : sidebarHidden
+                      ? "Tampilkan sidebar"
+                      : "Sembunyikan sidebar"
+                }
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  width: "34px",
+                  height: "34px",
+                  background: C.bgPanel,
+                  border: `1px solid ${C.border}`,
+                  color: C.yellow,
+                  cursor: "pointer",
+                  padding: 0,
+                  fontFamily: "monospace",
+                  fontSize: "1rem",
+                  lineHeight: 1,
+                }}
+              >
+                ☰
+              </button>
+              <LanguageToggle />
+              <ThemeToggle iconOnly />
+            </div>
           </div>
           <ErrorBoundary key={activePage}>
             <Suspense fallback={

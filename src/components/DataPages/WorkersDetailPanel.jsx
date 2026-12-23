@@ -33,7 +33,10 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
   const [error, setError] = useState(null);
   const [selectedSeasonId, setSeasonId] = useState(null);
   const latestSeasonId = seasons[0]?.id || seasons[0]?._id || "";
-  const seasonId = selectedSeasonId ?? latestSeasonId;
+  // "" = semua season; season yang sudah terhapus kembali ke yang terbaru
+  const seasonId = selectedSeasonId === "" || seasons.some((s) => (s.id || s._id) === selectedSeasonId)
+    ? selectedSeasonId
+    : latestSeasonId;
   const [paidFilter, setPaidFilter] = useState("ALL");
   const [showAdminPayments, setShowAdminPayments] = useState(false);
   const [page, setPage] = useState(1);

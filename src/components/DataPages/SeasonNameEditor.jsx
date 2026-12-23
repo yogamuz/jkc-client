@@ -55,14 +55,14 @@ const SeasonNameEditor = ({ season, onSaved }) => {
 
   if (!open) {
     return (
-      <button type="button" title="Edit nama season" aria-label="Edit nama season" onClick={handleOpen} style={{ ...buttonS, border: "none", padding: "6px", marginRight: "8px" }}>
+      <button type="button" title="Edit nama season" aria-label="Edit nama season" onClick={handleOpen} style={{ ...buttonS, border: "none", padding: "6px 4px" }}>
         <Pencil size={13} />
       </button>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", flexBasis: "100%", padding: "0.5rem 1rem 0.75rem 2.5rem" }}>
+    <form onSubmit={handleSubmit} style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", flexBasis: "100%", order: 1, padding: "0.5rem 1rem 0.75rem 2.5rem" }}>
       <input aria-label="Nama season" placeholder="Nama (S43)" value={name} onChange={(e) => setName(e.target.value.toUpperCase())} style={inputS} autoFocus />
       <input aria-label="Label season" placeholder="Label (Season 43)" value={label} onChange={(e) => setLabel(e.target.value)} style={inputS} />
       <button type="submit" disabled={loading || !name.trim()} style={{ ...buttonS, color: C.cyan, borderColor: C.cyan }}>

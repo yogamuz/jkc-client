@@ -49,6 +49,11 @@ const WorkersPage = ({
   useEffect(() => {
     fetchWorkers();
   }, [fetchWorkers]);
+  // Season yang dipilih terhapus dari sidebar
+  useEffect(() => {
+    if (!seasonId || !seasons.length || seasons.some((s) => s.id === seasonId)) return;
+    setSeasonId(seasons.some((s) => s.id === activeSeasonId) ? activeSeasonId : "");
+  }, [seasons, seasonId, activeSeasonId]);
   useEffect(() => {
     if (!isOwner || !selectedWorker) return;
     let active = true;
@@ -93,7 +98,10 @@ const WorkersPage = ({
       <WorkerDetailPanel
         workerName={selectedWorker}
         seasons={seasons}
-        onBack={() => setSelectedWorker(null)}
+        onBack={() => {
+          setSelectedWorker(null);
+          fetchWorkers(); // status bayar bisa berubah di halaman detail
+        }}
         onGoToOrder={onGoToOrder}
         adminLookupError={isOwner ? adminError || registryError : ""}
         adminHistory={adminHistory}

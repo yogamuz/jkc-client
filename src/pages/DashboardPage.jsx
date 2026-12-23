@@ -14,14 +14,14 @@ import AnalyticsPreview from "../components/Dashboard/AnalyticsPreview";
 
 // ── Main ─────────────────────────────────────────────────
 
-const OwnerDashboard = ({ C, theme, activeSeason, onNavigate, ratesPanel }) => {
+const OwnerDashboard = ({ C, theme, activeSeason, seasonCount, onNavigate, ratesPanel }) => {
   const { dashboard, fetchDashboard, loading: loadingDashboard } = useOrder();
   const { analytics, loading: loadingAnalytics } = useSeasonAnalytics(activeSeason?.id);
   const loading = loadingDashboard || loadingAnalytics;
 
   useEffect(() => {
     fetchDashboard();
-  }, [fetchDashboard]);
+  }, [fetchDashboard, seasonCount]);
 
   return (
     <>
@@ -94,7 +94,7 @@ const DashboardPage = ({ onNavigate, seasons = [], seasonsLoading, user }) => {
       <DashboardHeader C={C} theme={theme} activeSeason={activeSeason} ratesOnly={!isOwner} />
 
       {isOwner ? (
-        <OwnerDashboard C={C} theme={theme} activeSeason={activeSeason} onNavigate={onNavigate} ratesPanel={ratesPanel} />
+        <OwnerDashboard C={C} theme={theme} activeSeason={activeSeason} seasonCount={seasons.length} onNavigate={onNavigate} ratesPanel={ratesPanel} />
       ) : ratesPanel}
     </div>
   );

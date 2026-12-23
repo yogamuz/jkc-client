@@ -22,7 +22,7 @@ const emptyRate = (tier = "") => ({
 const NewSeasonPage = ({ onCreated }) => {
   const C = useDataPageColors();
   const { theme } = useTheme();
-  const { create, loading, error } = useSeason();
+  const { seasons, create, deactivateOthers, loading, error } = useSeason();
 
   const inputS = {
     background: C.trackBg,
@@ -54,6 +54,8 @@ const NewSeasonPage = ({ onCreated }) => {
   ); // ← baru
   const [duration, setDuration] = useState("90"); // ← baru
   const [withRates, setWithRates] = useState(true);
+  // Default tidak aktif supaya season berjalan tidak tergeser; kecuali memang belum ada yang aktif
+  const [isActive, setIsActive] = useState(() => !seasons.some((s) => s.isActive));
   const [rates, setRates] = useState(TIER_PRESETS.map((t) => emptyRate(t)));
 
   const setRate = (i, field, val) =>
@@ -90,8 +92,11 @@ const NewSeasonPage = ({ onCreated }) => {
       rates: withRates ? rates.filter((r) => r.tier.trim()) : [],
       startDate: start ? start.toISOString() : null, // ← baru
       endDate: end ? end.toISOString() : null, // ← baru
+      isActive,
     };
     const res = await create(body);
+    // Kalau ini gagal, season baru tetap yang dipakai karena paling baru
+    if (isActive && res?.data?.id) await deactivateOthers(res.data.id);
     if (res?.data?.id) onCreated(res.data.id);
     else if (res?.data) onCreated(res.data.id ?? null);
   };
@@ -156,6 +161,22 @@ const NewSeasonPage = ({ onCreated }) => {
                 value={duration}
                 onChange={(e) => setDuration(e.target.value.replace(/\D/g, ""))}
               />
+            </div>
+            <div style={{ flex: "1 0 100%" }}>
+              <label style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={isActive}
+                  onChange={(e) => setIsActive(e.target.checked)}
+                  style={{ accentColor: C.yellow, width: "14px", height: "14px" }}
+                />
+                <span style={{ fontSize: "0.62rem", color: isActive ? C.yellow : C.muted, fontFamily: "monospace", fontWeight: 700, letterSpacing: "1px" }}>
+                  JADIKAN SEASON AKTIF
+                </span>
+              </label>
+              <div style={{ marginTop: "4px", fontSize: "0.65rem", color: C.muted, fontFamily: "'Courier New', monospace" }}>
+                {isActive ? "Season lain otomatis dinonaktifkan." : "Season yang aktif sekarang tidak berubah."}
+              </div>
             </div>
           </div>
         </div>

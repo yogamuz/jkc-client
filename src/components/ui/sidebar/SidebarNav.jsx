@@ -10,6 +10,8 @@ import {
   Globe,
   Trophy,
   Crown,
+  MessageSquare,
+  EllipsisVertical,
   ChevronDown,
   ChevronRight,
   Undo2,
@@ -18,6 +20,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSidebarColors } from "./SidebarTokens";
 import { useTheme } from "../../../context/ThemeContext";
 import SeasonNameEditor from "../../DataPages/SeasonNameEditor";
+import SeasonActions from "../../DataPages/SeasonActions";
 import { updateNavOrder } from "../../../services/authService";
 
 // Klik biasa tetap SPA; Ctrl/Cmd/Shift/klik tengah dibiarkan ke browser (tab baru)
@@ -80,6 +83,19 @@ const SidebarNav = ({
   const C = useSidebarColors();
   const { theme } = useTheme();
   const [dataOpen, setDataOpen] = useState(true);
+  const [seasonMenuId, setSeasonMenuId] = useState(null); // season yang tombol aksinya sedang dibuka
+  const currentSeasonId = seasons.find((s) => s.isActive)?.id; // yang dipakai aplikasi = aktif terbaru
+  const seasonListRef = useRef(null);
+  const activeSeasonIndex = seasons.findIndex((s) => s.id === activeSeasonId);
+  // Gulir daftar season sampai yang sedang dipilih terlihat (tanpa ikut menggulir sidebar)
+  useEffect(() => {
+    const list = seasonListRef.current;
+    const row = list?.children[activeSeasonIndex];
+    if (!row) return;
+    const top = row.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    if (top < 0) list.scrollTop += top;
+    else if (top + row.offsetHeight > list.clientHeight) list.scrollTop += top + row.offsetHeight - list.clientHeight;
+  }, [activeSeasonId, activeSeasonIndex, dataOpen]);
   const orderKey = navOrderKey(user);
   const [order, setOrder] = useState(() => initialOrder(user, orderKey));
   // Riwayat urutan sebelumnya (untuk undo), berlaku selama halaman terbuka
@@ -197,7 +213,8 @@ const SidebarNav = ({
                 NO SEASONS
               </div>
             ) : (
-              seasons.map((s) => {
+              <div ref={seasonListRef} className="sidebar-season-list" style={{ "--season-scroll": C.cyan }}>
+              {seasons.map((s) => {
                 const isActive =
                   activePage === "data" && activeSeasonId === s.id;
                 return (
@@ -243,24 +260,58 @@ const SidebarNav = ({
                       }}
                     >
                       <span
+                        title={s.id === currentSeasonId ? "Season aktif" : undefined}
                         style={{
                           width: "5px",
                           height: "5px",
-                          background: s.isActive ? C.cyan : C.dimmed,
+                          background: s.id === currentSeasonId ? C.cyan : C.dimmed,
                           flexShrink: 0,
                           display: "inline-block",
                           borderRadius: "50%",
-                          boxShadow: s.isActive ? `0 0 4px ${C.cyan}` : "none",
+                          boxShadow: s.id === currentSeasonId ? `0 0 4px ${C.cyan}` : "none",
                         }}
                       />
                       {s.name}
                     </a>
                     {user?.role === "owner" && (
-                      <SeasonNameEditor season={s} onSaved={onRefresh} />
+                      <>
+                        {seasonMenuId === s.id && (
+                          <>
+                            <SeasonActions
+                              season={s}
+                              seasons={seasons}
+                              selectedSeasonId={activeSeasonId}
+                              onSelectSeason={onSelectSeason}
+                              onChanged={onRefresh}
+                            />
+                            <SeasonNameEditor season={s} onSaved={onRefresh} />
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          title="Aksi season"
+                          aria-label={`Aksi season ${s.name}`}
+                          aria-expanded={seasonMenuId === s.id}
+                          onClick={() => setSeasonMenuId((id) => (id === s.id ? null : s.id))}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            background: "transparent",
+                            border: "none",
+                            color: seasonMenuId === s.id ? C.yellow : C.muted,
+                            padding: "6px 4px",
+                            marginRight: "8px",
+                            cursor: "pointer",
+                          }}
+                        >
+                          <EllipsisVertical size={14} />
+                        </button>
+                      </>
                     )}
                   </div>
                 );
-              })
+              })}
+              </div>
             )}
             {user?.role === "owner" && (
               <a
@@ -412,6 +463,22 @@ const SidebarNav = ({
         >
           <Crown size={14} strokeWidth={2} />
           VIP
+        </a>
+      ),
+    },
+    {
+      key: "scriptKonten",
+      show: Boolean(user?.role !== "worker" && user?.role === "owner"),
+      node: (
+        <a
+          href="/admin/script-konten"
+          onClick={(e) => linkClick(e, () => onNavigate("scriptKonten"))}
+          style={navItemStyle(activePage === "scriptKonten")}
+          onMouseEnter={(e) => hoverOn(e, activePage === "scriptKonten")}
+          onMouseLeave={(e) => hoverOff(e, activePage === "scriptKonten")}
+        >
+          <MessageSquare size={14} strokeWidth={2} />
+          Script Konten
         </a>
       ),
     },

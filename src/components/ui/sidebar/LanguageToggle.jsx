@@ -27,64 +27,38 @@ const FlagEN = () => {
   );
 };
 
-const OPTIONS = [
-  { code: "id", label: "Bahasa Indonesia", Flag: FlagID },
-  { code: "en", label: "English", Flag: FlagEN },
-];
-
-// Pilih bahasa dashboard (di header): dua tombol bendera terpisah, masing-masing
-// ber-border sendiri seperti tombol tema. Aktif = berwarna, tidak aktif = abu-abu.
+// Ganti bahasa dashboard (di header): satu tombol seperti ThemeToggle, bendera = bahasa yang dipakai.
 // data-i18n-skip: label tombol ini tidak ikut diterjemahkan.
-const FLAG_W = 22;
 const LanguageToggle = () => {
   const C = useSidebarColors();
-  const lang = useLanguage();
+  const isEn = useLanguage() === "en";
+  const label = isEn ? "Ganti ke Bahasa Indonesia" : "Switch to English";
 
   return (
-    <div role="group" aria-label="Bahasa / Language" data-i18n-skip style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0 }}>
-      {OPTIONS.map(({ code, label, Flag }) => {
-        const active = lang === code;
-        return (
-          <button
-            key={code}
-            type="button"
-            onClick={() => setLanguage(code)}
-            aria-pressed={active}
-            aria-label={label}
-            title={label}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: "34px",
-              height: "34px",
-              padding: 0,
-              background: "transparent",
-              border: `1px solid ${active ? C.yellow : C.border}`,
-              borderRadius: "6px",
-              cursor: active ? "default" : "pointer",
-              lineHeight: 0,
-              flexShrink: 0,
-            }}
-            onMouseEnter={(e) => { if (!active) e.currentTarget.style.borderColor = C.yellow; }}
-            onMouseLeave={(e) => { if (!active) e.currentTarget.style.borderColor = C.border; }}
-          >
-            <span style={{
-              display: "block",
-              width: FLAG_W,
-              height: Math.round(FLAG_W * 2 / 3),
-              overflow: "hidden",
-              boxShadow: "0 0 0 1px rgba(0,0,0,0.25)",
-              filter: active ? "none" : "grayscale(1)",
-              opacity: active ? 1 : 0.45,
-              transition: "filter 0.15s, opacity 0.15s",
-            }}>
-              <Flag />
-            </span>
-          </button>
-        );
-      })}
-    </div>
+    <button
+      type="button"
+      onClick={() => setLanguage(isEn ? "id" : "en")}
+      aria-label={label}
+      title={label}
+      data-i18n-skip
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        width: "34px",
+        height: "34px",
+        padding: 0,
+        background: "transparent",
+        border: `1px solid ${C.border}`,
+        borderRadius: "6px",
+        cursor: "pointer",
+        flexShrink: 0,
+      }}
+    >
+      <span style={{ display: "block", width: 20, height: 14, lineHeight: 0, boxShadow: "0 0 0 1px rgba(0,0,0,0.25)" }}>
+        {isEn ? <FlagEN /> : <FlagID />}
+      </span>
+    </button>
   );
 };
 

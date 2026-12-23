@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTheme } from "../../context/ThemeContext";
 import DatePicker from "../ui/DatePicker";
 import SeasonCountdown from "../SeasonCountdown";
@@ -33,6 +33,11 @@ const SeasonDurationForm = ({ season, onSave, loading, error }) => {
 
   const [name, setName] = useState(season.name || "");
   const [label, setLabel] = useState(season.label || "");
+  // Nama bisa diganti dari sidebar saat form ini terbuka
+  useEffect(() => {
+    setName(season.name || "");
+    setLabel(season.label || "");
+  }, [season.name, season.label]);
 
   const handleSaveName = () => {
     if (!name.trim()) return;

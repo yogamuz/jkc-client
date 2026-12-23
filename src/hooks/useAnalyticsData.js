@@ -16,6 +16,13 @@ const useAnalyticsData = ({ season, seasons, C, isOwner = true }) => {
     }
   }, [season?.id]);
 
+  // Season yang dipilih terhapus dari sidebar
+  useEffect(() => {
+    if (season?.id && seasons.length && !seasons.some((s) => s.id === selectedSeasonId)) {
+      setSelectedSeasonId(season.id);
+    }
+  }, [seasons, season?.id, selectedSeasonId]);
+
   const selectedSeason = useMemo(
     () => seasons.find((s) => s.id === selectedSeasonId) || season || null,
     [selectedSeasonId, seasons, season],

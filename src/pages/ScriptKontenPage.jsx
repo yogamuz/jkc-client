@@ -1,0 +1,311 @@
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Download, Plus, RotateCcw, Trash2, Undo2 } from "lucide-react";
+import CircuitBg from "../components/ui/CircuitBg";
+import CornerGlow from "../components/ui/CornerGlow";
+import ConfirmModal from "../components/ui/ConfirmModal";
+import { useDataPageColors } from "../constants/dataPage.constants";
+import { createBubble, exportScriptPdf, purgeBubbles, restoreBubbles, softDelete } from "../components/ScriptKonten/scriptKonten.utils";
+
+const emptyDraft = () => ({ contact: "", bubbles: [createBubble()] });
+
+const readDraft = (storageKey) => {
+  try {
+    const stored = JSON.parse(localStorage.getItem(storageKey));
+    if (typeof stored?.contact === "string" && Array.isArray(stored.bubbles) && stored.bubbles.length) return stored;
+  } catch {
+    // Draft rusak atau penyimpanan diblokir: mulai dari kosong.
+  }
+  return emptyDraft();
+};
+
+const SCRIPT_PATH = "/admin/script-konten";
+const HISTORY_PATH = `${SCRIPT_PATH}/riwayat`;
+
+const ScriptKontenPage = ({ accountId }) => {
+  const C = useDataPageColors();
+  const navigate = useNavigate();
+  const showHistory = useLocation().pathname.replace(/\/$/, "") === HISTORY_PATH;
+  const storageKey = `jokicalm_script_konten:${accountId}`;
+  const [draft, setDraft] = useState(() => readDraft(storageKey));
+  const [confirmNew, setConfirmNew] = useState(false);
+  const [purgeIds, setPurgeIds] = useState(null); // Set id yang menunggu konfirmasi hapus permanen
+  const [error, setError] = useState("");
+  const focusId = useRef(null);
+  const { contact } = draft;
+  const bubbles = draft.bubbles.filter((b) => !b.deletedAt);
+  const visibleIds = new Set(bubbles.map((b) => b.id));
+  const deleted = draft.bubbles.filter((b) => b.deletedAt).sort((a, b) => b.deletedAt - a.deletedAt);
+  const canExport = Boolean(contact.trim()) && bubbles.some((b) => b.text.trim());
+
+  // shortcut: draft hanya tersimpan di browser ini, pindah ke backend kalau perlu dibuka di device lain
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(draft));
+    } catch {
+      setError("Draft tidak bisa disimpan di browser ini. Export PDF sebelum menutup halaman.");
+    }
+  }, [storageKey, draft]);
+
+  const setBubbles = (update) => setDraft((d) => ({ ...d, bubbles: update(d.bubbles) }));
+  const changeBubble = (id, patch) =>
+    setBubbles((list) => list.map((b) => (b.id === id ? { ...b, ...patch } : b)));
+  const addAfter = (bubble) => {
+    const next = createBubble(bubble);
+    focusId.current = next.id;
+    setBubbles((list) => list.flatMap((b) => (b.id === bubble.id ? [b, next] : [b])));
+  };
+  const removeBubble = (id) => setBubbles((list) => softDelete(list, new Set([id]), Date.now()));
+  const restore = (items) => setBubbles((list) => restoreBubbles(list, new Set(items.map((b) => b.id))));
+  // Undo mengembalikan hapusan terakhir; "Script baru" menghapus banyak bubble sekaligus dengan waktu yang sama.
+  const undoDelete = () => restore(deleted.filter((b) => b.deletedAt === deleted[0].deletedAt));
+
+  const handleExport = async () => {
+    setError("");
+    try {
+      await exportScriptPdf(contact.trim(), bubbles);
+    } catch (err) {
+      setError(`Gagal export PDF: ${err.message}`);
+    }
+  };
+
+  const fieldStyle = {
+    background: C.bg,
+    border: `1px solid ${C.border}`,
+    color: C.text,
+    height: "40px",
+    width: "100%",
+    padding: "0 0.7rem",
+    fontFamily: "'Courier New', monospace",
+    fontSize: "0.78rem",
+    fontWeight: 700,
+    minWidth: 0,
+  };
+  const buttonStyle = (color, disabled = false) => ({
+    ...fieldStyle,
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "0.4rem",
+    padding: 0,
+    border: `1px solid ${color}`,
+    color,
+    opacity: disabled ? 0.4 : 1,
+    cursor: disabled ? "not-allowed" : "pointer",
+  });
+
+  const tabs = [
+    { path: SCRIPT_PATH, label: "SCRIPT", color: C.yellow, active: !showHistory },
+    { path: HISTORY_PATH, label: "RIWAYAT", count: deleted.length, color: C.cyan, active: showHistory },
+  ];
+
+  return (
+    <div>
+      {/* Tab sama gayanya dengan halaman Analytics */}
+      <div style={{ position: "sticky", top: "58px", zIndex: 20, display: "flex", gap: "0.5rem", alignItems: "center", height: "70px", padding: "0 clamp(1rem, 4vw, 2.5rem)", background: C.bg, borderBottom: `1px solid ${C.border}` }}>
+        {tabs.map((t) => (
+          <button
+            key={t.path}
+            type="button"
+            aria-pressed={t.active}
+            onClick={() => !t.active && navigate(t.path)}
+            style={{ background: t.active ? t.color : "transparent", border: `1px solid ${t.active ? t.color : C.border}`, color: t.active ? "#000" : C.muted, padding: "6px 18px", fontSize: "0.68rem", fontWeight: 900, letterSpacing: "2px", cursor: "pointer", fontFamily: "'Courier New', monospace" }}
+          >
+            <span>{t.label}</span>{t.count > 0 && <span> ({t.count})</span>}
+          </button>
+        ))}
+      </div>
+      <div style={{ padding: "clamp(1rem, 4vw, 2.5rem)", background: C.bg, minHeight: "100vh", position: "relative", overflow: "hidden" }}>
+        <CircuitBg />
+        <CornerGlow />
+        <div style={{ position: "relative", zIndex: 1 }}>
+          <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginBottom: "1.75rem", flexWrap: "wrap", gap: "1rem" }}>
+            <div>
+              <div style={{ fontSize: "0.6rem", fontWeight: 700, letterSpacing: "4px", color: C.muted, fontFamily: "'Courier New', monospace", marginBottom: "4px" }}>
+                OWNER ONLY
+              </div>
+              <h1 style={{ fontSize: "clamp(2rem, 8vw, 4rem)", fontWeight: 900, color: C.yellow, margin: 0, letterSpacing: "-2px", textTransform: "uppercase", fontFamily: "'Courier New', monospace", lineHeight: 0.9, textShadow: `0 0 40px ${C.yellow}60` }}>
+                Script Konten
+              </h1>
+              <div style={{ width: "40px", height: "2px", background: C.yellow, marginTop: "10px", boxShadow: `0 0 10px ${C.yellow}` }} />
+            </div>
+            {!showHistory && <div className="script-konten-actions">
+              <input
+                aria-label="Nama kontak"
+                placeholder="Nama kontak, mis. 1700"
+                value={contact}
+                onChange={(e) => setDraft((d) => ({ ...d, contact: e.target.value }))}
+                style={fieldStyle}
+              />
+              <button type="button" onClick={() => setConfirmNew(true)} style={buttonStyle(C.muted)}>
+                SCRIPT BARU
+              </button>
+              <button type="button" onClick={undoDelete} disabled={!deleted.length} style={buttonStyle(C.cyan, !deleted.length)}>
+                <Undo2 size={14} /> UNDO HAPUS
+              </button>
+              <button type="button" onClick={handleExport} disabled={!canExport} style={buttonStyle(C.yellow, !canExport)}>
+                <Download size={14} /> EXPORT PDF
+              </button>
+            </div>}
+          </div>
+
+          {!showHistory && <p style={{ color: C.muted, fontFamily: "'Courier New', monospace", fontSize: "0.75rem", lineHeight: 1.6, marginBottom: "1rem" }}>
+            Titik di akhir kalimat = bubble baru. Enter untuk baris berikutnya. Gambar atau stiker ditulis di antara bintang, misalnya *bukti tf*.
+          </p>}
+
+          {error && (
+            <div role="alert" style={{ border: `1px solid ${C.magenta}`, padding: "0.75rem 1.25rem", color: C.magenta, fontWeight: 900, fontSize: "0.85rem", marginBottom: "1.25rem", fontFamily: "'Courier New', monospace" }}>
+              ⚠ {error}
+            </div>
+          )}
+
+          {showHistory && (
+            <section aria-label="Riwayat hapus" style={{ border: `1px solid ${C.cyan}`, padding: "0.75rem", background: C.bg, color: C.text, fontFamily: "'Courier New', monospace", fontSize: "0.78rem" }}>
+              <div className="script-konten-history" style={{ marginBottom: deleted.length ? "0.75rem" : 0 }}>
+                <strong style={{ color: C.cyan }}>{deleted.length ? "RIWAYAT HAPUS" : "Belum ada chat yang dihapus."}</strong>
+                {deleted.length > 0 && (
+                  <>
+                    <button type="button" onClick={() => restore(deleted)} style={buttonStyle(C.cyan)}>
+                      <RotateCcw size={14} /> RESTORE ALL
+                    </button>
+                    <button type="button" onClick={() => setPurgeIds(new Set(deleted.map((b) => b.id)))} style={buttonStyle(C.magenta)}>
+                      <Trash2 size={14} /> HAPUS ALL
+                    </button>
+                  </>
+                )}
+              </div>
+              <div style={{ display: "grid", gap: "0.5rem" }}>
+                {deleted.map((b) => (
+                  <div key={b.id} className="script-konten-history" style={{ borderTop: `1px solid ${C.border}`, paddingTop: "0.5rem" }}>
+                    <div data-i18n-skip style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                      <div style={{ color: C.muted, fontSize: "0.68rem", marginBottom: "2px" }}>
+                        {b.side} {b.time} · dihapus {new Date(b.deletedAt).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })}
+                      </div>
+                      {b.text}
+                    </div>
+                    <button type="button" aria-label={`Restore ${b.text}`} onClick={() => restore([b])} style={buttonStyle(C.cyan)}>
+                      <RotateCcw size={14} /> RESTORE
+                    </button>
+                    <button type="button" aria-label={`Hapus permanen ${b.text}`} onClick={() => setPurgeIds(new Set([b.id]))} style={buttonStyle(C.magenta)}>
+                      <Trash2 size={14} /> HAPUS
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {!showHistory && <div style={{ display: "grid", gap: "0.5rem" }}>
+            {bubbles.map((bubble, index) => {
+              const isOut = bubble.side === "out";
+              const nomor = index + 1;
+              return (
+                <div
+                  key={bubble.id}
+                  className="script-konten-row"
+                  style={{
+                    background: C.bg,
+                    borderStyle: "solid",
+                    borderWidth: "1px 4px",
+                    borderColor: isOut ? `${C.border} ${C.cyan} ${C.border} ${C.border}` : `${C.border} ${C.border} ${C.border} ${C.yellow}`,
+                  }}
+                >
+                  <span style={{ color: C.muted, fontFamily: "'Courier New', monospace", fontSize: "0.75rem" }}>#{nomor}</span>
+                  <select
+                    aria-label={`Pengirim bubble ${nomor}`}
+                    value={bubble.side}
+                    onChange={(e) => changeBubble(bubble.id, { side: e.target.value })}
+                    style={fieldStyle}
+                  >
+                    <option value="in">in (cust)</option>
+                    <option value="out">out (gue)</option>
+                  </select>
+                  <input
+                    type="time"
+                    aria-label={`Jam bubble ${nomor}`}
+                    value={bubble.time}
+                    // Nilai kosong (jam dihapus) diabaikan supaya setiap bubble selalu punya jam
+                    onChange={(e) => e.target.value && changeBubble(bubble.id, { time: e.target.value })}
+                    style={fieldStyle}
+                  />
+                  <select
+                    className="script-konten-reply"
+                    data-i18n-skip
+                    aria-label={`Reply bubble ${nomor}`}
+                    value={visibleIds.has(bubble.replyTo) ? bubble.replyTo : ""}
+                    onChange={(e) => changeBubble(bubble.id, { replyTo: e.target.value })}
+                    style={{ ...fieldStyle, color: visibleIds.has(bubble.replyTo) ? C.cyan : C.muted }}
+                  >
+                    <option value="">re: -</option>
+                    {bubbles.slice(0, index).map((b, i) => (
+                      b.text.trim() || b.id === bubble.replyTo ? <option key={b.id} value={b.id}>{`re: #${i + 1} ${b.text}`}</option> : null
+                    ))}
+                  </select>
+                  <input
+                    className="script-konten-text"
+                    aria-label={`Isi bubble ${nomor}`}
+                    placeholder="Isi chat"
+                    value={bubble.text}
+                    ref={(el) => {
+                      if (el && focusId.current === bubble.id) {
+                        focusId.current = null;
+                        el.focus();
+                      }
+                    }}
+                    onChange={(e) => changeBubble(bubble.id, { text: e.target.value })}
+                    onKeyDown={(e) => {
+                      if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                      e.preventDefault();
+                      addAfter(bubble);
+                    }}
+                    style={fieldStyle}
+                  />
+                  <button type="button" aria-label={`Tambah bubble setelah ${nomor}`} onClick={() => addAfter(bubble)} style={buttonStyle(C.cyan)}>
+                    <Plus size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Hapus bubble ${nomor}`}
+                    onClick={() => removeBubble(bubble.id)}
+                    disabled={bubbles.length === 1}
+                    style={buttonStyle(C.magenta, bubbles.length === 1)}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>}
+        </div>
+
+        <ConfirmModal
+          open={confirmNew}
+          title="SCRIPT BARU"
+          message="Semua chat di script ini dipindah ke riwayat hapus, dan nama kontak dikosongkan."
+          confirmText="YA"
+          onCancel={() => setConfirmNew(false)}
+          onConfirm={() => {
+            setDraft((d) => ({
+              contact: "",
+              bubbles: [...softDelete(d.bubbles, visibleIds, Date.now()), createBubble()],
+            }));
+            setConfirmNew(false);
+          }}
+        />
+        <ConfirmModal
+          open={Boolean(purgeIds)}
+          title="HAPUS PERMANEN"
+          message="Chat yang dihapus permanen tidak bisa dikembalikan lagi."
+          confirmText="HAPUS"
+          onCancel={() => setPurgeIds(null)}
+          onConfirm={() => {
+            setBubbles((list) => purgeBubbles(list, purgeIds));
+            setPurgeIds(null);
+          }}
+        />
+      </div>
+    </div>
+  );
+};
+
+export default ScriptKontenPage;

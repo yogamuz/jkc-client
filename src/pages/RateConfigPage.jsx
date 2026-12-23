@@ -68,9 +68,9 @@ const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
   const [saveNotif, setSaveNotif] = useState(false);
   const formWrapRef = useRef(null);
 
-  // auto-select season aktif
+  // auto-select season aktif, juga saat season yang dipilih terhapus dari sidebar
   useEffect(() => {
-    if (seasons.length > 0 && !selectedId) {
+    if (seasons.length > 0 && !seasons.some((s) => s.id === selectedId)) {
       const active = seasons.find((s) => s.isActive) || seasons[0];
       setSelectedId(active.id);
     }

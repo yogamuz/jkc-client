@@ -40,6 +40,11 @@ const TrendPage = ({ season, seasons = [] }) => {
     if (season?.id) setSeasonId(season.id);
   }, [season?.id]);
 
+  // Season yang dipilih terhapus dari sidebar
+  useEffect(() => {
+    if (seasonId !== "ALL" && season?.id && seasons.length && !seasons.some((s) => s.id === seasonId)) setSeasonId(season.id);
+  }, [seasons, season?.id, seasonId]);
+
   useEffect(() => {
     if (!seasonId) return;
     const controller = new AbortController();
