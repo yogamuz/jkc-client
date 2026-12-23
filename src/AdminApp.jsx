@@ -56,7 +56,7 @@ const PAGE_PATH = {
   siteSettings: "site-settings",
   spenders: "spenders",
   vip: "vip",
-  scriptKonten: "script-konten",
+  scriptKonten: "script",
 };
 const PATH_PAGE = Object.fromEntries(
   Object.entries(PAGE_PATH).map(([page, seg]) => [seg, page]),
@@ -396,6 +396,9 @@ function AdminApp() {
     );
 
   // Sudah login tapi masih di /login atau /admin kosong -> masuk dashboard
+  // Alamat lama Script Konten (bookmark, tab yang masih terbuka)
+  if (/^\/admin\/script-konten(\/|$)/.test(location.pathname))
+    return <Navigate to={/\/riwayat\/?$/.test(location.pathname) ? "/admin/script/history" : "/admin/script"} replace />;
   if (/^\/(login|admin)\/?$/.test(location.pathname))
     return <Navigate to={workerOnly ? "/admin/my-work" : "/admin/dashboard"} replace />;
 

@@ -5,11 +5,12 @@ import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import ConfirmModal from "../components/ui/ConfirmModal";
 import { useDataPageColors } from "../constants/dataPage.constants";
-import { buildScriptPdf, createBubble, exportAudioPdf, exportScriptPdf, purgeBubbles, restoreBubbles, softDelete } from "../components/ScriptKonten/scriptKonten.utils";
+import PdfPreview from "../components/ScriptKonten/PdfPreview";
+import { buildAudioPdf, buildScriptPdf, createBubble, purgeBubbles, restoreBubbles, softDelete, splitParts } from "../components/ScriptKonten/scriptKonten.utils";
 import useScriptDraft from "../components/ScriptKonten/useScriptDraft";
 
-const SCRIPT_PATH = "/admin/script-konten";
-const HISTORY_PATH = `${SCRIPT_PATH}/riwayat`;
+const SCRIPT_PATH = "/admin/script";
+const HISTORY_PATH = `${SCRIPT_PATH}/history`;
 
 const ScriptKontenPage = ({ accountId }) => {
   const C = useDataPageColors();
@@ -20,6 +21,7 @@ const ScriptKontenPage = ({ accountId }) => {
   const [purgeIds, setPurgeIds] = useState(null); // Set id yang menunggu konfirmasi hapus permanen
   const [error, setError] = useState("");
   const [pageInfo, setPageInfo] = useState(null);
+  const [preview, setPreview] = useState(null); // { pdf, color }: PDF yang sedang dilihat sebelum didownload
   const [viewPage, setViewPage] = useState(1); // page yang sedang terlihat saat scroll
   const focusId = useRef(null);
   const { contact } = draft;
@@ -63,10 +65,10 @@ const ScriptKontenPage = ({ accountId }) => {
   // Undo mengembalikan hapusan terakhir; "Script baru" menghapus banyak bubble sekaligus dengan waktu yang sama.
   const undoDelete = () => restore(deleted.filter((b) => b.deletedAt === deleted[0].deletedAt));
 
-  const handleExport = async (exportPdf) => {
+  const handleExport = async (buildPdf, color) => {
     setError("");
     try {
-      await exportPdf(contact.trim(), bubbles);
+      setPreview({ pdf: await buildPdf(contact.trim(), bubbles), color });
     } catch (err) {
       setError(`Gagal export PDF: ${err.message}`);
     }
@@ -171,10 +173,10 @@ const ScriptKontenPage = ({ accountId }) => {
               <button type="button" onClick={undoDelete} disabled={!deleted.length} style={buttonStyle(C.cyan, !deleted.length)}>
                 <Undo2 size={14} /> UNDO HAPUS
               </button>
-              <button type="button" title="Script lengkap untuk dikasih ke AI" onClick={() => handleExport(exportScriptPdf)} disabled={!canExport} style={buttonStyle(C.yellow, !canExport)}>
+              <button type="button" title="Script lengkap untuk dikasih ke AI" onClick={() => handleExport(buildScriptPdf, C.yellow)} disabled={!canExport} style={buttonStyle(C.yellow, !canExport)}>
                 <FileText size={14} /> SCRIPT
               </button>
-              <button type="button" title="Tanpa jam dan reply, untuk rekam suara" onClick={() => handleExport(exportAudioPdf)} disabled={!canExport} style={buttonStyle(C.green, !canExport)}>
+              <button type="button" title="Tanpa jam dan reply, untuk rekam suara" onClick={() => handleExport(buildAudioPdf, C.green)} disabled={!canExport} style={buttonStyle(C.green, !canExport)}>
                 <Mic size={14} /> AUDIO
               </button>
             </div>}
@@ -230,6 +232,9 @@ const ScriptKontenPage = ({ accountId }) => {
             {bubbles.map((bubble, index) => {
               const isOut = bubble.side === "out";
               const nomor = index + 1;
+              const target = bubbles.find((b) => b.id === bubble.replyTo);
+              // Bagian yang dipilih sudah tidak ada (teksnya diedit): balik ke bubble pertama
+              const replyValue = target ? `${target.id}|${splitParts(target.text)[bubble.replyPart] ? bubble.replyPart : 0}` : "";
               const startsPage = index === 0 ? 1 : pageInfo?.pageStarts.get(bubble.id);
               return (
                 <Fragment key={bubble.id}>
@@ -271,14 +276,20 @@ const ScriptKontenPage = ({ accountId }) => {
                       className="script-konten-reply"
                       data-i18n-skip
                       aria-label={`Reply bubble ${nomor}`}
-                      value={visibleIds.has(bubble.replyTo) ? bubble.replyTo : ""}
-                      onChange={(e) => changeBubble(bubble.id, { replyTo: e.target.value })}
+                      value={replyValue}
+                      onChange={(e) => {
+                        const [replyTo, part] = e.target.value.split("|");
+                        changeBubble(bubble.id, { replyTo, replyPart: Number(part || 0) });
+                      }}
                       style={{ ...fieldStyle, color: visibleIds.has(bubble.replyTo) ? C.cyan : C.muted }}
                     >
                       <option value="">re: -</option>
-                      {bubbles.slice(0, index).map((b, i) => (
-                        b.text.trim() || b.id === bubble.replyTo ? <option key={b.id} value={b.id}>{`re: #${i + 1} ${b.text}`}</option> : null
-                      ))}
+                      {/* Chat yang pecah jadi beberapa bubble (titik) muncul satu pilihan per bubble */}
+                      {bubbles.slice(0, index).flatMap((b, i) => {
+                        const parts = splitParts(b.text);
+                        if (!parts.length && b.id === bubble.replyTo) parts.push("");
+                        return parts.map((part, k) => <option key={`${b.id}|${k}`} value={`${b.id}|${k}`}>{`re: #${i + 1} ${part}`}</option>);
+                      })}
                     </select>
                     <input
                       className="script-konten-text"
@@ -320,6 +331,11 @@ const ScriptKontenPage = ({ accountId }) => {
                 </Fragment>
               );
             })}
+            {pageInfo && (
+              <div className="script-konten-left" style={{ textAlign: "center", color: pageInfo.left <= 3 ? C.yellow : C.muted, fontFamily: "'Courier New', monospace", fontSize: "0.75rem", fontWeight: 900 }}>
+                {pageInfo.left > 0 ? `SISA ±${pageInfo.left} NOMOR SEBELUM PAGE ${pageInfo.pages + 1}` : `NOMOR BERIKUTNYA MASUK PAGE ${pageInfo.pages + 1}`}
+              </div>
+            )}
           </div>}
         </div>
 
@@ -349,6 +365,7 @@ const ScriptKontenPage = ({ accountId }) => {
           }}
         />
       </div>
+      {preview && <PdfPreview {...preview} C={C} onClose={() => setPreview(null)} />}
     </div>
   );
 };

@@ -19,15 +19,15 @@ export const restoreBubbles = (bubbles, ids) =>
 export const purgeBubbles = (bubbles, ids) =>
   bubbles
     .filter((b) => !ids.has(b.id))
-    .map((b) => (ids.has(b.replyTo) ? { ...b, replyTo: "" } : b));
+    .map((b) => (ids.has(b.replyTo) ? { ...b, replyTo: "", replyPart: 0 } : b));
 
 export const hasContent = ({ contact, bubbles }) => Boolean(contact.trim()) || bubbles.some((b) => b.text.trim());
 
-const BUBBLE_KEYS = ["id", "side", "time", "text", "replyTo", "deletedAt"];
+const BUBBLE_KEYS = ["id", "side", "time", "text", "replyTo", "replyPart", "deletedAt"];
 export const sameDraft = (a, b) =>
   a.contact === b.contact &&
   a.bubbles.length === b.bubbles.length &&
-  a.bubbles.every((x, i) => BUBBLE_KEYS.every((key) => x[key] === b.bubbles[i][key]));
+  a.bubbles.every((x, i) => BUBBLE_KEYS.every((key) => (x[key] || "") === (b.bubbles[i][key] || "")));
 
 // Font bawaan PDF hanya punya huruf Latin; emoji ditulis [U+1F602] supaya tidak hilang.
 const PENGGANTI = { "–": "-", "—": "-", "…": "...", "‘": "'", "’": "'", "“": '"', "”": '"' };
@@ -38,6 +38,14 @@ export const toPdfText = (text) =>
 
 const filledBubbles = (bubbles) => bubbles.filter((b) => !b.deletedAt && b.text.trim());
 
+// Titik di akhir kata = bubble baru; "15.000" dan "..." tidak memisah. Harus sama dengan pecah() di edit/render_chat.py.
+export const splitParts = (text) =>
+  text
+    .replace(/(^|[^.])\.(?=\s|$)/g, "$1\n")
+    .split("\n")
+    .map((part) => part.trim())
+    .filter(Boolean);
+
 // Satu baris script; titik di akhir kalimat dipecah jadi bubble baru saat render (edit/ATURAN.md). Contoh:
 // #8 out 08:58 [re: #5 seriusan bukan?]: yah bkn lah anjrot
 export const toScriptLines = (bubbles) => {
@@ -45,7 +53,8 @@ export const toScriptLines = (bubbles) => {
   const numberOf = new Map(filled.map((b, i) => [b.id, i + 1]));
   return filled.map((b, i) => {
     const target = numberOf.has(b.replyTo) && filled[numberOf.get(b.replyTo) - 1];
-    const re = target ? ` [re: #${numberOf.get(target.id)} ${target.text.trim()}]` : "";
+    const quote = target && ((b.replyPart && splitParts(target.text)[b.replyPart]) || target.text.trim());
+    const re = target ? ` [re: #${numberOf.get(target.id)} ${quote}]` : "";
     return `#${i + 1} ${b.side} ${b.time}${re}: ${b.text.trim()}`;
   });
 };
@@ -58,47 +67,52 @@ export const toAudioLines = (bubbles) =>
     .filter(([, text]) => text)
     .map(([who, text]) => `${who}: ${text}`);
 
-// breaks: nomor urut baris pertama di tiap page baru -> nomor page.
+// breaks: nomor urut baris pertama di tiap page baru -> nomor page. sheets: isi tiap page, untuk preview.
+// left: perkiraan berapa baris lagi yang muat di page terakhir, dari rata-rata tinggi baris script ini.
 const layoutPdf = async (lines, { fontSize, lineHeight, gap }) => {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "pt", format: "a4" });
+  doc.setDisplayMode("original"); // buka di zoom 100%; bawaan jsPDF selebar layar, hurufnya jadi raksasa di laptop
   const margin = 56;
   const bottom = doc.internal.pageSize.getHeight() - margin;
   const width = doc.internal.pageSize.getWidth() - margin * 2;
   const breaks = new Map();
+  const sheets = [[]];
+  let used = 0;
   let y = margin;
   doc.setFont("courier", "normal");
   doc.setFontSize(fontSize);
   lines.forEach((line, i) => {
     const rows = doc.splitTextToSize(toPdfText(line), width);
+    const height = rows.length * lineHeight + gap;
     if (y + rows.length * lineHeight > bottom && y > margin) {
       doc.addPage();
       y = margin;
       breaks.set(i, doc.getNumberOfPages());
+      sheets.push([]);
     }
+    sheets.at(-1).push(toPdfText(line));
     doc.text(rows, margin, y, { lineHeightFactor: lineHeight / fontSize });
-    y += rows.length * lineHeight + gap;
+    y += height;
+    used += height;
   });
-  return { doc, breaks };
+  const left = Math.max(0, Math.floor((bottom + gap - y) / (used / lines.length)));
+  const columns = Math.floor(width / (fontSize * 0.6)); // lebar huruf Courier = 0.6 ukuran font
+  return { doc, breaks, sheets, left, columns };
 };
+
+const pdfName = (contact) => contact.replace(/[\\/:*?"<>|]/g, "-");
 
 // Dipakai export dan indikator halaman, jadi batas page di layar sama persis dengan PDF.
 // pageStarts: id bubble pertama di tiap page baru -> nomor page.
 export const buildScriptPdf = async (contact, bubbles) => {
   const filled = filledBubbles(bubbles);
-  const { doc, breaks } = await layoutPdf([`kontak: ${contact}`, ...toScriptLines(bubbles)], { fontSize: 11, lineHeight: 16, gap: 6 });
+  const { breaks, ...pdf } = await layoutPdf([`kontak: ${contact}`, ...toScriptLines(bubbles)], { fontSize: 11, lineHeight: 16, gap: 6 });
   const pageStarts = new Map([...breaks].map(([i, page]) => [filled[i - 1].id, page]));
-  return { doc, pageStarts, pages: doc.getNumberOfPages() };
+  return { ...pdf, pageStarts, pages: pdf.sheets.length, fileName: `${pdfName(contact)}.pdf` };
 };
 
-const pdfName = (contact) => contact.replace(/[\\/:*?"<>|]/g, "-");
-
-export const exportScriptPdf = async (contact, bubbles) => {
-  const { doc } = await buildScriptPdf(contact, bubbles);
-  doc.save(`${pdfName(contact)}.pdf`);
-};
-
-export const exportAudioPdf = async (contact, bubbles) => {
-  const { doc } = await layoutPdf(toAudioLines(bubbles), { fontSize: 15, lineHeight: 22, gap: 14 });
-  doc.save(`${pdfName(contact)}-audio.pdf`);
+export const buildAudioPdf = async (contact, bubbles) => {
+  const pdf = await layoutPdf(toAudioLines(bubbles), { fontSize: 12, lineHeight: 16, gap: 8 });
+  return { ...pdf, fileName: `${pdfName(contact)}-audio.pdf` };
 };

@@ -471,7 +471,7 @@ const SidebarNav = ({
       show: Boolean(user?.role !== "worker" && user?.role === "owner"),
       node: (
         <a
-          href="/admin/script-konten"
+          href="/admin/script"
           onClick={(e) => linkClick(e, () => onNavigate("scriptKonten"))}
           style={navItemStyle(activePage === "scriptKonten")}
           onMouseEnter={(e) => hoverOn(e, activePage === "scriptKonten")}

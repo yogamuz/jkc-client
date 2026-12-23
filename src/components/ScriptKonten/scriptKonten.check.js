@@ -1,6 +1,6 @@
 // Cek cepat format export: node src/components/ScriptKonten/scriptKonten.check.js
 import assert from "node:assert/strict";
-import { buildScriptPdf, createBubble, hasContent, purgeBubbles, restoreBubbles, sameDraft, softDelete, toAudioLines, toPdfText, toScriptLines } from "./scriptKonten.utils.js";
+import { buildAudioPdf, buildScriptPdf, createBubble, hasContent, purgeBubbles, restoreBubbles, sameDraft, softDelete, splitParts, toAudioLines, toPdfText, toScriptLines } from "./scriptKonten.utils.js";
 
 const pertama = createBubble();
 const kedua = createBubble({ ...pertama, time: "09:15" });
@@ -17,6 +17,15 @@ assert.deepEqual(
   ]),
   ["#1 in 08:56: seriusan bukan?", "#2 out 08:58 [re: #1 seriusan bukan?]: yah bkn lah", "#3 out 08:59: ok"],
 );
+assert.deepEqual(splitParts("ini punya gua? iya gua. bego lu"), ["ini punya gua? iya gua", "bego lu"]);
+assert.deepEqual(splitParts("hmm... 15.000 ya. . oke.. sip."), ["hmm... 15.000 ya", "oke.. sip"]);
+const mmktik = b("a", "in", "08:56", "mau order. masa berjanda. ke mmktik brapa");
+assert.deepEqual(
+  toScriptLines([mmktik, { ...b("c", "out", "08:58", "murah", "a"), replyPart: 2 }, { ...b("d", "out", "08:59", "ok", "a"), replyPart: 9 }]).slice(1),
+  ["#2 out 08:58 [re: #1 ke mmktik brapa]: murah", "#3 out 08:59 [re: #1 mau order. masa berjanda. ke mmktik brapa]: ok"],
+);
+assert.equal(sameDraft({ contact: "", bubbles: [mmktik] }, { contact: "", bubbles: [{ ...mmktik, replyPart: 0 }] }), true);
+
 assert.deepEqual(
   toAudioLines([b("a", "in", "08:56", "seriusan 😂 bukan? "), b("x", "in", "08:57", "😂"), b("c", "out", "08:58", "yah bkn lah", "a")]),
   ["cust: seriusan bukan?", "me: yah bkn lah"],
@@ -42,4 +51,15 @@ assert.deepEqual([...pdf.pageStarts.values()], [2, 3]);
 const [awalPage2] = pdf.pageStarts.keys();
 assert.ok(pdf.doc.internal.pages[2].join("").includes(`chat ke ${awalPage2.slice(1)})`));
 assert.equal((await buildScriptPdf("", [b("a", "in", "08:00", "")])).pages, 1);
+// Sisa nomor: kalau semua baris sama tinggi, tepat sebanyak itu yang masih muat di page terakhir
+const pendek = (n) => Array.from({ length: n }, (_, i) => b(`s${i}`, "in", "08:00", "ok"));
+const { left } = await buildScriptPdf("x", pendek(10));
+assert.deepEqual([(await buildScriptPdf("x", pendek(10 + left))).pages, (await buildScriptPdf("x", pendek(11 + left))).pages], [1, 2]);
+assert.equal((await buildScriptPdf("x", pendek(10 + left))).left, 0);
+// Preview: isi semua page = semua baris PDF, terbagi di page yang sama
+assert.deepEqual(pdf.sheets.flat(), ["kontak: 1700", ...toScriptLines(panjang)]);
+assert.ok(pdf.sheets[1][0].startsWith(`#${Number(awalPage2.slice(1))} `));
+const audio = await buildAudioPdf("17/00", chat);
+assert.deepEqual([audio.fileName, audio.sheets.flat()], ["17-00-audio.pdf", toAudioLines(chat)]);
+
 console.log("ok");
