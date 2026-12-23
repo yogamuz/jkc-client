@@ -226,7 +226,7 @@ const AccountActivityPage = ({ section, accountId, tableOnly = false, paymentSea
         />
         {error && <p className="relative mb-4" role="alert" style={{ color: workerColors.magenta }}>{error}</p>}
         {paymentNotice && <p className="relative mb-4" role="status" style={{ color: workerColors.cyan }}>{paymentNotice}</p>}
-        <WorkerPaymentTable columns={["NO", "CUSTOMER", "TANGGAL", "JUMLAH ID", "FEE ADMIN", "STATUS BAYAR"]} footer={pagination}>
+        <WorkerPaymentTable columns={["NO", "CUSTOMER", "TANGGAL", "JUMLAH ID", "FEE ADMIN", "STATUS"]} footer={pagination}>
           {!data && !error ? (
             <SkeletonRows rows={6} cols={6} />
           ) : pageRows.length ? (

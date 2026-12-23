@@ -321,7 +321,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
 
       {!adminFilterActive && (
         <WorkerPaymentTable
-          columns={["NO", "CUSTOMER", "TANGGAL", "KATEGORI", "GAJI", "STATUS BAYAR"]}
+          columns={["NO", "CUSTOMER", "TANGGAL", "KATEGORI", "GAJI", "STATUS"]}
           footer={<TablePagination C={C} page={currentPage} unit="ID"
             totalPages={detail?.totalPages ?? 1} onPageChange={setPage} loading={loading || savingPaid}
             pageSize={pageSize} totalRows={detail?.filteredCount ?? 0} rowCount={loading ? 0 : filteredHistory.length}

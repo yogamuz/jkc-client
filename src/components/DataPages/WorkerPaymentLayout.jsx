@@ -72,6 +72,22 @@ export const WorkerPaymentFilters = ({ status, onStatusChange, onBulk, bulkDisab
 
 const historyColumnWidths = ["8%", "24%", "17%", "16%", "17%", "18%"];
 
+// HP: keenam kolom muat tanpa digeser; teks panjang turun baris. !important karena style ditulis inline.
+const HISTORY_MOBILE_CSS = `
+@media (max-width: 767.98px) {
+  .jc-history-table { min-width: 0 !important; }
+  .jc-history-table col:nth-child(1) { width: 9% !important; }
+  .jc-history-table col:nth-child(2) { width: 20% !important; }
+  .jc-history-table col:nth-child(3) { width: 21% !important; }
+  .jc-history-table col:nth-child(4) { width: 15% !important; }
+  .jc-history-table col:nth-child(5) { width: 20% !important; }
+  .jc-history-table col:nth-child(6) { width: 15% !important; }
+  .jc-history-table th { padding: 0.5rem 3px !important; font-size: 0.52rem !important; letter-spacing: 0 !important; white-space: normal !important; }
+  .jc-history-table td:not([colspan]) { padding-left: 3px !important; padding-right: 3px !important; font-size: 0.6rem !important; white-space: normal !important; overflow-wrap: anywhere; }
+  .jc-history-table td button { min-width: 0 !important; width: 100%; padding: 6px 0 !important; font-size: 0.55rem !important; letter-spacing: 0 !important; }
+}
+`;
+
 export const WorkerPaymentTable = ({ columns, children, footer }) => {
   const C = useWorkersColors();
   return (
@@ -81,8 +97,9 @@ export const WorkerPaymentTable = ({ columns, children, footer }) => {
           HISTORY ORDER
         </span>
       </div>
+      <style>{HISTORY_MOBILE_CSS}</style>
       <div style={{ overflowX: "auto" }}>
-        <table style={{ borderCollapse: "collapse", tableLayout: "fixed", minWidth: "560px", width: "100%" }}>
+        <table className="jc-history-table" style={{ borderCollapse: "collapse", tableLayout: "fixed", minWidth: "560px", width: "100%" }}>
           <colgroup>
             {historyColumnWidths.map((width, index) => <col key={index} style={{ width }} />)}
           </colgroup>
@@ -98,7 +115,7 @@ export const WorkerPaymentTable = ({ columns, children, footer }) => {
               ))}
             </tr>
           </thead>
-          <tbody className="[&_td:not([colspan])]:h-9 [&_td:not([colspan])]:overflow-hidden [&_td:not([colspan])]:text-ellipsis [&_td:not([colspan])]:px-[0.65rem]! [&_td:not([colspan])]:py-1!">
+          <tbody className="[&_td:not([colspan])]:h-9 [&_td:not([colspan])]:overflow-hidden [&_td:not([colspan])]:text-ellipsis md:[&_td:not([colspan])]:px-[0.65rem]! [&_td:not([colspan])]:py-1!">
             {children}
           </tbody>
         </table>
