@@ -24,6 +24,25 @@ body {
   background: #0D0D0D;
 }
 
+input, select, textarea {
+  max-width: 100%;
+}
+/* Safari iPhone zoom otomatis ke kolom di bawah 16px; !important karena ukuran font ditulis inline di komponen */
+@media (pointer: coarse) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+  /* Lebar dropdown season di Workers dikunci 60px, terlalu sempit untuk font 16px */
+  select[aria-label="Season"] {
+    min-width: 76px;
+  }
+  /* Kolom nama tier (New Season, Rate Config) sempit: kurangi jarak samping supaya LEGEND tidak terpotong */
+  input[placeholder="EPIC"] {
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+  }
+}
+
 /* Halaman Script Konten: semua kolom sejajar dan sama ukurannya */
 .script-konten-actions {
   display: grid;
@@ -49,7 +68,8 @@ body {
   align-items: center;
   gap: 0.5rem;
 }
-@media (max-width: 1000px) {
+/* 1200px karena sidebar memakai 220px dari lebar layar */
+@media (max-width: 1200px) {
   /* nomor + pengirim + jam, lalu reply, lalu isi chat + tombol */
   .script-konten-row {
     display: flex;
