@@ -1,6 +1,10 @@
 // Cek cepat format export: node src/components/ScriptKonten/scriptKonten.check.js
 import assert from "node:assert/strict";
-import { buildScriptPdf, purgeBubbles, restoreBubbles, softDelete, toPdfText, toScriptLines } from "./scriptKonten.utils.js";
+import { buildScriptPdf, createBubble, purgeBubbles, restoreBubbles, softDelete, toPdfText, toScriptLines } from "./scriptKonten.utils.js";
+
+const pertama = createBubble();
+const kedua = createBubble({ ...pertama, time: "09:15" });
+assert.deepEqual([pertama.side, kedua.side, kedua.time, createBubble(kedua).side], ["in", "out", "09:15", "in"]);
 
 const b = (id, side, time, text, replyTo = "") => ({ id, side, time, text, replyTo });
 

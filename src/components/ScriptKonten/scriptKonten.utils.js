@@ -1,6 +1,6 @@
 export const createBubble = (from) => ({
   id: crypto.randomUUID(),
-  side: from?.side || "in",
+  side: from?.side === "in" ? "out" : "in", // bergantian dengan bubble sebelumnya
   time: from?.time || "08:00",
   text: "",
   replyTo: "",
