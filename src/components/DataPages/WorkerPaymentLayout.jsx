@@ -68,7 +68,7 @@ export const WorkerPaymentFilters = ({ status, onStatusChange, onBulk, bulkDisab
   );
 };
 
-const historyColumnWidths = ["8%", "24%", "17%", "16%", "17%", "18%"];
+const historyColumnWidths = ["56px", "auto", "17%", "16%", "17%", "18%"];
 
 // HP: keenam kolom muat tanpa digeser; teks panjang turun baris. !important karena style ditulis inline.
 const HISTORY_MOBILE_CSS = `

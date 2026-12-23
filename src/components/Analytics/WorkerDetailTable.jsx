@@ -22,7 +22,8 @@ const WorkerDetailTable = ({ C, workerSummary }) => (
                 color: C.yellow,
                 fontWeight: 900,
                 letterSpacing: "1.5px",
-                textAlign: h === "NO" ? "center" : "left",
+                width: h === "NO" ? "44px" : undefined,
+                textAlign: "left",
                 whiteSpace: "nowrap",
                 background: C.bg,
               }}
@@ -41,7 +42,7 @@ const WorkerDetailTable = ({ C, workerSummary }) => (
               background: i % 2 === 0 ? C.panel2 : C.bg,
             }}
           >
-            <td style={{ padding: "10px 14px", color: C.dim, textAlign: "center" }}>
+            <td style={{ padding: "10px 14px", color: C.muted }}>
               {i + 1}
             </td>
             <td style={{ padding: "10px 14px", color: C.text, fontWeight: 700 }}>

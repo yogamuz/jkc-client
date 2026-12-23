@@ -335,7 +335,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
                 key={h.orderId}
                 style={tableRow(i, C)}
               >
-                <td style={cell(true, C)}>{pageStart + i + 1}</td>
+                <td style={{ ...cell(false, C), fontSize: "0.72rem" }}>{pageStart + i + 1}</td>
                 <td style={cell(true, C)} title={h.customerName}>
                   <span
                     onClick={() =>

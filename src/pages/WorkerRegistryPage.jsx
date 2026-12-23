@@ -560,6 +560,7 @@ const WorkerRegistryPage = () => {
                     key={h}
                     style={{
                       ...mono,
+                      width: h === "NO" ? "44px" : undefined,
                       padding: "0.7rem 0.875rem",
                       fontSize: "0.6rem",
                       letterSpacing: "2px",

@@ -232,7 +232,7 @@ const AccountActivityPage = ({ section, accountId, tableOnly = false, paymentSea
           ) : pageRows.length ? (
             pageRows.map((row, index) => (
               <tr key={row.orderId} style={tableRow(index, workerColors)}>
-                <td style={workerCell(true, workerColors)}>{pageStart + index + 1}</td>
+                <td style={{ ...workerCell(false, workerColors), fontSize: "0.72rem" }}>{pageStart + index + 1}</td>
                 <td style={workerCell(true, workerColors)} title={row.customerName}>{row.customerName}</td>
                 <td style={workerCell(false, workerColors)}>{fmtDate(row.date || row.inputAt)}</td>
                 <td style={workerCell(false, workerColors)}>{row.idCount}</td>
