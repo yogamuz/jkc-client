@@ -43,6 +43,88 @@ input, select, textarea {
   }
 }
 
+/* Worker/Admin Detail di HP: tombol, filter, dan isian diperkecil; !important karena style ditulis inline */
+@media (max-width: 767.98px) {
+  .jc-match-list li {
+    font-size: 0.65rem !important;
+  }
+  .jc-detail-controls {
+    gap: 6px;
+  }
+  .jc-detail-controls button:not(.absolute, .size-7) {
+    position: relative;
+    height: 22px !important;
+    padding: 0 6px !important;
+    font-size: 0.5rem !important;
+    letter-spacing: 0.5px !important;
+  }
+}
+/* Area tekan lebih besar dari tampilannya */
+@media (max-width: 767.98px) {
+  .jc-detail-controls button:not(.absolute, .size-7)::after {
+    content: "";
+    position: absolute;
+    inset: -5px -3px;
+  }
+  .jc-history nav button {
+    width: 24px !important;
+    height: 24px !important;
+  }
+}
+/* Metode, nomor, dan nama pembayaran: lebar, tinggi, dan hurufnya sama (16px x 0.56 = 0.56rem) */
+@media (max-width: 767.98px) {
+  fieldset.jc-detail-controls button:not(.absolute, .size-7) {
+    height: 26px !important;
+    font-size: 0.56rem !important;
+  }
+  .jc-detail-controls .relative.w-40,
+  .jc-detail-controls #worker-payout-method {
+    width: 93px !important;
+    height: 26px !important;
+    letter-spacing: 0 !important;
+  }
+  .jc-detail-controls .relative > input {
+    display: block;
+    max-width: none;
+    width: 93px !important;
+    height: 26px !important;
+    padding: 0 16px 0 5px !important;
+    font-size: 0.56rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0;
+  }
+  .jc-detail-controls .relative > button.absolute {
+    right: 0;
+    width: 16px;
+  }
+  .jc-detail-controls .relative > button.absolute svg {
+    width: 10px;
+    height: 10px;
+  }
+  fieldset.jc-detail-controls button.grid {
+    width: 28px !important;
+  }
+}
+/* Font asli tetap 16px agar iPhone tidak zoom; hanya tampilannya diperkecil dengan scale */
+@media (max-width: 767.98px) and (pointer: coarse) {
+  /* 93x26 / 0.56 = 166x46.4; margin negatif supaya sisa ukuran asli tidak melebarkan halaman */
+  .jc-detail-controls .relative > input {
+    width: 166px !important;
+    height: 46.4px !important;
+    margin: 0 -73px -20.4px 0;
+    padding: 0 28px 0 8px !important;
+    border-width: 1.8px !important;
+    font-size: 16px !important;
+    transform: scale(0.56);
+    transform-origin: 0 0;
+  }
+  .jc-history nav select {
+    transform: scale(0.7);
+    transform-origin: 0 50%;
+    margin: -5px -18px -5px 0;
+  }
+}
+
 /* Halaman Script Konten: semua kolom sejajar dan sama ukurannya */
 .script-konten-actions {
   display: grid;

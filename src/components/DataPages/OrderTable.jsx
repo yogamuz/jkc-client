@@ -3,7 +3,7 @@ import { Trash2, Pencil, Eye, ChevronDown, ChevronLeft, ChevronRight, Rows3, Tab
 import { FaTelegramPlane } from "react-icons/fa";
 import { useDataPageColors, cell, PAGE_SIZES } from "../../constants/dataPage.constants";
 import StatusBadge from "../ui/StatusBadge";
-import PaidBadge from "../ui/PaidBadge";
+import { WorkerPaymentStatus } from "./WorkerPaymentLayout";
 import EditOrderModal from "./EditOrderModal";
 import ConfirmModal from "../ui/ConfirmModal";
 import { SkeletonRows } from "../ui/Skeleton";
@@ -490,7 +490,7 @@ const OrderTable = ({
                           }}
                         >
                           {order.workers.map((w) => (
-                            <PaidBadge
+                            <WorkerPaymentStatus
                               key={w.name}
                               isPaid={w.isPaid}
                               onClick={() =>

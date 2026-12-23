@@ -73,7 +73,7 @@ export const fmtDate = (d) =>
   d
     ? new Date(d).toLocaleDateString("id-ID", {
         day: "numeric",
-        month: "long",
+        month: "short",
         year: "numeric",
       })
     : "—";

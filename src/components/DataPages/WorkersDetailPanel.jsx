@@ -243,7 +243,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
 
       <div className="relative z-[1] flex flex-wrap items-center gap-3" style={{ marginBottom: "1.25rem" }}>
         {children && (
-          <div role="group" aria-label="Jenis pembayaran" className="flex flex-wrap gap-2">
+          <div role="group" aria-label="Jenis pembayaran" className="jc-detail-controls flex flex-wrap gap-2">
             {[false, true].map((isAdmin) => {
               const active = adminFilterActive === isAdmin;
               return (

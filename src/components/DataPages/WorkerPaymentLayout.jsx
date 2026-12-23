@@ -1,7 +1,8 @@
 import { summaryCardValue } from "../ui/summaryCard.styles";
-import { getInputS, PAYMENT_CONTROLS, tableAction } from "../../constants/dataPage.constants";
+import { PAYMENT_CONTROLS, tableAction } from "../../constants/dataPage.constants";
 import { useTheme } from "../../context/ThemeContext";
 import { Skeleton } from "../ui/Skeleton";
+import MatchSelect from "../ui/MatchSelect";
 import { glassCard, glow, textGlow, useWorkersColors } from "./workers.utils";
 
 export const WorkerPaymentCards = ({ cards, loading = false }) => {
@@ -34,9 +35,9 @@ export const WorkerPaymentCards = ({ cards, loading = false }) => {
 
 export const WorkerPaymentFilters = ({ status, onStatusChange, onBulk, bulkDisabled, disabled, seasonId, onSeasonChange, seasons }) => {
   const C = useWorkersColors();
-  const { theme } = useTheme();
+  const seasonOptions = [["", "ALL"], ...seasons];
   return (
-    <div className="relative z-[1] flex flex-wrap items-start gap-2" style={{ marginBottom: "1.25rem" }}
+    <div className="jc-detail-controls relative z-[1] flex flex-wrap items-start gap-2" style={{ marginBottom: "1.25rem" }}
       role="group" aria-label="Filter pembayaran">
       {PAYMENT_CONTROLS.map(({ label, bulkPaid }) => {
         if (bulkPaid !== undefined) {
@@ -57,15 +58,12 @@ export const WorkerPaymentFilters = ({ status, onStatusChange, onBulk, bulkDisab
           </button>
         );
       })}
-      <select aria-label="Season" value={seasonId} disabled={disabled} onChange={(event) => onSeasonChange(event.target.value)}
-        style={{
-          ...getInputS(C), width: "60px", height: "34px", boxSizing: "border-box", background: C.trackBg,
-          padding: "4px 6px", fontSize: "0.75rem", color: seasonId ? C.cyan : C.muted,
-          borderColor: seasonId ? C.cyan : C.border, colorScheme: theme,
-        }}>
-        <option value="">ALL</option>
-        {seasons.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-      </select>
+      <MatchSelect C={C} id="payment-season-filter" label="Season" disabled={disabled}
+        value={Math.max(0, seasonOptions.findIndex(([id]) => id === seasonId))}
+        max={seasonOptions.length - 1}
+        onChange={(index) => onSeasonChange(seasonOptions[index][0])}
+        format={(index) => seasonOptions[index][1]}
+        style={{ minWidth: "60px", height: "34px", color: seasonId ? C.cyan : C.muted, ...(seasonId && { border: `1px solid ${C.cyan}` }) }} />
     </div>
   );
 };
@@ -77,21 +75,23 @@ const HISTORY_MOBILE_CSS = `
 @media (max-width: 767.98px) {
   .jc-history-table { min-width: 0 !important; }
   .jc-history-table col:nth-child(1) { width: 9% !important; }
-  .jc-history-table col:nth-child(2) { width: 20% !important; }
+  .jc-history-table col:nth-child(2) { width: 19% !important; }
   .jc-history-table col:nth-child(3) { width: 21% !important; }
-  .jc-history-table col:nth-child(4) { width: 15% !important; }
+  .jc-history-table col:nth-child(4) { width: 14% !important; }
   .jc-history-table col:nth-child(5) { width: 20% !important; }
-  .jc-history-table col:nth-child(6) { width: 15% !important; }
-  .jc-history-table th { padding: 0.5rem 3px !important; font-size: 0.52rem !important; letter-spacing: 0 !important; white-space: normal !important; }
-  .jc-history-table td:not([colspan]) { padding-left: 3px !important; padding-right: 3px !important; font-size: 0.6rem !important; white-space: normal !important; overflow-wrap: anywhere; }
-  .jc-history-table td button { min-width: 0 !important; width: 100%; padding: 6px 0 !important; font-size: 0.55rem !important; letter-spacing: 0 !important; }
+  .jc-history-table col:nth-child(6) { width: 17% !important; }
+  .jc-history-table th { padding: 0.5rem 3px !important; font-size: 0.48rem !important; letter-spacing: 0 !important; white-space: normal !important; }
+  .jc-history-table td:not([colspan]) { padding-left: 3px !important; padding-right: 3px !important; font-size: 0.54rem !important; white-space: normal !important; overflow-wrap: anywhere; }
+  .jc-history-table td button { position: relative; width: 44px; min-width: 0 !important; height: 18px; padding: 0 !important; font-size: 0.5rem !important; letter-spacing: 0 !important; }
+  /* Area tekan lebih besar dari tampilannya */
+  .jc-history-table td button::after { content: ""; position: absolute; inset: -9px -4px; }
 }
 `;
 
 export const WorkerPaymentTable = ({ columns, children, footer }) => {
   const C = useWorkersColors();
   return (
-    <div style={{ border: `1px solid ${C.cyan}60`, overflow: "hidden", background: C.panel, position: "relative", zIndex: 1 }}>
+    <div className="jc-history" style={{ border: `1px solid ${C.cyan}60`, overflow: "hidden", background: C.panel, position: "relative", zIndex: 1 }}>
       <div style={{ borderBottom: `1px solid ${C.border}`, padding: "0.65rem 1.25rem", background: C.bg }}>
         <span style={{ fontSize: "0.6rem", fontWeight: 900, letterSpacing: "3px", color: C.cyan, fontFamily: "'Courier New', monospace" }}>
           HISTORY ORDER

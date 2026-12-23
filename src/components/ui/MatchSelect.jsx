@@ -93,7 +93,7 @@ const MatchSelect = ({ C, value, max, onChange, label, id, disabled, format = (n
         <span aria-hidden="true" style={{ fontSize: "0.55rem", color: C.muted }}>▼</span>
       </button>
       {open && pos && createPortal(
-        <ul ref={listRef} id={listId} role="listbox" aria-label={label}
+        <ul ref={listRef} id={listId} className="jc-match-list" role="listbox" aria-label={label}
           style={{
             position: "fixed", left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.height,
             overflowY: "auto", margin: 0, padding: 0, listStyle: "none", zIndex: 400,

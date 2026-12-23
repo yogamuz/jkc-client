@@ -5,6 +5,7 @@ import { getInputS, tableAction } from "../../constants/dataPage.constants";
 import { useTheme } from "../../context/ThemeContext";
 import { deleteWorkerPayout, getWorkerPayout, getWorkerPayoutQris, saveWorkerPayout } from "../../services/workerPayoutService";
 import ConfirmModal from "../ui/ConfirmModal";
+import MatchSelect from "../ui/MatchSelect";
 import { useWorkersColors } from "./workers.utils";
 
 const methods = ["SeaBank", "BCA", "QRIS", "ShopeePay", "DANA"];
@@ -169,13 +170,13 @@ const WorkerPayoutForm = ({ workerName }) => {
     <section aria-label="Metode pembayaran worker" style={{ color: C.text }}>
       {savedPayment === undefined ? (!error && <p role="status" className="text-xs">Memuat metode pembayaran…</p>) : (
         <form onSubmit={handleSubmit}>
-          <fieldset disabled={saving || confirmDelete} className="flex min-w-0 flex-wrap items-center gap-2">
-            <select name="method" aria-label="Metode pembayaran worker" required value={payment.method} disabled={!canEdit}
-              style={{ ...inputStyle, width: "112px", color: payment.method ? C.text : C.muted, ...(methodSaved && savedStyle) }}
-              onChange={(event) => { setPayment({ ...payment, method: event.target.value }); setSelectedQris(null); setMessage(""); }}>
-              <option value="" disabled>PEMBAYARAN</option>
-              {methods.map((method) => <option key={method} value={method}>{method.toUpperCase()}</option>)}
-            </select>
+          <fieldset disabled={saving || confirmDelete} className="jc-detail-controls flex min-w-0 flex-wrap items-center gap-2">
+            <input type="hidden" name="method" value={payment.method} />
+            <MatchSelect C={C} id="worker-payout-method" label="Metode pembayaran worker" disabled={!canEdit}
+              value={methods.indexOf(payment.method)} max={methods.length - 1}
+              onChange={(index) => { setPayment({ ...payment, method: methods[index] }); setSelectedQris(null); setMessage(""); }}
+              format={(index) => methods[index]?.toUpperCase() ?? "PEMBAYARAN"}
+              style={{ width: "112px", height: "34px", opacity: 1, color: payment.method ? C.text : C.muted, ...(methodSaved && { color: C.cyan, border: `1px solid ${C.cyan}` }) }} />
             {canEdit && payment.method === "QRIS" && (
               <>
                 <input ref={qrisInput} hidden name="qris" type="file" accept=".png,.jpg,.jpeg,.webp" onChange={handleQrisSelection} />
