@@ -11,6 +11,7 @@ import SummaryCards from "../components/DataPages/SummaryCards";
 import OrderTable from "../components/DataPages/OrderTable";
 import AddOrderModal from "../components/DataPages/AddOrderModal";
 import DatePicker from "../components/ui/DatePicker";
+import MatchSelect from "../components/ui/MatchSelect";
 import SeasonCountdown from "../components/SeasonCountdown";
 import ConfirmModal from "../components/ui/ConfirmModal";
 import * as orderService from "../services/orderService";
@@ -61,17 +62,23 @@ const toLocalISODate = (d) => {
 const _t = new Date();
 const TODAY = `${_t.getFullYear()}-${String(_t.getMonth() + 1).padStart(2, "0")}-${String(_t.getDate()).padStart(2, "0")}`;
 
-// HP: filter tetap satu baris, sisanya digeser. Font select/input tetap 16px (index.css) agar iPhone tidak zoom.
+const FILTER_STATUSES = ["", "PENDING", "DONE", "PROCESS"];
+
+// HP: kontrol diperkecil; yang tidak muat turun ke baris berikutnya.
 // !important karena ukuran kontrol ditulis inline.
 const FILTER_CSS = `
 @media (max-width: 768px) {
-  .jc-order-filters { flex-wrap: nowrap !important; gap: 4px !important; overflow-x: auto; scrollbar-width: none; }
-  .jc-order-filters::-webkit-scrollbar { display: none; }
-  .jc-order-filters > * { flex-shrink: 0; }
+  .jc-order-filters { gap: 4px !important; }
   .jc-order-filters > button:first-child { width: 60px !important; padding: 0 !important; letter-spacing: 0 !important; }
-  .jc-order-filters > div :is(button, select, input) { width: 84px !important; padding: 0 4px !important; }
+  .jc-order-filters > div :is(button, input) { width: 84px !important; padding: 0 4px !important; }
   .jc-order-filters > div button { font-size: 0.6rem !important; white-space: nowrap; }
-  .jc-order-filters > div input { width: 64px !important; }
+}
+/* Layar sentuh: font input tetap 16px (index.css) agar iPhone tidak zoom, hanya tampilannya diperkecil 0.7x */
+@media (max-width: 768px) and (pointer: coarse) {
+  .jc-order-filters > div input {
+    display: block; max-width: none; width: 120px !important; height: 48.6px !important; padding: 0 6px !important;
+    border-width: 1.43px !important; transform: scale(0.7); transform-origin: 0 0; margin: 0 -36px -14.6px 0;
+  }
 }
 `;
 
@@ -190,28 +197,21 @@ const FilterBar = ({ filters, onChange, onReset, calendarFooter, lastFilterSumma
           >
             STATUS
           </div>
-          <select
-            value={filters.status}
-            onChange={(e) => onChange({ status: e.target.value })}
+          <MatchSelect
+            C={C}
+            id="order-status-filter"
+            label="Filter status"
+            value={Math.max(0, FILTER_STATUSES.indexOf(filters.status))}
+            max={FILTER_STATUSES.length - 1}
+            onChange={(index) => onChange({ status: FILTER_STATUSES[index] })}
+            format={(index) => FILTER_STATUSES[index] || "SEMUA"}
             style={{
               ...controlSize,
-              background: C.trackBg,
-              border: `1px solid ${filters.status ? C.cyan : C.border}`,
+              ...(filters.status && { border: `1px solid ${C.cyan}`, boxShadow: `0 0 6px ${C.cyan}30` }),
               color: filters.status ? C.cyan : C.muted,
               padding: "5px 10px",
-              fontSize: "0.75rem",
-              fontFamily: "monospace",
-              outline: "none",
-              boxShadow: filters.status ? `0 0 6px ${C.cyan}30` : "none",
             }}
-          >
-            <option value="">SEMUA</option>
-            {["PENDING", "DONE", "PROCESS"].map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+          />
         </div>
 
         {/* Worker filter */}
