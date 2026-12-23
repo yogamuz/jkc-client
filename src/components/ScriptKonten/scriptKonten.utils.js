@@ -21,6 +21,14 @@ export const purgeBubbles = (bubbles, ids) =>
     .filter((b) => !ids.has(b.id))
     .map((b) => (ids.has(b.replyTo) ? { ...b, replyTo: "" } : b));
 
+export const hasContent = ({ contact, bubbles }) => Boolean(contact.trim()) || bubbles.some((b) => b.text.trim());
+
+const BUBBLE_KEYS = ["id", "side", "time", "text", "replyTo", "deletedAt"];
+export const sameDraft = (a, b) =>
+  a.contact === b.contact &&
+  a.bubbles.length === b.bubbles.length &&
+  a.bubbles.every((x, i) => BUBBLE_KEYS.every((key) => x[key] === b.bubbles[i][key]));
+
 // Font bawaan PDF hanya punya huruf Latin; emoji ditulis [U+1F602] supaya tidak hilang.
 const PENGGANTI = { "–": "-", "—": "-", "…": "...", "‘": "'", "’": "'", "“": '"', "”": '"' };
 export const toPdfText = (text) =>

@@ -2,7 +2,7 @@ const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 const handle = async (res) => {
   const data = await res.json();
-  if (!res.ok) throw new Error(data.message || "Terjadi kesalahan.");
+  if (!res.ok) throw Object.assign(new Error(data.message || "Terjadi kesalahan."), { status: res.status });
   return data;
 };
 
@@ -99,6 +99,11 @@ export const uploadSpenderAvatar = (id, file) => {
 };
 
 // ── VIP (owner) ──────────────────────────────────────────────
+// Owner: script konten (satu per akun)
+export const getScriptKonten = () => apiFetch("/api/script-konten");
+export const saveScriptKonten = (body) =>
+  apiFetch("/api/script-konten", { method: "PUT", body: JSON.stringify(body) });
+
 export const getVips = () => apiFetch("/api/vips");
 export const createVip = (body) =>
   apiFetch("/api/vips", { method: "POST", body: JSON.stringify(body) });

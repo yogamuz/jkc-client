@@ -1,6 +1,6 @@
 // Cek cepat format export: node src/components/ScriptKonten/scriptKonten.check.js
 import assert from "node:assert/strict";
-import { buildScriptPdf, createBubble, purgeBubbles, restoreBubbles, softDelete, toPdfText, toScriptLines } from "./scriptKonten.utils.js";
+import { buildScriptPdf, createBubble, hasContent, purgeBubbles, restoreBubbles, sameDraft, softDelete, toPdfText, toScriptLines } from "./scriptKonten.utils.js";
 
 const pertama = createBubble();
 const kedua = createBubble({ ...pertama, time: "09:15" });
@@ -24,6 +24,11 @@ const dihapus = softDelete(chat, new Set(["b", "d"]), 1);
 assert.deepEqual(toScriptLines(dihapus), ["#1 in 08:00: satu", "#2 out 08:02: tiga"]);
 assert.deepEqual(toScriptLines(restoreBubbles(dihapus, new Set(["b"]))), toScriptLines(chat));
 assert.deepEqual(purgeBubbles(dihapus, new Set(["b"])).map((x) => [x.id, x.replyTo]), [["a", ""], ["c", ""]]);
+
+assert.equal(hasContent({ contact: " ", bubbles: [b("a", "in", "08:00", " ")] }), false);
+assert.equal(hasContent({ contact: "", bubbles: dihapus }), true);
+assert.equal(sameDraft({ contact: "x", bubbles: dihapus }, { contact: "x", bubbles: dihapus.map((x) => ({ ...x })) }), true);
+assert.equal(sameDraft({ contact: "x", bubbles: dihapus }, { contact: "x", bubbles: chat.slice(0, 3) }), false);
 
 const panjang = Array.from({ length: 80 }, (_, i) => b(`p${i}`, "in", "08:00", i === 5 ? "" : `chat ke ${i}`));
 const pdf = await buildScriptPdf("1700", panjang);

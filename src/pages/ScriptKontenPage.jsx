@@ -1,23 +1,12 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Download, Plus, RotateCcw, Trash2, Undo2 } from "lucide-react";
+import { Check, Download, Plus, RotateCcw, Save, Trash2, Undo2 } from "lucide-react";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import ConfirmModal from "../components/ui/ConfirmModal";
 import { useDataPageColors } from "../constants/dataPage.constants";
 import { buildScriptPdf, createBubble, exportScriptPdf, purgeBubbles, restoreBubbles, softDelete } from "../components/ScriptKonten/scriptKonten.utils";
-
-const emptyDraft = () => ({ contact: "", bubbles: [createBubble()] });
-
-const readDraft = (storageKey) => {
-  try {
-    const stored = JSON.parse(localStorage.getItem(storageKey));
-    if (typeof stored?.contact === "string" && Array.isArray(stored.bubbles) && stored.bubbles.length) return stored;
-  } catch {
-    // Draft rusak atau penyimpanan diblokir: mulai dari kosong.
-  }
-  return emptyDraft();
-};
+import useScriptDraft from "../components/ScriptKonten/useScriptDraft";
 
 const SCRIPT_PATH = "/admin/script-konten";
 const HISTORY_PATH = `${SCRIPT_PATH}/riwayat`;
@@ -26,8 +15,7 @@ const ScriptKontenPage = ({ accountId }) => {
   const C = useDataPageColors();
   const navigate = useNavigate();
   const showHistory = useLocation().pathname.replace(/\/$/, "") === HISTORY_PATH;
-  const storageKey = `jokicalm_script_konten:${accountId}`;
-  const [draft, setDraft] = useState(() => readDraft(storageKey));
+  const { draft, setDraft, save, loading, saving, conflict, resolveConflict, syncError, localError } = useScriptDraft(accountId);
   const [confirmNew, setConfirmNew] = useState(false);
   const [purgeIds, setPurgeIds] = useState(null); // Set id yang menunggu konfirmasi hapus permanen
   const [error, setError] = useState("");
@@ -39,15 +27,6 @@ const ScriptKontenPage = ({ accountId }) => {
   const visibleIds = new Set(bubbles.map((b) => b.id));
   const deleted = draft.bubbles.filter((b) => b.deletedAt).sort((a, b) => b.deletedAt - a.deletedAt);
   const canExport = Boolean(contact.trim()) && bubbles.some((b) => b.text.trim());
-
-  // shortcut: draft hanya tersimpan di browser ini, pindah ke backend kalau perlu dibuka di device lain
-  useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(draft));
-    } catch {
-      setError("Draft tidak bisa disimpan di browser ini. Export PDF sebelum menutup halaman.");
-    }
-  }, [storageKey, draft]);
 
   useEffect(() => {
     let active = true;
@@ -118,6 +97,16 @@ const ScriptKontenPage = ({ accountId }) => {
     cursor: disabled ? "not-allowed" : "pointer",
   });
 
+  const [saveLabel, saveColor] = conflict ? ["BENTROK", C.magenta]
+    : loading ? ["MEMUAT...", C.muted]
+    : saving ? ["MENYIMPAN...", C.muted]
+    : syncError ? [draft.dirty ? "GAGAL SIMPAN" : "GAGAL MEMUAT", C.magenta]
+    : draft.dirty ? ["BELUM TERSIMPAN", C.yellow]
+    : ["TERSIMPAN", C.green];
+  const alertText = localError
+    ? "Draft tidak bisa disimpan di browser ini. Pastikan statusnya TERSIMPAN sebelum menutup halaman."
+    : error || syncError;
+
   const tabs = [
     { path: SCRIPT_PATH, label: "SCRIPT", color: C.yellow, active: !showHistory },
     { path: HISTORY_PATH, label: "RIWAYAT", count: deleted.length, color: C.cyan, active: showHistory },
@@ -138,16 +127,23 @@ const ScriptKontenPage = ({ accountId }) => {
             <span>{t.label}</span>{t.count > 0 && <span> ({t.count})</span>}
           </button>
         ))}
-        {!showHistory && pageInfo && (
-          <span
-            title="Page yang sedang dilihat / jumlah page di PDF"
-            style={{ marginLeft: "auto", color: C.cyan, fontFamily: "'Courier New', monospace", fontSize: "0.75rem", fontWeight: 900, whiteSpace: "nowrap" }}
-          >
-            {`PAGE ${Math.min(viewPage, pageInfo.pages)}/${pageInfo.pages}`}
-          </span>
-        )}
+        <div style={{ marginLeft: "auto", textAlign: "right", fontFamily: "'Courier New', monospace", fontSize: "0.75rem", fontWeight: 900, whiteSpace: "nowrap" }}>
+          {!showHistory && pageInfo && (
+            <div title="Page yang sedang dilihat / jumlah page di PDF" style={{ color: C.cyan }}>
+              {`PAGE ${Math.min(viewPage, pageInfo.pages)}/${pageInfo.pages}`}
+            </div>
+          )}
+          <div role="status" className="script-konten-status" style={{ color: saveColor, fontSize: "0.6rem" }}>{saveLabel}</div>
+        </div>
       </div>
-      <div style={{ padding: "clamp(1rem, 4vw, 2.5rem)", background: C.bg, minHeight: "100vh", position: "relative", overflow: "hidden" }}>
+      {conflict && (
+        <div role="alert" style={{ position: "sticky", top: "128px", zIndex: 19, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem", padding: "0.75rem clamp(1rem, 4vw, 2.5rem)", background: C.bg, borderBottom: `1px solid ${C.magenta}`, color: C.text, fontFamily: "'Courier New', monospace", fontSize: "0.75rem", fontWeight: 700 }}>
+          <span style={{ flex: "1 1 260px" }}>Script ini sudah diubah di perangkat lain. Pilih mau lanjut pakai yang mana; yang tidak dipilih akan hilang.</span>
+          <button type="button" onClick={() => resolveConflict(true)} style={{ ...buttonStyle(C.cyan), flex: "1 1 180px", maxWidth: "240px" }}>PAKAI YANG TERBARU</button>
+          <button type="button" onClick={() => resolveConflict(false)} style={{ ...buttonStyle(C.magenta), flex: "1 1 180px", maxWidth: "240px" }}>PAKAI YANG DI SINI</button>
+        </div>
+      )}
+      <div inert={loading || Boolean(conflict)} style={{ padding: "clamp(1rem, 4vw, 2.5rem)", background: C.bg, minHeight: "100vh", position: "relative", overflow: "hidden" }}>
         <CircuitBg />
         <CornerGlow />
         <div style={{ position: "relative", zIndex: 1 }}>
@@ -185,9 +181,9 @@ const ScriptKontenPage = ({ accountId }) => {
             Titik di akhir kalimat = bubble baru. Enter untuk baris berikutnya. Gambar atau stiker ditulis di antara bintang, misalnya *bukti tf*.
           </p>}
 
-          {error && (
+          {alertText && (
             <div role="alert" style={{ border: `1px solid ${C.magenta}`, padding: "0.75rem 1.25rem", color: C.magenta, fontWeight: 900, fontSize: "0.85rem", marginBottom: "1.25rem", fontFamily: "'Courier New', monospace" }}>
-              ⚠ {error}
+              ⚠ {alertText}
             </div>
           )}
 
@@ -242,7 +238,7 @@ const ScriptKontenPage = ({ accountId }) => {
                     </div>
                   )}
                   <div
-                    className="script-konten-row"
+                    className={`script-konten-row${nomor === bubbles.length ? " script-konten-row-last" : ""}`}
                     style={{
                       background: C.bg,
                       borderStyle: "solid",
@@ -300,6 +296,11 @@ const ScriptKontenPage = ({ accountId }) => {
                       }}
                       style={fieldStyle}
                     />
+                    {nomor === bubbles.length && (
+                      <button type="button" aria-label="Simpan script" title="Simpan script" onClick={save} disabled={saving || !draft.dirty} style={buttonStyle(draft.dirty ? C.yellow : C.green, saving)}>
+                        {draft.dirty ? <Save size={14} /> : <Check size={14} />}
+                      </button>
+                    )}
                     <button type="button" aria-label={`Tambah bubble setelah ${nomor}`} onClick={() => addAfter(bubble)} style={buttonStyle(C.cyan)}>
                       <Plus size={14} />
                     </button>

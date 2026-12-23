@@ -24,7 +24,7 @@ const useSeasonAnalytics = (seasonId) => {
   }, [seasonId, version]);
 
   return {
-    analytics: result?.seasonId === seasonId ? result.data : null,
+    analytics: result && result.seasonId === seasonId ? result.data : null,
     loading: Boolean(seasonId) && loading,
     refresh: () => setVersion((value) => value + 1),
   };

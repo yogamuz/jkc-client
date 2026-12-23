@@ -44,6 +44,12 @@ export const DICT = {
   "Titik di akhir kalimat = bubble baru. Enter untuk baris berikutnya. Gambar atau stiker ditulis di antara bintang, misalnya *bukti tf*.":
     "A period at the end of a sentence starts a new bubble. Press Enter for the next row. Write images or stickers between asterisks, e.g. *bukti tf*.",
   "Semua chat di script ini dipindah ke riwayat hapus, dan nama kontak dikosongkan.": "All chats in this script move to the delete history, and the contact name is cleared.",
+  "TERSIMPAN": "SAVED", "BELUM TERSIMPAN": "NOT SAVED", "GAGAL SIMPAN": "SAVE FAILED", "GAGAL MEMUAT": "LOAD FAILED", "BENTROK": "CONFLICT",
+  "Simpan script": "Save script", "PAKAI YANG TERBARU": "USE THE LATEST", "PAKAI YANG DI SINI": "USE THIS ONE",
+  "Script ini sudah diubah di perangkat lain. Pilih mau lanjut pakai yang mana; yang tidak dipilih akan hilang.":
+    "This script was changed on another device. Choose which one to keep; the other will be lost.",
+  "Draft tidak bisa disimpan di browser ini. Pastikan statusnya TERSIMPAN sebelum menutup halaman.":
+    "The draft cannot be stored in this browser. Make sure the status says SAVED before closing the page.",
   "Page yang sedang dilihat / jumlah page di PDF": "Page in view / total PDF pages",
   "UNDO HAPUS": "UNDO DELETE", "RIWAYAT": "HISTORY", "RIWAYAT HAPUS": "DELETE HISTORY", "Riwayat hapus": "Delete history",
   "Belum ada chat yang dihapus.": "No deleted chats yet.", "HAPUS ALL": "DELETE ALL", "HAPUS PERMANEN": "DELETE PERMANENTLY",
