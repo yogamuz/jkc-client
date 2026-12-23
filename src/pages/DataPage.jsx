@@ -61,6 +61,20 @@ const toLocalISODate = (d) => {
 const _t = new Date();
 const TODAY = `${_t.getFullYear()}-${String(_t.getMonth() + 1).padStart(2, "0")}-${String(_t.getDate()).padStart(2, "0")}`;
 
+// HP: filter tetap satu baris, sisanya digeser. Font select/input tetap 16px (index.css) agar iPhone tidak zoom.
+// !important karena ukuran kontrol ditulis inline.
+const FILTER_CSS = `
+@media (max-width: 768px) {
+  .jc-order-filters { flex-wrap: nowrap !important; gap: 4px !important; overflow-x: auto; scrollbar-width: none; }
+  .jc-order-filters::-webkit-scrollbar { display: none; }
+  .jc-order-filters > * { flex-shrink: 0; }
+  .jc-order-filters > button:first-child { width: 60px !important; padding: 0 !important; letter-spacing: 0 !important; }
+  .jc-order-filters > div :is(button, select, input) { width: 84px !important; padding: 0 4px !important; }
+  .jc-order-filters > div button { font-size: 0.6rem !important; white-space: nowrap; }
+  .jc-order-filters > div input { width: 64px !important; }
+}
+`;
+
 // ── Filter bar ────────────────────────────────────────────
 const FilterBar = ({ filters, onChange, onReset, calendarFooter, lastFilterSummary }) => {
   const C = useDataPageColors();
@@ -75,7 +89,9 @@ const FilterBar = ({ filters, onChange, onReset, calendarFooter, lastFilterSumma
           {lastFilterSummary}
         </p>
       )}
+      <style>{FILTER_CSS}</style>
       <div
+        className="jc-order-filters"
         style={{
           display: "flex",
           gap: "0.5rem",

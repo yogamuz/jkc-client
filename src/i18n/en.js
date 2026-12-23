@@ -183,6 +183,9 @@ export const DICT = {
   "misal: update rate minggu ke-2 Juni": "e.g. rate update for the 2nd week of June", "// BUAT SEASON BARU": "// CREATE NEW SEASON",
   "// INFO SEASON": "// SEASON INFO", "// RATE AWAL (opsional)": "// INITIAL RATES (optional)", "Nama (S43)": "Name (S43)",
   "Label (Season 43)": "Label (Season 43)", "KONFIGURASI": "CONFIGURATION", "PERUBAHAN": "CHANGES", "OLEH": "BY",
+  "Waktu (WIB)": "Time (WIB)", "Oleh": "By", "Perubahan": "Changes", "Sudah dibayar": "Paid", "Belum dibayar": "Unpaid",
+  "Order (sudah dihapus)": "Order (deleted)", "Lihat detail": "View details", "Tutup detail": "Close details",
+  "Ganti ke tampilan tabel": "Switch to table view", "Ganti ke tampilan ringkas": "Switch to compact view",
   "WAKTU (WIB)": "TIME (WIB)", "SEMUA ENTITAS": "ALL ENTITIES", "Jenis entitas": "Entity type", "BELUM ADA LOG": "NO LOGS YET",
   "Kolom dihapus": "Column deleted", "Kolom ditambahkan": "Column added", "HISTORY RATE —": "RATE HISTORY —",
 

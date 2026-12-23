@@ -48,7 +48,8 @@ const DatePicker = ({ value, onChange, style = {}, locale = "id-ID", ariaLabel, 
     const rect = triggerRef.current.getBoundingClientRect();
     setPos({
       top: rect.bottom + window.scrollY + 4,
-      left: rect.left + window.scrollX,
+      // Kalender selebar 230px, jangan sampai keluar dari sisi kanan layar
+      left: Math.max(8, Math.min(rect.left, document.documentElement.clientWidth - 238)) + window.scrollX,
     });
   };
 

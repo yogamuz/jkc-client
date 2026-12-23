@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Trash2, Pencil, Eye, ChevronLeft, ChevronRight } from "lucide-react";
+import { Trash2, Pencil, Eye, ChevronDown, ChevronLeft, ChevronRight, Rows3, Table } from "lucide-react";
 import { FaTelegramPlane } from "react-icons/fa";
 import { useDataPageColors, cell, PAGE_SIZES } from "../../constants/dataPage.constants";
 import StatusBadge from "../ui/StatusBadge";
@@ -12,6 +12,48 @@ import { SkeletonRows } from "../ui/Skeleton";
 const NOTE_LIMIT = 16;
 const getNetProfit = (order, isOwner) =>
   (order.profit ?? 0) - (isOwner ? (order.adminInputFee?.amount ?? 0) : 0);
+
+// Pilihan layout hanya ada di HP; layar lebar selalu memakai tabel
+const LAYOUT_KEY = "jokicalm_order_mobile_layout";
+const readLayout = () => {
+  try {
+    return localStorage.getItem(LAYOUT_KEY) === "table" ? "table" : "compact";
+  } catch {
+    return "compact";
+  }
+};
+const LAYOUT_CSS = `
+.jc-order-toggle, .jc-order-date, .jc-order-layouts { display: none; }
+@media (max-width: 768px) { .jc-order-layouts { display: flex; margin-bottom: 0.5rem; position: relative; z-index: 1; } }
+`;
+
+// Layout ringkas: no, customer, dan tanggal dalam satu baris; semua kolom lain muncul saat baris diketuk.
+// !important karena style sel ditulis inline.
+const COMPACT_CSS = `
+@media (max-width: 768px) {
+  .jc-order-table { min-width: 0 !important; }
+  .jc-order-table, .jc-order-table > tbody { display: block; }
+  .jc-order-table > thead { display: none; }
+  .jc-order-table > tbody > tr { display: flex; }
+  .jc-order-table > tbody > tr > td { flex: 1; border-right: none !important; }
+  .jc-order-table > tbody > tr:not(.jc-order-row) > td:nth-child(n+4) { display: none; }
+  .jc-order-table > tbody > .jc-order-row {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: 0.35rem 0; cursor: pointer;
+  }
+  .jc-order-row > td { display: none; padding: 0.35rem 0.875rem !important; white-space: normal !important; overflow-wrap: anywhere; }
+  .jc-order-row > td:nth-child(1) { display: block; padding-right: 0.6rem !important; }
+  .jc-order-row > td:nth-child(1)::after { content: "."; }
+  .jc-order-row > td:nth-child(2) { padding-left: 0 !important; }
+  .jc-order-row:not(.is-open) .jc-order-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .jc-order-date { display: inline; margin-left: auto; flex-shrink: 0; white-space: nowrap; font-weight: 500; }
+  .jc-order-row.is-open > td[data-label] {
+    display: flex; grid-column: 1 / -1; justify-content: space-between; align-items: center; gap: 1rem;
+  }
+  .jc-order-row.is-open > td[data-label]::before { content: attr(data-label); color: var(--jc-order-label); font-size: 0.65rem; font-weight: 900; letter-spacing: 1px; }
+  .jc-order-row > td:last-child button { padding: 10px !important; }
+  .jc-order-toggle { display: inline-flex; flex-shrink: 0; }
+}
+`;
 
 const OrderTable = ({
   orders,
@@ -41,6 +83,22 @@ const OrderTable = ({
   const [deleting, setDeleting] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
   const [noteTarget, setNoteTarget] = useState(null);
+  const [openId, setOpenId] = useState(null);
+  const [layout, setLayout] = useState(readLayout);
+  const layoutLabel = layout === "compact" ? "Ganti ke tampilan tabel" : "Ganti ke tampilan ringkas";
+  const changeLayout = (key) => {
+    setLayout(key);
+    try {
+      localStorage.setItem(LAYOUT_KEY, key);
+    } catch {
+      // Pilihan tetap berlaku selama halaman terbuka.
+    }
+  };
+  const toggleRow = (event, id) => {
+    // Tombol dan nama worker punya aksi sendiri
+    if (event.target.closest("button:not(.jc-order-toggle), .jc-order-worker")) return;
+    setOpenId((current) => (current === id ? null : id));
+  };
   const pagerButtonStyle = (disabled) => ({
     display: "inline-grid",
     placeItems: "center",
@@ -62,11 +120,11 @@ const OrderTable = ({
   }, [successMsg]);
 
   const fmtRp = (n) => `Rp ${(n || 0).toLocaleString("id-ID")}`;
-  const fmtDate = (d) =>
+  const fmtDate = (d, month = "long") =>
     d
       ? new Date(d).toLocaleDateString("id-ID", {
           day: "numeric",
-          month: "long",
+          month,
         })
       : "—";
   const fmtTime = (d) =>
@@ -96,6 +154,32 @@ const OrderTable = ({
 
   return (
     <>
+      <style>{LAYOUT_CSS}</style>
+      {layout === "compact" && <style>{COMPACT_CSS}</style>}
+      <div className="jc-order-layouts">
+        {/* Satu tombol seperti ThemeToggle: ikon = tampilan tujuan */}
+        <button
+          type="button"
+          onClick={() => changeLayout(layout === "compact" ? "table" : "compact")}
+          aria-label={layoutLabel}
+          title={layoutLabel}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: "34px",
+            height: "34px",
+            padding: 0,
+            background: "transparent",
+            border: `1px solid ${C.border}`,
+            borderRadius: "6px",
+            color: C.yellow,
+            cursor: "pointer",
+          }}
+        >
+          {layout === "compact" ? <Table size={16} strokeWidth={2} /> : <Rows3 size={16} strokeWidth={2} />}
+        </button>
+      </div>
       <div
         style={{
           border: `1px solid ${C.yellow}60`,
@@ -107,7 +191,9 @@ const OrderTable = ({
       >
         <div style={{ overflowX: "auto" }}>
           <table
+            className="jc-order-table"
             style={{
+              "--jc-order-label": C.yellow,
               borderCollapse: "collapse",
               minWidth: "700px",
               width: "100%",
@@ -163,6 +249,8 @@ const OrderTable = ({
                   return (
                   <tr
                     key={order.id}
+                    className={`jc-order-row${openId === order.id ? " is-open" : ""}`}
+                    onClick={(event) => toggleRow(event, order.id)}
                     style={{
                       borderBottom: `1px solid ${
                         String(order.id) === String(highlightOrderId)
@@ -194,7 +282,7 @@ const OrderTable = ({
                         gap: "6px",
                       }}
                     >
-                      {order.customerName}
+                      <span className="jc-order-name">{order.customerName}</span>
                       {order.adminInputFee?.amount != null && (
                         <span
                           title={`Upah admin ${fmtRp(order.adminInputFee.amount)}`}
@@ -250,9 +338,20 @@ const OrderTable = ({
                           {avatarUser.username[0].toUpperCase()}
                         </div>
                       ) : null}
+                      <span className="jc-order-date" style={{ color: C.muted }}>{fmtDate(order.date, "short")}</span>
+                      <button
+                        type="button"
+                        className="jc-order-toggle"
+                        aria-expanded={openId === order.id}
+                        aria-label={openId === order.id ? "Tutup detail" : "Lihat detail"}
+                        style={{ padding: "6px", background: "transparent", border: "none", color: C.yellow, cursor: "pointer" }}
+                      >
+                        <ChevronDown size={16} style={{ transform: openId === order.id ? "rotate(180deg)" : "none" }} />
+                      </button>
                     </td>
-                    <td style={cell(false, C)}>{fmtDate(order.date)}</td>
+                    <td data-label="TANGGAL" style={cell(false, C)}>{fmtDate(order.date)}</td>
                     <td
+                      data-label="JAM"
                       style={{
                         ...cell(false, C),
                         fontVariantNumeric: "tabular-nums",
@@ -261,9 +360,10 @@ const OrderTable = ({
                     >
                       {order.date ? fmtTime(order.date) : "—"}
                     </td>
-                    <td style={cell(false, C)}>{order.category}</td>
-                    <td style={cell(false, C)}>{order.payment || "—"}</td>
+                    <td data-label="KATEGORI" style={cell(false, C)}>{order.category}</td>
+                    <td data-label="BAYAR" style={cell(false, C)}>{order.payment || "—"}</td>
                     <td
+                      data-label="HARGA"
                       style={{
                         ...cell(false, C),
                         color: C.text,
@@ -272,11 +372,12 @@ const OrderTable = ({
                     >
                       {fmtRp(order.price)}
                     </td>
-                    <td style={cell(false, C)}>
+                    <td data-label="WORKER" style={cell(false, C)}>
                       {order.workers?.length > 0
                         ? order.workers.map((w, idx) => (
                             <span key={w.name}>
                               <span
+                                className={onSelectWorker ? "jc-order-worker" : undefined}
                                 onClick={() => onSelectWorker?.(w.name)}
                                 style={{
                                   cursor: onSelectWorker
@@ -303,6 +404,7 @@ const OrderTable = ({
                         : "—"}
                     </td>
                     <td
+                      data-label="GAJI"
                       style={{
                         ...cell(false, C),
                         color: C.text,
@@ -312,6 +414,7 @@ const OrderTable = ({
                       {fmtRp(order.totalWorkerSalary)}
                     </td>
                     <td
+                      data-label="PROFIT"
                       style={{
                         ...cell(true, C),
                         color: getNetProfit(order, isOwner) >= 0 ? C.text : C.magenta,
@@ -319,7 +422,7 @@ const OrderTable = ({
                     >
                       {fmtRp(getNetProfit(order, isOwner))}
                     </td>
-                    <td style={cell(false, C)}>
+                    <td data-label="NOTE" style={cell(false, C)}>
                       {order.keterangan ? (
                         <div
                           style={{
@@ -364,20 +467,20 @@ const OrderTable = ({
                         "—"
                       )}
                     </td>
-                    <td style={{ ...cell(false, C), verticalAlign: "middle" }}>
+                    <td data-label="STATUS" style={{ ...cell(false, C), verticalAlign: "middle" }}>
                       <StatusBadge
                         status={order.status}
                         onClick={() => onUpdateStatus(order.id, order.status)}
                       />
                     </td>
                     {extraCols.map((c) => (
-                      <td key={c.key} style={cell(false, C)}>
+                      <td data-label={c.label} key={c.key} style={cell(false, C)}>
                         {order.extraFields?.get?.(c.key) ??
                           order.extraFields?.[c.key] ??
                           "—"}
                       </td>
                     ))}
-                    <td style={cell(false, C)}>
+                    <td data-label="PAID" style={cell(false, C)}>
                       {order.workers?.length > 0 ? (
                         <div
                           style={{
@@ -401,7 +504,7 @@ const OrderTable = ({
                       )}
                     </td>
 
-                    <td style={{ ...cell(false, C), textAlign: "center" }}>
+                    <td data-label="AKSI" style={{ ...cell(false, C), textAlign: "center" }}>
                       <div
                         style={{
                           display: "flex",

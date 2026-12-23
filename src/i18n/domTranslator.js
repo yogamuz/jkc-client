@@ -6,7 +6,7 @@
 // value (nilainya diambil dari teks), dan elemen ber-atribut data-i18n-skip.
 import { DICT, WORDS, PATTERNS } from "./en.js";
 
-const ATTRS = ["placeholder", "title", "aria-label"];
+const ATTRS = ["placeholder", "title", "aria-label", "data-label"]; // data-label: judul kolom tabel order di HP
 const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "TEXTAREA", "CODE", "PRE"]);
 const WORD_RE = new RegExp(`\\b(${Object.keys(WORDS).sort((a, b) => b.length - a.length).join("|")})\\b`, "g");
 const DATE_ONLY_RE = new RegExp(

@@ -1,3 +1,5 @@
+import { Fragment, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { useDataPageColors, cell, glow } from "../../constants/dataPage.constants";
 import { useTheme } from "../../context/ThemeContext";
 import { SkeletonRows } from "../ui/Skeleton";
@@ -11,6 +13,8 @@ const ACTION_COLOR_KEY = {
 const ACTION_LABEL = { CREATE: "Ditambahkan", UPDATE: "Diperbarui", DELETE: "Dihapus" };
 const ENTITY_LABEL = { Order: "Order", Season: "Season", User: "Akun" };
 const STATUS_LABEL = { PENDING: "Menunggu", PROCESS: "Diproses", DONE: "Selesai" };
+// Warna sama dengan StatusBadge di tabel order
+const STATUS_COLOR_KEY = { PENDING: "yellow", PROCESS: "green", DONE: "cyan" };
 const FIELD_LABEL = {
   customerName: "Nama customer",
   date: "Tanggal order",
@@ -73,6 +77,26 @@ const fmtValue = (val) => {
   return String(val);
 };
 
+// Hanya tampilan: log adalah riwayat, jadi badge tidak bisa diklik
+const Pill = ({ color, bg = "transparent", theme, children }) => (
+  <span
+    style={{
+      display: "inline-block",
+      padding: "2px 10px",
+      fontSize: "0.6rem",
+      fontWeight: 900,
+      letterSpacing: "1px",
+      color,
+      background: bg,
+      border: `1px solid ${color}`,
+      fontFamily: "'Courier New', monospace",
+      boxShadow: glow(theme, `0 0 6px ${color}40`),
+    }}
+  >
+    {children}
+  </span>
+);
+
 const renderRateHistory = (val, mutedColor) => {
   const added = Array.isArray(val?.added) ? val.added : [];
   return (
@@ -107,7 +131,20 @@ const renderRateHistory = (val, mutedColor) => {
   );
 };
 
+// Di HP hanya AKSI dan ORDER / DATA yang tampil; sisanya muncul saat baris diketuk
+const MOBILE_CSS = `
+.jc-audit-toggle, .jc-audit-detail { display: none; }
+@media (max-width: 768px) {
+  .jc-audit-table { min-width: 0 !important; }
+  .jc-audit-table :is(th, td):is(:nth-child(1), :nth-child(4), :nth-child(5)):not([colspan]) { display: none; }
+  .jc-audit-row { cursor: pointer; }
+  .jc-audit-toggle { display: inline-flex; }
+  .jc-audit-detail { display: table-row; }
+}
+`;
+
 const AuditLogTable = ({ logs, loading }) => {
+  const [openId, setOpenId] = useState(null);
   const C = useDataPageColors();
   const { theme } = useTheme();
 
@@ -142,7 +179,9 @@ const AuditLogTable = ({ logs, loading }) => {
           return (
             <div key={key}>
               {label}: {val.workerName && `${val.workerName} — `}
-              {val.isPaid ? "sudah dibayar" : "belum dibayar"}
+              <Pill theme={theme} color={val.isPaid ? C.cyan : C.muted} bg={val.isPaid ? C.cyanBg : undefined}>
+                {val.isPaid ? "Sudah dibayar" : "Belum dibayar"}
+              </Pill>
             </div>
           );
         }
@@ -156,14 +195,28 @@ const AuditLogTable = ({ logs, loading }) => {
         }
 
         if (val && typeof val === "object" && ("from" in val || "to" in val)) {
-          const formatChangeValue = (value) => key === "status"
-            ? STATUS_LABEL[value] || fmtValue(value)
-            : typeof value === "number" && ["price", "totalWorkerSalary", "profit"].includes(key)
+          if (key === "status") {
+            const statusPill = (value) => {
+              const colorKey = STATUS_COLOR_KEY[value];
+              return (
+                <Pill theme={theme} color={C[colorKey] || C.muted} bg={C[`${colorKey}Bg`]}>
+                  {STATUS_LABEL[value] || fmtValue(value)}
+                </Pill>
+              );
+            };
+            return (
+              <div key={key} style={{ margin: "2px 0" }}>
+                {label}: {statusPill(val.from)} → {statusPill(val.to)}
+              </div>
+            );
+          }
+          const formatChangeValue = (value) => typeof value === "number" && ["price", "totalWorkerSalary", "profit"].includes(key)
               ? `Rp${value.toLocaleString("id-ID")}`
               : fmtValue(value);
           return (
             <div key={key}>
-              {label}: {formatChangeValue(val.from)} → {formatChangeValue(val.to)}
+              {label}: {formatChangeValue(val.from)} →{" "}
+              <span style={{ color: C.green, fontWeight: 700 }}>{formatChangeValue(val.to)}</span>
             </div>
           );
         }
@@ -189,8 +242,9 @@ const AuditLogTable = ({ logs, loading }) => {
         zIndex: 1,
       }}
     >
+      <style>{MOBILE_CSS}</style>
       <div style={{ overflowX: "auto" }}>
-        <table style={{ borderCollapse: "collapse", minWidth: "700px", width: "100%" }}>
+        <table className="jc-audit-table" style={{ borderCollapse: "collapse", minWidth: "700px", width: "100%", textTransform: "uppercase" }}>
           <thead>
             <tr style={{ borderBottom: `1px solid ${C.border}` }}>
               {["WAKTU (WIB)", "AKSI", "ORDER / DATA", "OLEH", "PERUBAHAN"].map((h) => (
@@ -229,47 +283,76 @@ const AuditLogTable = ({ logs, loading }) => {
                 const entityName = log.entityName || (log.entityType === "Order"
                   ? log.changes?.customerName?.to
                   : undefined);
+                const isOpen = openId === log._id;
+                const actor = log.performedBy?.username
+                  ? log.performedBy.username.toUpperCase()
+                  : "Sistem";
+                const changes = fmtChanges(log.changes, entityName);
+                const rowStyle = {
+                  borderBottom: `1px solid ${C.border}`,
+                  background: i % 2 === 0 ? C.tableBg : C.rowAlt,
+                };
                 return (
-                  <tr
-                    key={log._id}
-                    style={{
-                      borderBottom: `1px solid ${C.border}`,
-                      background: i % 2 === 0 ? C.tableBg : C.rowAlt,
-                    }}
-                  >
-                    <td style={cell(false, C)}>{fmtDateTime(log.createdAt)}</td>
-                    <td style={{ ...cell(false, C), verticalAlign: "middle" }}>
-                      <span
-                        style={{
-                          display: "inline-block",
-                          padding: "2px 10px",
-                          fontSize: "0.6rem",
-                          fontWeight: 900,
-                          letterSpacing: "1px",
-                          color: accent,
-                          border: `1px solid ${accent}`,
-                          fontFamily: "'Courier New', monospace",
-                          boxShadow: glow(theme, `0 0 6px ${accent}40`),
-                        }}
-                      >
-                        {ACTION_LABEL[log.action] || log.action}
-                      </span>
-                    </td>
-                    <td style={{ ...cell(true, C), whiteSpace: "normal" }}>
-                      {entityName && <div>{entityName}</div>}
-                      <span style={{ color: C.muted, fontWeight: 400 }}>
-                        {ENTITY_LABEL[log.entityType] || log.entityType} #{String(log.entityId).slice(-6)}
-                      </span>
-                    </td>
-                    <td style={cell(false, C)}>
-                      {log.performedBy?.username
-                        ? log.performedBy.username.toUpperCase()
-                        : "Sistem"}
-                    </td>
-                    <td style={{ ...cell(false, C), whiteSpace: "normal", maxWidth: "360px" }}>
-                      {fmtChanges(log.changes, entityName)}
-                    </td>
-                  </tr>
+                  <Fragment key={log._id}>
+                    <tr
+                      className="jc-audit-row"
+                      onClick={() => setOpenId(isOpen ? null : log._id)}
+                      style={rowStyle}
+                    >
+                      <td style={{ ...cell(false, C), textTransform: "none" }}>{fmtDateTime(log.createdAt)}</td>
+                      <td style={{ ...cell(false, C), verticalAlign: "middle" }}>
+                        <Pill theme={theme} color={accent}>
+                          {ACTION_LABEL[log.action] || log.action}
+                        </Pill>
+                      </td>
+                      <td style={{ ...cell(true, C), whiteSpace: "normal" }}>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
+                          <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                            {entityName && <div>{entityName}</div>}
+                            {log.entityType === "Order" ? (
+                              !entityName && <span style={{ color: C.muted, fontWeight: 400 }}>Order (sudah dihapus)</span>
+                            ) : (
+                              <span style={{ color: C.muted, fontWeight: 400 }}>
+                                {ENTITY_LABEL[log.entityType] || log.entityType} #{String(log.entityId).slice(-6)}
+                              </span>
+                            )}
+                          </div>
+                          {/* Tanpa onClick sendiri: klik tombol diteruskan ke baris */}
+                          <button
+                            type="button"
+                            className="jc-audit-toggle"
+                            aria-expanded={isOpen}
+                            aria-label={isOpen ? "Tutup detail" : "Lihat detail"}
+                            style={{ padding: "6px", background: "transparent", border: "none", color: C.yellow, cursor: "pointer" }}
+                          >
+                            <ChevronDown size={16} style={{ transform: isOpen ? "rotate(180deg)" : "none" }} />
+                          </button>
+                        </div>
+                      </td>
+                      <td style={cell(false, C)}>{actor}</td>
+                      <td style={{ ...cell(false, C), whiteSpace: "normal", maxWidth: "360px" }}>{changes}</td>
+                    </tr>
+                    {isOpen && (
+                      <tr className="jc-audit-detail" style={rowStyle}>
+                        <td colSpan={2} style={{ ...cell(false, C), whiteSpace: "normal", overflowWrap: "anywhere" }}>
+                          <div style={{ display: "grid", gap: "0.6rem" }}>
+                            <div>
+                              <strong style={{ color: C.yellow }}>Waktu (WIB)</strong>
+                              <div style={{ textTransform: "none" }}>{fmtDateTime(log.createdAt)}</div>
+                            </div>
+                            <div>
+                              <strong style={{ color: C.yellow }}>Oleh</strong>
+                              <div>{actor}</div>
+                            </div>
+                            <div>
+                              <strong style={{ color: C.yellow }}>Perubahan</strong>
+                              <div>{changes}</div>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 );
               })
             )}
