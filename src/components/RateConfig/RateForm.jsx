@@ -364,13 +364,13 @@ const RateForm = ({
                   onChange={(e) => setRate(i, field, fromDisplay(e.target.value))}
                 />
               ))}
-              <div className="jc-join" style={{ "--jc-join-border": C.border, flexWrap: "nowrap", alignSelf: "center" }}>
+              <div className="jc-join jc-join-fill" style={{ "--jc-join-border": C.border, flexWrap: "nowrap", alignSelf: "stretch", width: "100%" }}>
                 <button
                   type="button"
                   title="Naikkan"
                   onClick={() => moveRow(i, -1)}
                   disabled={i === 0}
-                  style={{ background: "transparent", border: "none", color: C.muted, cursor: "pointer", padding: "4px", display: "flex", opacity: i === 0 ? 0.3 : 1 }}
+                  style={{ background: "transparent", border: "none", color: C.muted, cursor: "pointer", padding: "4px", display: "flex", alignItems: "center", opacity: i === 0 ? 0.3 : 1 }}
                 >
                   <ArrowUp size={13} strokeWidth={2} />
                 </button>
@@ -379,7 +379,7 @@ const RateForm = ({
                   title="Turunkan"
                   onClick={() => moveRow(i, 1)}
                   disabled={i === rates.length - 1}
-                  style={{ background: "transparent", border: "none", color: C.muted, cursor: "pointer", padding: "4px", display: "flex", opacity: i === rates.length - 1 ? 0.3 : 1 }}
+                  style={{ background: "transparent", border: "none", color: C.muted, cursor: "pointer", padding: "4px", display: "flex", alignItems: "center", opacity: i === rates.length - 1 ? 0.3 : 1 }}
                 >
                   <ArrowDown size={13} strokeWidth={2} />
                 </button>
