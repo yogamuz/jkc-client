@@ -9,19 +9,25 @@ const columns = [
   ["TOTAL PAID", "totalPaid"], ["BELUM DIBAYAR", "totalUnpaid"],
 ];
 
-// HP: semua kolom muat tanpa digeser. !important karena style ditulis inline.
+// HP: keenam kolom muat tanpa digeser, mengikuti tabel Worker Detail (WorkerPaymentLayout); judul tetap satu baris.
+// !important karena style ditulis inline.
 const MOBILE_CSS = `
 @media (max-width: 767.98px) {
-  .jc-workers-table { min-width: 0 !important; }
-  .jc-workers-table th { padding: 0.5rem 4px !important; font-size: 0.5rem !important; letter-spacing: 0 !important; white-space: normal !important; }
-  .jc-workers-table th:first-child { width: 22px !important; text-indent: 0 !important; }
-  .jc-workers-table th:nth-child(2) { width: 24%; }
+  .jc-workers-table { min-width: 0 !important; table-layout: fixed; }
+  .jc-workers-table th:nth-child(1) { width: 6.2% !important; text-indent: 0 !important; }
+  .jc-workers-table th:nth-child(2) { width: 16.5% !important; }
+  .jc-workers-table th:nth-child(3) { width: 15.8% !important; }
+  .jc-workers-table th:nth-child(4) { width: 17% !important; }
+  .jc-workers-table th:nth-child(5) { width: 22.3% !important; }
+  .jc-workers-table th:nth-child(6) { width: 22.2% !important; }
+  .jc-workers-table th { padding: 0.5rem 2px !important; font-size: 0.44rem !important; letter-spacing: 0 !important; }
   .jc-workers-table th button { gap: 2px !important; text-align: left; }
-  .jc-workers-table th svg { flex-shrink: 0; width: 9px; height: 9px; }
-  .jc-workers-table td:not([colspan]) { padding: 0.5rem 4px !important; font-size: 0.6rem !important; }
+  .jc-workers-table th svg { flex-shrink: 0; width: 8px; height: 8px; }
+  .jc-workers-table td:not([colspan]) { height: 36px; padding: 4px 2px !important; font-size: 0.54rem !important; white-space: normal !important; overflow-wrap: anywhere; }
   .jc-workers-table td button { white-space: normal; overflow-wrap: anywhere; text-align: left; }
-  .jc-workers-table td svg { flex-shrink: 0; width: 10px; height: 10px; }
+  .jc-workers-table td svg { flex-shrink: 0; width: 9px; height: 9px; }
 }
+@media (max-width: 370px) { .jc-workers-table td:not([colspan]) { font-size: 0.5rem !important; } }
 `;
 
 const WorkersTable = ({ workers, loading, onSelectWorker }) => {
