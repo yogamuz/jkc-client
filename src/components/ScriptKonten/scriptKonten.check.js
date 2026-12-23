@@ -1,6 +1,6 @@
 // Cek cepat format export: node src/components/ScriptKonten/scriptKonten.check.js
 import assert from "node:assert/strict";
-import { purgeBubbles, restoreBubbles, softDelete, toPdfText, toScriptLines } from "./scriptKonten.utils.js";
+import { buildScriptPdf, purgeBubbles, restoreBubbles, softDelete, toPdfText, toScriptLines } from "./scriptKonten.utils.js";
 
 const b = (id, side, time, text, replyTo = "") => ({ id, side, time, text, replyTo });
 
@@ -20,4 +20,13 @@ const dihapus = softDelete(chat, new Set(["b", "d"]), 1);
 assert.deepEqual(toScriptLines(dihapus), ["#1 in 08:00: satu", "#2 out 08:02: tiga"]);
 assert.deepEqual(toScriptLines(restoreBubbles(dihapus, new Set(["b"]))), toScriptLines(chat));
 assert.deepEqual(purgeBubbles(dihapus, new Set(["b"])).map((x) => [x.id, x.replyTo]), [["a", ""], ["c", ""]]);
+
+const panjang = Array.from({ length: 80 }, (_, i) => b(`p${i}`, "in", "08:00", i === 5 ? "" : `chat ke ${i}`));
+const pdf = await buildScriptPdf("1700", panjang);
+assert.equal(pdf.pages, 3);
+assert.deepEqual([...pdf.pageStarts.values()], [2, 3]);
+// Teks pertama di page 2 harus bubble yang ditandai (nomor script melewati bubble kosong)
+const [awalPage2] = pdf.pageStarts.keys();
+assert.ok(pdf.doc.internal.pages[2].join("").includes(`chat ke ${awalPage2.slice(1)})`));
+assert.equal((await buildScriptPdf("", [b("a", "in", "08:00", "")])).pages, 1);
 console.log("ok");

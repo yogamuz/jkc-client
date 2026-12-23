@@ -28,10 +28,12 @@ export const toPdfText = (text) =>
     .map((ch) => PENGGANTI[ch] || (/[\x20-\x7e\xa0-\xff]/.test(ch) ? ch : `[U+${ch.codePointAt(0).toString(16).toUpperCase()}]`))
     .join("");
 
+const filledBubbles = (bubbles) => bubbles.filter((b) => !b.deletedAt && b.text.trim());
+
 // Satu baris script; titik di akhir kalimat dipecah jadi bubble baru saat render (edit/ATURAN.md). Contoh:
 // #8 out 08:58 [re: #5 seriusan bukan?]: yah bkn lah anjrot
 export const toScriptLines = (bubbles) => {
-  const filled = bubbles.filter((b) => !b.deletedAt && b.text.trim());
+  const filled = filledBubbles(bubbles);
   const numberOf = new Map(filled.map((b, i) => [b.id, i + 1]));
   return filled.map((b, i) => {
     const target = numberOf.has(b.replyTo) && filled[numberOf.get(b.replyTo) - 1];
@@ -40,24 +42,34 @@ export const toScriptLines = (bubbles) => {
   });
 };
 
-export const exportScriptPdf = async (contact, bubbles) => {
+// Dipakai export dan indikator halaman, jadi batas page di layar sama persis dengan PDF.
+// pageStarts: id bubble pertama di tiap page baru -> nomor page.
+export const buildScriptPdf = async (contact, bubbles) => {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const margin = 56;
   const lineHeight = 16;
   const bottom = doc.internal.pageSize.getHeight() - margin;
   const width = doc.internal.pageSize.getWidth() - margin * 2;
+  const filled = filledBubbles(bubbles);
+  const pageStarts = new Map();
   let y = margin;
   doc.setFont("courier", "normal");
   doc.setFontSize(11);
-  [`kontak: ${contact}`, ...toScriptLines(bubbles)].forEach((line) => {
+  [`kontak: ${contact}`, ...toScriptLines(bubbles)].forEach((line, i) => {
     const rows = doc.splitTextToSize(toPdfText(line), width);
     if (y + rows.length * lineHeight > bottom && y > margin) {
       doc.addPage();
       y = margin;
+      pageStarts.set(filled[i - 1].id, doc.getNumberOfPages());
     }
     doc.text(rows, margin, y, { lineHeightFactor: lineHeight / 11 });
     y += rows.length * lineHeight + 6;
   });
+  return { doc, pageStarts, pages: doc.getNumberOfPages() };
+};
+
+export const exportScriptPdf = async (contact, bubbles) => {
+  const { doc } = await buildScriptPdf(contact, bubbles);
   doc.save(`${contact.replace(/[\\/:*?"<>|]/g, "-")}.pdf`);
 };

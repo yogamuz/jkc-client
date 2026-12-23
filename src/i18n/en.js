@@ -44,6 +44,7 @@ export const DICT = {
   "Titik di akhir kalimat = bubble baru. Enter untuk baris berikutnya. Gambar atau stiker ditulis di antara bintang, misalnya *bukti tf*.":
     "A period at the end of a sentence starts a new bubble. Press Enter for the next row. Write images or stickers between asterisks, e.g. *bukti tf*.",
   "Semua chat di script ini dipindah ke riwayat hapus, dan nama kontak dikosongkan.": "All chats in this script move to the delete history, and the contact name is cleared.",
+  "Page yang sedang dilihat / jumlah page di PDF": "Page in view / total PDF pages",
   "UNDO HAPUS": "UNDO DELETE", "RIWAYAT": "HISTORY", "RIWAYAT HAPUS": "DELETE HISTORY", "Riwayat hapus": "Delete history",
   "Belum ada chat yang dihapus.": "No deleted chats yet.", "HAPUS ALL": "DELETE ALL", "HAPUS PERMANEN": "DELETE PERMANENTLY",
   "Chat yang dihapus permanen tidak bisa dikembalikan lagi.": "Permanently deleted chats cannot be recovered.",

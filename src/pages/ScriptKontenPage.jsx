@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Download, Plus, RotateCcw, Trash2, Undo2 } from "lucide-react";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import ConfirmModal from "../components/ui/ConfirmModal";
 import { useDataPageColors } from "../constants/dataPage.constants";
-import { createBubble, exportScriptPdf, purgeBubbles, restoreBubbles, softDelete } from "../components/ScriptKonten/scriptKonten.utils";
+import { buildScriptPdf, createBubble, exportScriptPdf, purgeBubbles, restoreBubbles, softDelete } from "../components/ScriptKonten/scriptKonten.utils";
 
 const emptyDraft = () => ({ contact: "", bubbles: [createBubble()] });
 
@@ -31,6 +31,8 @@ const ScriptKontenPage = ({ accountId }) => {
   const [confirmNew, setConfirmNew] = useState(false);
   const [purgeIds, setPurgeIds] = useState(null); // Set id yang menunggu konfirmasi hapus permanen
   const [error, setError] = useState("");
+  const [pageInfo, setPageInfo] = useState(null);
+  const [viewPage, setViewPage] = useState(1); // page yang sedang terlihat saat scroll
   const focusId = useRef(null);
   const { contact } = draft;
   const bubbles = draft.bubbles.filter((b) => !b.deletedAt);
@@ -46,6 +48,28 @@ const ScriptKontenPage = ({ accountId }) => {
       setError("Draft tidak bisa disimpan di browser ini. Export PDF sebelum menutup halaman.");
     }
   }, [storageKey, draft]);
+
+  useEffect(() => {
+    let active = true;
+    buildScriptPdf(draft.contact.trim(), draft.bubbles)
+      .then((info) => active && setPageInfo(info))
+      .catch(() => active && setPageInfo(null)); // indikator saja; kegagalan export punya pesan sendiri
+    return () => { active = false; };
+  }, [draft]);
+
+  // Page yang terlihat = garis page terakhir di atas tengah layar; mentok bawah = page terakhir
+  useEffect(() => {
+    const updateViewPage = () => {
+      const marks = [...document.querySelectorAll(".script-konten-page")];
+      const main = document.querySelector("main");
+      const atBottom = main.scrollTop > 0 && main.scrollTop + main.clientHeight >= main.scrollHeight - 4;
+      const passed = marks.filter((el) => el.getBoundingClientRect().top < window.innerHeight / 2).length;
+      setViewPage(atBottom ? marks.length : Math.max(1, passed));
+    };
+    updateViewPage();
+    window.addEventListener("scroll", updateViewPage, true); // capture: yang bergulir <main>, bukan window
+    return () => window.removeEventListener("scroll", updateViewPage, true);
+  }, [pageInfo, showHistory]);
 
   const setBubbles = (update) => setDraft((d) => ({ ...d, bubbles: update(d.bubbles) }));
   const changeBubble = (id, patch) =>
@@ -114,6 +138,14 @@ const ScriptKontenPage = ({ accountId }) => {
             <span>{t.label}</span>{t.count > 0 && <span> ({t.count})</span>}
           </button>
         ))}
+        {!showHistory && pageInfo && (
+          <span
+            title="Page yang sedang dilihat / jumlah page di PDF"
+            style={{ marginLeft: "auto", color: C.cyan, fontFamily: "'Courier New', monospace", fontSize: "0.75rem", fontWeight: 900, whiteSpace: "nowrap" }}
+          >
+            {`PAGE ${Math.min(viewPage, pageInfo.pages)}/${pageInfo.pages}`}
+          </span>
+        )}
       </div>
       <div style={{ padding: "clamp(1rem, 4vw, 2.5rem)", background: C.bg, minHeight: "100vh", position: "relative", overflow: "hidden" }}>
         <CircuitBg />
@@ -199,80 +231,89 @@ const ScriptKontenPage = ({ accountId }) => {
             {bubbles.map((bubble, index) => {
               const isOut = bubble.side === "out";
               const nomor = index + 1;
+              const startsPage = index === 0 ? 1 : pageInfo?.pageStarts.get(bubble.id);
               return (
-                <div
-                  key={bubble.id}
-                  className="script-konten-row"
-                  style={{
-                    background: C.bg,
-                    borderStyle: "solid",
-                    borderWidth: "1px 4px",
-                    borderColor: isOut ? `${C.border} ${C.cyan} ${C.border} ${C.border}` : `${C.border} ${C.border} ${C.border} ${C.yellow}`,
-                  }}
-                >
-                  <span style={{ color: C.muted, fontFamily: "'Courier New', monospace", fontSize: "0.75rem" }}>#{nomor}</span>
-                  <select
-                    aria-label={`Pengirim bubble ${nomor}`}
-                    value={bubble.side}
-                    onChange={(e) => changeBubble(bubble.id, { side: e.target.value })}
-                    style={fieldStyle}
-                  >
-                    <option value="in">in (cust)</option>
-                    <option value="out">out (gue)</option>
-                  </select>
-                  <input
-                    type="time"
-                    aria-label={`Jam bubble ${nomor}`}
-                    value={bubble.time}
-                    // Nilai kosong (jam dihapus) diabaikan supaya setiap bubble selalu punya jam
-                    onChange={(e) => e.target.value && changeBubble(bubble.id, { time: e.target.value })}
-                    style={fieldStyle}
-                  />
-                  <select
-                    className="script-konten-reply"
-                    data-i18n-skip
-                    aria-label={`Reply bubble ${nomor}`}
-                    value={visibleIds.has(bubble.replyTo) ? bubble.replyTo : ""}
-                    onChange={(e) => changeBubble(bubble.id, { replyTo: e.target.value })}
-                    style={{ ...fieldStyle, color: visibleIds.has(bubble.replyTo) ? C.cyan : C.muted }}
-                  >
-                    <option value="">re: -</option>
-                    {bubbles.slice(0, index).map((b, i) => (
-                      b.text.trim() || b.id === bubble.replyTo ? <option key={b.id} value={b.id}>{`re: #${i + 1} ${b.text}`}</option> : null
-                    ))}
-                  </select>
-                  <input
-                    className="script-konten-text"
-                    aria-label={`Isi bubble ${nomor}`}
-                    placeholder="Isi chat"
-                    value={bubble.text}
-                    ref={(el) => {
-                      if (el && focusId.current === bubble.id) {
-                        focusId.current = null;
-                        el.focus();
-                      }
+                <Fragment key={bubble.id}>
+                  {pageInfo && startsPage && (
+                    <div className="script-konten-page" style={{ display: "flex", alignItems: "center", gap: "0.75rem", color: C.cyan, fontFamily: "'Courier New', monospace", fontSize: "0.75rem", fontWeight: 900 }}>
+                      <span style={{ flex: 1, borderTop: `1px dashed ${C.cyan}` }} />
+                      {`PAGE ${startsPage}/${pageInfo.pages}`}
+                      <span style={{ flex: 1, borderTop: `1px dashed ${C.cyan}` }} />
+                    </div>
+                  )}
+                  <div
+                    className="script-konten-row"
+                    style={{
+                      background: C.bg,
+                      borderStyle: "solid",
+                      borderWidth: "1px 4px",
+                      borderColor: isOut ? `${C.border} ${C.cyan} ${C.border} ${C.border}` : `${C.border} ${C.border} ${C.border} ${C.yellow}`,
                     }}
-                    onChange={(e) => changeBubble(bubble.id, { text: e.target.value })}
-                    onKeyDown={(e) => {
-                      if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
-                      e.preventDefault();
-                      addAfter(bubble);
-                    }}
-                    style={fieldStyle}
-                  />
-                  <button type="button" aria-label={`Tambah bubble setelah ${nomor}`} onClick={() => addAfter(bubble)} style={buttonStyle(C.cyan)}>
-                    <Plus size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Hapus bubble ${nomor}`}
-                    onClick={() => removeBubble(bubble.id)}
-                    disabled={bubbles.length === 1}
-                    style={buttonStyle(C.magenta, bubbles.length === 1)}
                   >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
+                    <span style={{ color: C.muted, fontFamily: "'Courier New', monospace", fontSize: "0.75rem" }}>#{nomor}</span>
+                    <select
+                      aria-label={`Pengirim bubble ${nomor}`}
+                      value={bubble.side}
+                      onChange={(e) => changeBubble(bubble.id, { side: e.target.value })}
+                      style={fieldStyle}
+                    >
+                      <option value="in">in (cust)</option>
+                      <option value="out">out (gue)</option>
+                    </select>
+                    <input
+                      type="time"
+                      aria-label={`Jam bubble ${nomor}`}
+                      value={bubble.time}
+                      // Nilai kosong (jam dihapus) diabaikan supaya setiap bubble selalu punya jam
+                      onChange={(e) => e.target.value && changeBubble(bubble.id, { time: e.target.value })}
+                      style={fieldStyle}
+                    />
+                    <select
+                      className="script-konten-reply"
+                      data-i18n-skip
+                      aria-label={`Reply bubble ${nomor}`}
+                      value={visibleIds.has(bubble.replyTo) ? bubble.replyTo : ""}
+                      onChange={(e) => changeBubble(bubble.id, { replyTo: e.target.value })}
+                      style={{ ...fieldStyle, color: visibleIds.has(bubble.replyTo) ? C.cyan : C.muted }}
+                    >
+                      <option value="">re: -</option>
+                      {bubbles.slice(0, index).map((b, i) => (
+                        b.text.trim() || b.id === bubble.replyTo ? <option key={b.id} value={b.id}>{`re: #${i + 1} ${b.text}`}</option> : null
+                      ))}
+                    </select>
+                    <input
+                      className="script-konten-text"
+                      aria-label={`Isi bubble ${nomor}`}
+                      placeholder="Isi chat"
+                      value={bubble.text}
+                      ref={(el) => {
+                        if (el && focusId.current === bubble.id) {
+                          focusId.current = null;
+                          el.focus();
+                        }
+                      }}
+                      onChange={(e) => changeBubble(bubble.id, { text: e.target.value })}
+                      onKeyDown={(e) => {
+                        if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                        e.preventDefault();
+                        addAfter(bubble);
+                      }}
+                      style={fieldStyle}
+                    />
+                    <button type="button" aria-label={`Tambah bubble setelah ${nomor}`} onClick={() => addAfter(bubble)} style={buttonStyle(C.cyan)}>
+                      <Plus size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Hapus bubble ${nomor}`}
+                      onClick={() => removeBubble(bubble.id)}
+                      disabled={bubbles.length === 1}
+                      style={buttonStyle(C.magenta, bubbles.length === 1)}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </Fragment>
               );
             })}
           </div>}
