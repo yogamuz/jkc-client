@@ -80,7 +80,7 @@ const HISTORY_MOBILE_CSS = `
   .jc-history-table col:nth-child(4) { width: 14% !important; }
   .jc-history-table col:nth-child(5) { width: 20% !important; }
   .jc-history-table col:nth-child(6) { width: 17% !important; }
-  .jc-history-table th { padding: 0.5rem 3px !important; font-size: 0.48rem !important; letter-spacing: 0 !important; white-space: normal !important; }
+  .jc-history-table th { text-indent: 0 !important; padding: 0.5rem 3px !important; font-size: 0.48rem !important; letter-spacing: 0 !important; white-space: normal !important; }
   .jc-history-table td:not([colspan]) { padding-left: 3px !important; padding-right: 3px !important; font-size: 0.54rem !important; white-space: normal !important; overflow-wrap: anywhere; }
   .jc-history-table td button { position: relative; width: 44px; min-width: 0 !important; height: 18px; padding: 0 !important; font-size: 0.5rem !important; letter-spacing: 0 !important; }
   /* Area tekan lebih besar dari tampilannya */
@@ -107,7 +107,7 @@ export const WorkerPaymentTable = ({ columns, children, footer }) => {
             <tr style={{ borderBottom: `1px solid ${C.border}` }}>
               {columns.map((column) => (
                 <th key={column} scope="col" style={{
-                  padding: "0.65rem 0.65rem", fontSize: "0.6rem", letterSpacing: "2px", textAlign: "left", color: C.cyan,
+                  padding: "0.65rem 0.65rem", fontSize: "0.6rem", letterSpacing: "2px", textAlign: column === "NO" ? "center" : "left", textIndent: column === "NO" ? "2px" : undefined, color: C.cyan,
                   borderRight: `1px solid ${C.border}`, background: C.bg, fontFamily: "'Courier New', monospace", fontWeight: 900, whiteSpace: "nowrap",
                 }}>
                   {column}

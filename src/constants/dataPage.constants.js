@@ -82,6 +82,8 @@ const ORDER_COLORS = {
   JOKIGENDONG: { dark: "#FF8AD1", light: "#981668" },
   JOKIRISING: { dark: "#FFC24D", light: "#7A4A00" },
   JOKIMONTAGE: { dark: "#B79CFF", light: "#5A30AD" },
+  TANGGAL: { dark: "#FFB38A", light: "#8A3F12" },
+  JAM: { dark: "#8FE3B0", light: "#1B6345" },
   HARGA: { dark: "#00E5FF", light: "#00667A" },
   GAJI: { dark: "#FFE600", light: "#6B5000" },
   PROFIT: { dark: "#39FF14", light: "#146E1C" },

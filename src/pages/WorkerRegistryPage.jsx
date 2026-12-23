@@ -564,7 +564,8 @@ const WorkerRegistryPage = () => {
                       padding: "0.7rem 0.875rem",
                       fontSize: "0.6rem",
                       letterSpacing: "2px",
-                      textAlign: "left",
+                      textAlign: h === "NO" ? "center" : "left",
+                      textIndent: h === "NO" ? "2px" : undefined,
                       color: C.yellow,
                       borderRight: `1px solid ${C.border}`,
                       background: C.bg,
@@ -598,7 +599,7 @@ const WorkerRegistryPage = () => {
                         opacity: w.isActive ? 1 : 0.65,
                       }}
                     >
-                      <td style={{ ...cell(false, C), color: C.muted, fontSize: "0.72rem" }}>
+                      <td style={{ ...cell(false, C), color: C.muted, fontSize: "0.72rem", textAlign: "center" }}>
                         {pagination.offset + i + 1}
                       </td>
                       <td style={{ ...cell(true, C), color: C.yellow }}>{w.name}</td>

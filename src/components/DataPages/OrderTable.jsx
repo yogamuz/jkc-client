@@ -237,7 +237,9 @@ const OrderTable = ({
                       padding: "0.7rem 0.875rem",
                       fontSize: "0.6rem",
                       letterSpacing: "2px",
-                      textAlign: "left",
+                      // textIndent menyeimbangkan letterSpacing di kanan judul
+                      textAlign: col.key === "no" ? "center" : "left",
+                      textIndent: col.key === "no" ? "2px" : undefined,
                       width: col.width,
                       minWidth: col.width,
                       color: C.yellow,
@@ -299,6 +301,7 @@ const OrderTable = ({
                         ...cell(false, C),
                         color: C.muted,
                         fontSize: "0.72rem",
+                        textAlign: "center",
                       }}
                     >
                       {pageStart + i + 1}
@@ -367,7 +370,7 @@ const OrderTable = ({
                           {avatarUser.username[0].toUpperCase()}
                         </div>
                       ) : null}
-                      <span className="jc-order-date" style={{ color: C.muted }}>{fmtDate(order.date, "short")}</span>
+                      <span className="jc-order-date" style={{ color: colorOf("TANGGAL") ?? C.muted }}>{fmtDate(order.date, "short")}</span>
                       <button
                         type="button"
                         className="jc-order-toggle"
@@ -378,13 +381,13 @@ const OrderTable = ({
                         <ChevronDown size={16} style={{ transform: openId === order.id ? "rotate(180deg)" : "none" }} />
                       </button>
                     </td>
-                    <td data-label="TANGGAL" style={cell(false, C)}>{fmtDate(order.date)}</td>
+                    <td data-label="TANGGAL" style={{ ...cell(false, C), color: colorOf("TANGGAL") ?? C.muted }}>{fmtDate(order.date)}</td>
                     <td
                       data-label="JAM"
                       style={{
                         ...cell(false, C),
                         fontVariantNumeric: "tabular-nums",
-                        color: C.muted,
+                        color: colorOf("JAM") ?? C.muted,
                       }}
                     >
                       {order.date ? fmtTime(order.date) : "—"}

@@ -14,7 +14,7 @@ const MOBILE_CSS = `
 @media (max-width: 767.98px) {
   .jc-workers-table { min-width: 0 !important; }
   .jc-workers-table th { padding: 0.5rem 4px !important; font-size: 0.5rem !important; letter-spacing: 0 !important; white-space: normal !important; }
-  .jc-workers-table th:first-child { width: 22px !important; }
+  .jc-workers-table th:first-child { width: 22px !important; text-indent: 0 !important; }
   .jc-workers-table th:nth-child(2) { width: 24%; }
   .jc-workers-table th button { gap: 2px !important; text-align: left; }
   .jc-workers-table th svg { flex-shrink: 0; width: 9px; height: 9px; }
@@ -53,7 +53,7 @@ const WorkersTable = ({ workers, loading, onSelectWorker }) => {
                 const SortIcon = !active ? ArrowUpDown : sort.direction === "ascending" ? ArrowUp : ArrowDown;
                 return (
                   <th key={label} scope="col" aria-sort={active ? sort.direction : undefined}
-                    style={{ width: label === "NO" ? "44px" : undefined, padding: "0.7rem 0.875rem", fontSize: "0.6rem", letterSpacing: "2px", textAlign: "left", color: C.yellow, borderRight: `1px solid ${C.border}`, background: C.bg, fontFamily: "'Courier New', monospace", fontWeight: 900, whiteSpace: "nowrap" }}>
+                    style={{ width: label === "NO" ? "44px" : undefined, padding: "0.7rem 0.875rem", fontSize: "0.6rem", letterSpacing: "2px", textAlign: label === "NO" ? "center" : "left", textIndent: label === "NO" ? "2px" : undefined, color: C.yellow, borderRight: `1px solid ${C.border}`, background: C.bg, fontFamily: "'Courier New', monospace", fontWeight: 900, whiteSpace: "nowrap" }}>
                     {field ? (
                       <button type="button" onClick={() => sortBy(field)}
                         style={{ display: "inline-flex", alignItems: "center", gap: "4px", color: "inherit", letterSpacing: "inherit", cursor: "pointer" }}>
@@ -73,7 +73,7 @@ const WorkersTable = ({ workers, loading, onSelectWorker }) => {
             ) : (
               sortedWorkers.map((w, i) => (
                 <tr key={w.name} style={{ borderBottom: `1px solid ${C.border}`, background: i % 2 === 0 ? C.panel : C.rowAlt }}>
-                  <td style={{ ...cell(false, C), color: C.muted, fontSize: "0.72rem" }}>{i + 1}</td>
+                  <td style={{ ...cell(false, C), color: C.muted, fontSize: "0.72rem", textAlign: "center" }}>{i + 1}</td>
                   <td style={cell(true, C)}>
                     <button
                       type="button"
