@@ -8,7 +8,7 @@ const mono = { fontFamily: "'Courier New', monospace" };
 // document.body supaya tidak terpotong tabel/modal yang overflow-nya tersembunyi.
 const VISIBLE_OPTIONS = 10;
 const OPTION_H = 28;
-const MatchSelect = ({ C, value, max, onChange, label, id, disabled, format = (n) => n, style }) => {
+const MatchSelect = ({ C, value, max, onChange, label, id, disabled, format = (n) => n, colorOf, style }) => {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(value);
   const [pos, setPos] = useState(null);
@@ -110,7 +110,7 @@ const MatchSelect = ({ C, value, max, onChange, label, id, disabled, format = (n
                   ...mono, height: OPTION_H, boxSizing: "border-box", display: "flex", alignItems: "center",
                   padding: "0 10px", fontSize: "0.75rem", fontWeight: selected ? 900 : 600, cursor: "pointer",
                   fontVariantNumeric: "tabular-nums",
-                  color: selected ? C.cyan : C.text,
+                  color: colorOf?.(n) ?? (selected ? C.cyan : C.text),
                   background: n === active ? C.cyanBg : "transparent",
                 }}>
                 {format(n)}

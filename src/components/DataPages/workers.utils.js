@@ -29,10 +29,10 @@ const lightColors = {
   panel2: "#FFFFFF",
   rowAlt: "#F2EFE6",
   border: "#1A1A1A",
-  yellow: "#B8860B",
-  cyan: "#0089A0",
+  yellow: "#7A5A00",
+  cyan: "#00667A",
   magenta: "#8B1A2B",
-  green: "#1F9D2E",
+  green: "#146E1C",
   text: "#1A1A1A",
   muted: "#5C5C62",
   dim: "#D8D4C8",
@@ -66,6 +66,23 @@ export const apiFetch = async (path, signal) => {
   const data = await res.json();
   if (!res.ok) throw new Error(data.message || "Terjadi kesalahan.");
   return data;
+};
+
+// Warna tetap per nama worker, sama di semua halaman.
+// shortcut: warna dari hash nama, dua worker masih bisa mirip; simpan warna di data worker kalau harus pasti beda
+const WORKER_SHADES = {
+  dark: ["0.8 0.15", "0.68 0.19", "0.9 0.09"],
+  light: ["0.43 0.17", "0.34 0.14", "0.45 0.19"],
+};
+export const workerColor = (name, theme) => {
+  let hash = 2166136261;
+  for (const char of String(name).trim().toUpperCase()) hash = Math.imul(hash ^ char.codePointAt(0), 16777619);
+  // Acak lagi supaya nama pendek yang mirip tidak jatuh di warna berdekatan
+  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
+  hash = (hash ^ (hash >>> 16)) >>> 0;
+  const shades = theme === "light" ? WORKER_SHADES.light : WORKER_SHADES.dark;
+  return `oklch(${shades[(hash >>> 12) % 3]} ${hash % 360})`;
 };
 
 export const fmtRp = (n) => `Rp ${(n || 0).toLocaleString("id-ID")}`;

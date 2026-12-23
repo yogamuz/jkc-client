@@ -1,4 +1,5 @@
 import WorkerFormRow from "./WorkerFormRow";
+import { useOrderColor } from "../../../constants/dataPage.constants";
 import { estimateWorkerSalary } from "./estimateWorkerSalary";
 import { formatRupiahInput } from "./orderForm.constants";
 
@@ -14,6 +15,7 @@ const WorkersSection = ({
   rateHistory,
   showCustomSalaryEstimate = false,
 }) => {
+  const colorOf = useOrderColor();
   const {
     form,
     openBonus,
@@ -92,7 +94,7 @@ const WorkersSection = ({
           }}
         >
           ESTIMASI FEE:{" "}
-          <output>
+          <output style={{ color: salaryEstimate === null ? undefined : colorOf("GAJI") }}>
             {salaryEstimate === null
               ? "RATE BELUM TERSEDIA"
               : `RP ${formatRupiahInput(salaryEstimate)}`}

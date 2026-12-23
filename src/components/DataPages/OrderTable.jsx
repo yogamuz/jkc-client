@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
-import { Trash2, Pencil, Eye, ChevronDown, ChevronLeft, ChevronRight, Rows3, Table } from "lucide-react";
+import { ArrowUpRight, Trash2, Pencil, Eye, ChevronDown, ChevronLeft, ChevronRight, Palette, Rows3, Table } from "lucide-react";
 import { FaTelegramPlane } from "react-icons/fa";
-import { useDataPageColors, cell, PAGE_SIZES } from "../../constants/dataPage.constants";
+import { useDataPageColors, cell, PAGE_SIZES, isOrderColorful, setOrderColorful, useOrderColor } from "../../constants/dataPage.constants";
+import { useTheme } from "../../context/ThemeContext";
+import { workerColor } from "./workers.utils";
 import StatusBadge from "../ui/StatusBadge";
 import { WorkerPaymentStatus } from "./WorkerPaymentLayout";
 import EditOrderModal from "./EditOrderModal";
@@ -13,7 +15,7 @@ const NOTE_LIMIT = 16;
 const getNetProfit = (order, isOwner) =>
   (order.profit ?? 0) - (isOwner ? (order.adminInputFee?.amount ?? 0) : 0);
 
-// Pilihan layout hanya ada di HP; layar lebar selalu memakai tabel
+// Pilihan layout hanya ada di HP (layar lebar selalu memakai tabel); pilihan warna ada di semua layar
 const LAYOUT_KEY = "jokicalm_order_mobile_layout";
 const readLayout = () => {
   try {
@@ -23,8 +25,14 @@ const readLayout = () => {
   }
 };
 const LAYOUT_CSS = `
-.jc-order-toggle, .jc-order-date, .jc-order-layouts { display: none; }
-@media (max-width: 768px) { .jc-order-layouts { display: flex; margin-bottom: 0.5rem; position: relative; z-index: 1; } }
+.jc-order-toggle, .jc-order-date { display: none; }
+.jc-order-layouts { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; position: relative; z-index: 1; }
+@media (min-width: 768.02px) { .jc-order-layouts > .jc-order-layout { display: none !important; } }
+.jc-order-color[aria-pressed="true"] circle:nth-of-type(1) { color: #FF5C7A; }
+.jc-order-color[aria-pressed="true"] circle:nth-of-type(2) { color: #1F9D2E; }
+.jc-order-color[aria-pressed="true"] circle:nth-of-type(3) { color: #3FA9FF; }
+.jc-order-color[aria-pressed="true"] circle:nth-of-type(4) { color: #C58BFF; }
+.jc-order-color circle { stroke: currentColor; }
 `;
 
 // Layout ringkas: no, customer, dan tanggal dalam satu baris; semua kolom lain muncul saat baris diketuk.
@@ -78,6 +86,7 @@ const OrderTable = ({
   onSelectWorker,
 }) => {
   const C = useDataPageColors();
+  const { theme } = useTheme();
   const [editOrder, setEditOrder] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -93,6 +102,23 @@ const OrderTable = ({
     } catch {
       // Pilihan tetap berlaku selama halaman terbuka.
     }
+  };
+  const [colorful, setColorful] = useState(isOrderColorful);
+  const colorLabel = colorful ? "Ganti ke warna abu-abu" : "Ganti ke tampilan berwarna";
+  const colorOf = useOrderColor();
+  const workerNameColor = (name) => (colorful ? workerColor(name, theme) : "");
+  const toolButtonStyle = {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "34px",
+    height: "34px",
+    padding: 0,
+    background: "transparent",
+    border: `1px solid ${C.border}`,
+    borderRadius: "6px",
+    color: C.yellow,
+    cursor: "pointer",
   };
   const toggleRow = (event, id) => {
     // Tombol dan nama worker punya aksi sendiri
@@ -163,21 +189,24 @@ const OrderTable = ({
           onClick={() => changeLayout(layout === "compact" ? "table" : "compact")}
           aria-label={layoutLabel}
           title={layoutLabel}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: "34px",
-            height: "34px",
-            padding: 0,
-            background: "transparent",
-            border: `1px solid ${C.border}`,
-            borderRadius: "6px",
-            color: C.yellow,
-            cursor: "pointer",
-          }}
+          className="jc-order-layout"
+          style={toolButtonStyle}
         >
           {layout === "compact" ? <Table size={16} strokeWidth={2} /> : <Rows3 size={16} strokeWidth={2} />}
+        </button>
+        <button
+          type="button"
+          className="jc-order-color"
+          onClick={() => {
+            setOrderColorful(!colorful);
+            setColorful(!colorful);
+          }}
+          aria-pressed={colorful}
+          aria-label={colorLabel}
+          title={colorLabel}
+          style={{ ...toolButtonStyle, color: colorful ? C.yellow : C.muted }}
+        >
+          <Palette size={16} strokeWidth={2} />
         </button>
       </div>
       <div
@@ -360,13 +389,15 @@ const OrderTable = ({
                     >
                       {order.date ? fmtTime(order.date) : "—"}
                     </td>
-                    <td data-label="KATEGORI" style={cell(false, C)}>{order.category}</td>
-                    <td data-label="BAYAR" style={cell(false, C)}>{order.payment || "—"}</td>
+                    <td data-label="KATEGORI" style={{ ...cell(false, C), ...(colorOf(order.category) && { color: colorOf(order.category), fontWeight: 700 }) }}>{order.category}</td>
+                    <td data-label="BAYAR" style={{ ...cell(false, C), ...(colorOf(order.payment) && { color: colorOf(order.payment), fontWeight: 700 }) }}>
+                      {order.payment || "—"}
+                    </td>
                     <td
                       data-label="HARGA"
                       style={{
                         ...cell(false, C),
-                        color: C.text,
+                        color: colorOf("HARGA") ?? C.text,
                         fontWeight: 600,
                       }}
                     >
@@ -380,6 +411,8 @@ const OrderTable = ({
                                 className={onSelectWorker ? "jc-order-worker" : undefined}
                                 onClick={() => onSelectWorker?.(w.name)}
                                 style={{
+                                  color: workerNameColor(w.name),
+                                  fontWeight: colorful ? 700 : undefined,
                                   cursor: onSelectWorker
                                     ? "pointer"
                                     : "default",
@@ -393,10 +426,13 @@ const OrderTable = ({
                                 }
                                 onMouseLeave={(e) =>
                                   onSelectWorker &&
-                                  (e.currentTarget.style.color = "")
+                                  (e.currentTarget.style.color = workerNameColor(w.name))
                                 }
                               >
                                 {w.name}
+                                {onSelectWorker && (
+                                  <ArrowUpRight size={12} strokeWidth={2} aria-hidden="true" style={{ display: "inline", marginLeft: "3px", verticalAlign: "middle" }} />
+                                )}
                               </span>
                               {idx < order.workers.length - 1 ? ", " : ""}
                             </span>
@@ -407,7 +443,7 @@ const OrderTable = ({
                       data-label="GAJI"
                       style={{
                         ...cell(false, C),
-                        color: C.text,
+                        color: colorOf("GAJI") ?? C.text,
                         fontWeight: 600,
                       }}
                     >
@@ -417,7 +453,7 @@ const OrderTable = ({
                       data-label="PROFIT"
                       style={{
                         ...cell(true, C),
-                        color: getNetProfit(order, isOwner) >= 0 ? C.text : C.magenta,
+                        color: getNetProfit(order, isOwner) >= 0 ? colorOf("PROFIT") ?? C.text : C.magenta,
                       }}
                     >
                       {fmtRp(getNetProfit(order, isOwner))}

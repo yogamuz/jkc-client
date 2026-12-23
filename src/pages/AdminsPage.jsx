@@ -200,7 +200,7 @@ const AdminsPage = () => {
             style={{
               background: createLoading ? "transparent" : C.yellow,
               border: `1px solid ${createLoading ? C.muted : C.yellow}`,
-              color: createLoading ? C.muted : "#000",
+              color: createLoading ? C.muted : C.bg,
               padding: "0.6rem 1.25rem",
               fontWeight: 900,
               fontSize: "0.72rem",

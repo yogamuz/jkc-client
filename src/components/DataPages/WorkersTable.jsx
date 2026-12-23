@@ -1,19 +1,35 @@
 import { useState } from "react";
-import { AlertCircle, ArrowDown, ArrowUp, ArrowUpDown, ChevronRight } from "lucide-react";
-import { useWorkersColors, cell, fmtRp } from "./workers.utils";
+import { AlertCircle, ArrowDown, ArrowUp, ArrowUpDown, ArrowUpRight } from "lucide-react";
+import { useTheme } from "../../context/ThemeContext";
+import { useWorkersColors, cell, fmtRp, workerColor } from "./workers.utils";
 import { SkeletonRows } from "../ui/Skeleton";
 
 const columns = [
-  ["#"], ["NAMA"], ["TOTAL ORDER"], ["UNPAID ORDER"],
-  ["TOTAL EARNED", "totalEarned"], ["TOTAL PAID", "totalPaid"], ["BELUM DIBAYAR", "totalUnpaid"], [""],
+  ["NO"], ["NAMA"], ["TOTAL ORDER"], ["UNPAID ORDER"],
+  ["TOTAL PAID", "totalPaid"], ["BELUM DIBAYAR", "totalUnpaid"],
 ];
+
+// HP: semua kolom muat tanpa digeser. !important karena style ditulis inline.
+const MOBILE_CSS = `
+@media (max-width: 767.98px) {
+  .jc-workers-table { min-width: 0 !important; }
+  .jc-workers-table th { padding: 0.5rem 4px !important; font-size: 0.5rem !important; letter-spacing: 0 !important; white-space: normal !important; }
+  .jc-workers-table th button { gap: 2px !important; text-align: left; }
+  .jc-workers-table th svg { flex-shrink: 0; width: 9px; height: 9px; }
+  .jc-workers-table td:not([colspan]) { padding: 0.5rem 4px !important; font-size: 0.6rem !important; }
+  .jc-workers-table td button { white-space: normal; overflow-wrap: anywhere; text-align: left; }
+  .jc-workers-table td svg { flex-shrink: 0; width: 10px; height: 10px; }
+}
+`;
 
 const WorkersTable = ({ workers, loading, onSelectWorker }) => {
   const C = useWorkersColors();
-  const [sort, setSort] = useState({ field: "totalUnpaid", direction: "descending" });
+  const { theme } = useTheme();
+  // Awalnya urut abjad; nilai yang sama juga urut abjad supaya posisi tidak berubah tiap refresh
+  const [sort, setSort] = useState({ field: null, direction: "descending" });
   const sortedWorkers = [...workers].sort((a, b) => {
     const difference = (a[sort.field] ?? 0) - (b[sort.field] ?? 0);
-    return sort.direction === "ascending" ? difference : -difference;
+    return (sort.direction === "ascending" ? difference : -difference) || a.name.localeCompare(b.name);
   });
 
   const sortBy = (field) => {
@@ -25,8 +41,9 @@ const WorkersTable = ({ workers, loading, onSelectWorker }) => {
 
   return (
     <div style={{ border: `1px solid ${C.yellow}60`, overflow: "hidden", background: C.panel, position: "relative", zIndex: 1 }}>
+      <style>{MOBILE_CSS}</style>
       <div style={{ overflowX: "auto" }}>
-        <table style={{ borderCollapse: "collapse", minWidth: "600px", width: "100%" }}>
+        <table className="jc-workers-table" style={{ borderCollapse: "collapse", minWidth: "600px", width: "100%" }}>
           <thead>
             <tr style={{ borderBottom: `1px solid ${C.border}` }}>
               {columns.map(([label, field]) => {
@@ -48,14 +65,25 @@ const WorkersTable = ({ workers, loading, onSelectWorker }) => {
           </thead>
           <tbody>
             {loading && workers.length === 0 ? (
-              <SkeletonRows rows={6} cols={8} />
+              <SkeletonRows rows={6} cols={6} />
             ) : workers.length === 0 ? (
-              <tr><td colSpan={8} style={{ padding: "2.5rem", textAlign: "center", color: C.dim, fontFamily: "monospace", letterSpacing: "4px", fontSize: "0.72rem" }}>BELUM ADA WORKER</td></tr>
+              <tr><td colSpan={6} style={{ padding: "2.5rem", textAlign: "center", color: C.dim, fontFamily: "monospace", letterSpacing: "4px", fontSize: "0.72rem" }}>BELUM ADA WORKER</td></tr>
             ) : (
               sortedWorkers.map((w, i) => (
                 <tr key={w.name} style={{ borderBottom: `1px solid ${C.border}`, background: i % 2 === 0 ? C.panel : C.rowAlt }}>
                   <td style={{ ...cell(false, C), color: C.muted, fontSize: "0.72rem" }}>{i + 1}</td>
-                  <td style={{ ...cell(true, C), color: C.yellow }}>{w.name}</td>
+                  <td style={cell(true, C)}>
+                    <button
+                      type="button"
+                      onClick={() => onSelectWorker(w.name)}
+                      title="Lihat detail"
+                      style={{ display: "inline-flex", alignItems: "center", gap: "4px", background: "transparent", border: "none", padding: "4px 0", color: workerColor(w.name, theme), font: "inherit", cursor: "pointer", textDecoration: "underline dotted", textUnderlineOffset: "3px" }}
+                      onMouseEnter={(e) => { e.currentTarget.style.color = C.cyan; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.color = workerColor(w.name, theme); }}
+                    >
+                      {w.name} <ArrowUpRight size={12} strokeWidth={2} aria-hidden="true" />
+                    </button>
+                  </td>
                   <td style={cell(false, C)}>{w.totalOrders}</td>
                   <td style={{ ...cell(false, C), color: w.unpaidOrders > 0 ? C.magenta : C.muted }}>
                     {w.unpaidOrders > 0 ? (
@@ -65,19 +93,8 @@ const WorkersTable = ({ workers, loading, onSelectWorker }) => {
                       </span>
                     ) : w.unpaidOrders}
                   </td>
-                  <td style={{ ...cell(false, C), color: C.text, fontWeight: 600 }}>{fmtRp(w.totalEarned)}</td>
                   <td style={{ ...cell(false, C), color: C.green, fontWeight: 600 }}>{fmtRp(w.totalPaid)}</td>
                   <td style={{ ...cell(false, C), color: w.totalUnpaid > 0 ? C.magenta : C.muted, fontWeight: 600 }}>{fmtRp(w.totalUnpaid)}</td>
-                  <td style={{ ...cell(false, C), textAlign: "center" }}>
-                    <button
-                      onClick={() => onSelectWorker(w.name)}
-                      style={{ background: "transparent", border: `1px solid ${C.border}`, color: C.muted, cursor: "pointer", padding: "4px 10px", display: "inline-flex", alignItems: "center", gap: "4px", fontFamily: "'Courier New', monospace", fontSize: "0.6rem", fontWeight: 900, letterSpacing: "1px" }}
-                      onMouseEnter={(e) => { e.currentTarget.style.borderColor = C.cyan; e.currentTarget.style.color = C.cyan; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.borderColor = C.border; e.currentTarget.style.color = C.muted; }}
-                    >
-                      DETAIL <ChevronRight size={11} strokeWidth={2} />
-                    </button>
-                  </td>
                 </tr>
               ))
             )}

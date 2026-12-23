@@ -256,7 +256,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onGoToOrder, adminLook
                   style={{
                     ...tableAction(C, active ? C.yellow : C.muted),
                     background: active ? C.yellow : "transparent",
-                    color: active ? "#000" : C.muted,
+                    color: active ? C.bg : C.muted,
                     padding: "0.55rem 0.875rem",
                     cursor: "pointer",
                   }}

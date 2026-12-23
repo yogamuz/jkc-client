@@ -53,7 +53,7 @@ export const WorkerPaymentFilters = ({ status, onStatusChange, onBulk, bulkDisab
         const accent = { UNPAID: C.magenta, PAID: C.cyan }[label] ?? C.yellow;
         return (
           <button key={label} type="button" aria-pressed={active} disabled={disabled} onClick={() => onStatusChange(label)}
-            style={{ ...tableAction(C, accent), height: "34px", background: active ? accent : "transparent", color: active ? "#000" : accent, cursor: "pointer" }}>
+            style={{ ...tableAction(C, accent), height: "34px", background: active ? accent : "transparent", color: active ? C.bg : accent, cursor: "pointer" }}>
             {label}
           </button>
         );

@@ -1,4 +1,5 @@
 import DatePicker from "../../ui/DatePicker";
+import { useOrderColor } from "../../../constants/dataPage.constants";
 import FieldError from "./FieldError";
 import { CATEGORIES, PAYMENTS } from "./orderForm.constants";
 
@@ -16,7 +17,9 @@ const OrderBasicFields = ({
   statusOptions,
   priceValue,
   onPriceChange,
-}) => (
+}) => {
+  const colorOf = useOrderColor();
+  return (
   <>
     <div
       style={{
@@ -68,36 +71,36 @@ const OrderBasicFields = ({
       <div>
         <label style={labelS}>KATEGORI *</label>
         <select
-          style={inputS}
+          style={{ ...inputS, color: colorOf(form.category) ?? C.text }}
           value={form.category}
           onChange={(e) => setField("category", e.target.value)}
         >
           {CATEGORIES.map((c) => (
-            <option key={c}>{c}</option>
+            <option key={c} style={{ color: colorOf(c) ?? C.text }}>{c}</option>
           ))}
         </select>
       </div>
       <div>
         <label style={labelS}>PEMBAYARAN</label>
         <select
-          style={inputS}
+          style={{ ...inputS, color: colorOf(form.payment) ?? C.text }}
           value={form.payment}
           onChange={(e) => setField("payment", e.target.value)}
         >
           {PAYMENTS.map((p) => (
-            <option key={p}>{p}</option>
+            <option key={p} style={{ color: colorOf(p) ?? C.text }}>{p}</option>
           ))}
         </select>
       </div>
       <div>
         <label style={labelS}>STATUS</label>
         <select
-          style={inputS}
+          style={{ ...inputS, color: colorOf(form.status) ?? C.text }}
           value={form.status}
           onChange={(e) => setField("status", e.target.value)}
         >
           {statusOptions.map((s) => (
-            <option key={s}>{s}</option>
+            <option key={s} style={{ color: colorOf(s) ?? C.text }}>{s}</option>
           ))}
         </select>
       </div>
@@ -108,6 +111,7 @@ const OrderBasicFields = ({
       <input
         style={{
           ...inputS,
+          color: (priceValue && colorOf("HARGA")) || C.text,
           ...(errors.price && { border: `1px solid ${C.magenta}` }),
         }}
         type="text"
@@ -131,6 +135,7 @@ const OrderBasicFields = ({
       />
     </div>
   </>
-);
+  );
+};
 
 export default OrderBasicFields;

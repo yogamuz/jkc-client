@@ -211,7 +211,7 @@ const CodeModal = ({ info, onClose, C }) => {
               ...mono,
               background: C.yellow,
               border: `1px solid ${C.yellow}`,
-              color: "#000",
+              color: C.bg,
               padding: "0.45rem 1.25rem",
               fontWeight: 900,
               fontSize: "0.68rem",
@@ -455,7 +455,7 @@ const WorkerRegistryPage = () => {
               ...mono,
               background: adding || !name.trim() ? "transparent" : C.yellow,
               border: `1px solid ${adding || !name.trim() ? C.muted : C.yellow}`,
-              color: adding || !name.trim() ? C.muted : "#000",
+              color: adding || !name.trim() ? C.muted : C.bg,
               padding: "0.6rem 1.25rem",
               fontWeight: 900,
               fontSize: "0.72rem",
@@ -555,7 +555,7 @@ const WorkerRegistryPage = () => {
           <table style={{ borderCollapse: "collapse", minWidth: "760px", width: "100%" }}>
             <thead>
               <tr style={{ borderBottom: `1px solid ${C.border}` }}>
-                {["#", "NAMA", "STATUS", "TELEGRAM", "TERVERIFIKASI", "AKSI"].map((h) => (
+                {["NO", "NAMA", "STATUS", "TELEGRAM", "TERVERIFIKASI", "AKSI"].map((h) => (
                   <th
                     key={h}
                     style={{

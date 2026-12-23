@@ -501,7 +501,7 @@ const DataPage = ({
   );
 
   const allCols = [
-    { key: "no", label: "#", width: "44px" },
+    { key: "no", label: "NO", width: "44px" },
     { key: "customerName", label: "CUSTOMER", width: "140px" },
     { key: "date", label: "TANGGAL", width: "140px" },
     { key: "time", label: "JAM", width: "90px" },

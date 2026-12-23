@@ -76,6 +76,56 @@ export const useDataPageColors = () => {
 /* ── Glow helper — dimatikan di light mode biar gak norak ── */
 export const glow = (theme, value) => (theme === "light" ? "none" : value);
 
+/* ── Warna isi order. Metode pembayaran mengikuti merek; dicerahkan/digelapkan agar terbaca di tiap tema ── */
+const ORDER_COLORS = {
+  JOKIRANK: { dark: "#7DB7FF", light: "#1A4FA3" },
+  JOKIGENDONG: { dark: "#FF8AD1", light: "#981668" },
+  JOKIRISING: { dark: "#FFC24D", light: "#7A4A00" },
+  JOKIMONTAGE: { dark: "#B79CFF", light: "#5A30AD" },
+  HARGA: { dark: "#00E5FF", light: "#00667A" },
+  GAJI: { dark: "#FFE600", light: "#6B5000" },
+  PROFIT: { dark: "#39FF14", light: "#146E1C" },
+  PENDING: { dark: "#FFE600", light: "#7A5A00" },
+  PROCESS: { dark: "#39FF14", light: "#146E1C" },
+  DONE: { dark: "#00E5FF", light: "#00667A" },
+  QRIS: { dark: "#FF5C7A", light: "#B8002E" },
+  SEABANK: { dark: "#FFB02E", light: "#8A4A00" },
+  SPAY: { dark: "#FF7038", light: "#A82C08" },
+  DANA: { dark: "#3FA9FF", light: "#0A5CA3" },
+  BCA: { dark: "#8C9EFF", light: "#003D8F" },
+  OVO: { dark: "#C58BFF", light: "#5B2DA8" },
+  GOPAY: { dark: "#1FD6C1", light: "#006860" },
+};
+ORDER_COLORS.SHOPEEPAY = ORDER_COLORS.SPAY;
+ORDER_COLORS.SHOPEE = ORDER_COLORS.SPAY;
+
+// Nilai yang tidak dikenal: undefined, pemanggil memakai warna biasa
+export const orderColor = (value, theme) =>
+  ORDER_COLORS[String(value ?? "").replace(/\s/g, "").toUpperCase()]?.[theme === "light" ? "light" : "dark"];
+
+/* ── Pilihan tampilan order: berwarna (default) atau abu-abu ── */
+const ORDER_COLORFUL_KEY = "jokicalm_order_colorful";
+let orderColorful = true;
+try {
+  orderColorful = localStorage.getItem(ORDER_COLORFUL_KEY) !== "off";
+} catch {
+  // Tanpa localStorage, pilihan berlaku selama halaman terbuka.
+}
+export const isOrderColorful = () => orderColorful;
+export const setOrderColorful = (value) => {
+  orderColorful = value;
+  try {
+    localStorage.setItem(ORDER_COLORFUL_KEY, value ? "on" : "off");
+  } catch {
+    // Pilihan tetap berlaku selama halaman terbuka.
+  }
+};
+// Untuk tabel dan form order: undefined saat mode abu-abu
+export const useOrderColor = () => {
+  const { theme } = useContext(ThemeContext);
+  return (value) => (orderColorful ? orderColor(value, theme) : undefined);
+};
+
 /* ── Glass card with radial glow ── */
 export const glassCard = (accentColor, c = darkColors) => ({
   position: "relative",

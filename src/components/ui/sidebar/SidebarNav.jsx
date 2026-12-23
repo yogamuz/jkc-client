@@ -157,7 +157,7 @@ const SidebarNav = ({
         onMouseLeave={(e) => hoverOff(e, activePage === "dashboard")}
       >
         <LayoutDashboard size={14} strokeWidth={2} />
-        {user?.role === "admin" ? "Rate Harga" : "Dashboard"}
+        {user?.role === "admin" ? "Rate" : "Dashboard"}
       </a>
       ),
     },
@@ -346,7 +346,7 @@ const SidebarNav = ({
                 }}
               >
                 <span style={{ fontSize: "0.9rem" }}>＋</span>
-                Season Baru
+                Baru
               </a>
             )}
           </div>
@@ -398,7 +398,7 @@ const SidebarNav = ({
           onMouseLeave={(e) => hoverOff(e, activePage === "rates")}
         >
           <SlidersHorizontal size={14} strokeWidth={2} />
-          Rate Config
+          Rate
         </a>
       ),
     },
@@ -414,7 +414,7 @@ const SidebarNav = ({
           onMouseLeave={(e) => hoverOff(e, activePage === "auditLog")}
         >
           <History size={14} strokeWidth={2} />
-          Audit Log
+          Audit
         </a>
       ),
     },
@@ -430,7 +430,7 @@ const SidebarNav = ({
           onMouseLeave={(e) => hoverOff(e, activePage === "workerRegistry")}
         >
           <UserCheck size={14} strokeWidth={2} />
-          Kelola Worker
+          Registry
         </a>
       ),
     },
@@ -446,7 +446,7 @@ const SidebarNav = ({
           onMouseLeave={(e) => hoverOff(e, activePage === "spenders")}
         >
           <Trophy size={14} strokeWidth={2} />
-          Top Spender
+          Spender
         </a>
       ),
     },
@@ -478,7 +478,7 @@ const SidebarNav = ({
           onMouseLeave={(e) => hoverOff(e, activePage === "scriptKonten")}
         >
           <MessageSquare size={14} strokeWidth={2} />
-          Script Konten
+          Script
         </a>
       ),
     },
@@ -494,7 +494,7 @@ const SidebarNav = ({
           onMouseLeave={(e) => hoverOff(e, activePage === "siteSettings")}
         >
           <Globe size={14} strokeWidth={2} />
-          Halaman Harga
+          Harga
         </a>
       ),
     },
@@ -520,7 +520,7 @@ const SidebarNav = ({
       node: (
         <a href="/admin/my-work" onClick={(event) => linkClick(event, () => onNavigate("myWork"))} style={navItemStyle(activePage === "myWork")}>
           <Users size={14} strokeWidth={2} />
-          Order Saya
+          Order
         </a>
       ),
     },
@@ -530,7 +530,7 @@ const SidebarNav = ({
       node: (
         <a href="/admin/my-admin-ids" onClick={(event) => linkClick(event, () => onNavigate("myAdminIds"))} style={navItemStyle(activePage === "myAdminIds")}>
           <Database size={14} strokeWidth={2} />
-          ID SAYA
+          ID
         </a>
       ),
     },

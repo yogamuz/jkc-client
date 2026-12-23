@@ -1,4 +1,6 @@
+import { Trash2 } from "lucide-react";
 import WorkerNameInput from "../WorkerNameInput";
+import { useOrderColor } from "../../../constants/dataPage.constants";
 import TierStarInput from "./TierStarInput";
 import { formatRupiahInput, toRawDigits } from "./orderForm.constants";
 
@@ -19,7 +21,9 @@ const WorkerFormRow = ({
   setRankBreakdown,
   setBonusBreakdown,
   removeWorker,
-}) => (
+}) => {
+  const colorOf = useOrderColor();
+  return (
   <div
     style={{
       border: `1px solid ${C.border}`,
@@ -53,7 +57,7 @@ const WorkerFormRow = ({
         <input
           type="text"
           inputMode="numeric"
-          style={{ ...inputS, width: "160px" }}
+          style={{ ...inputS, width: "160px", color: (w.customSalary !== "" && colorOf("GAJI")) || C.text }}
           placeholder="150.000"
           value={formatRupiahInput(w.customSalary)}
           onChange={(e) => setCustomSalary(i, toRawDigits(e.target.value))}
@@ -79,20 +83,21 @@ const WorkerFormRow = ({
           type="button"
           onClick={() => removeWorker(i)}
           title="Hapus worker"
+          aria-label="Hapus worker"
           style={{
             ...inputS,
-            width: "44px",
-            flex: 1,
+            width: "38px",
+            flex: "1 0 38px",
             padding: 0,
-            textAlign: "center",
+            display: "grid",
+            placeItems: "center",
             cursor: "pointer",
-            fontWeight: 900,
             color: C.magenta,
             border: `1px solid ${C.magenta}`,
             background: "transparent",
           }}
         >
-          ✕
+          <Trash2 size={15} aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -113,6 +118,7 @@ const WorkerFormRow = ({
       ))}
     </div>
   </div>
-);
+  );
+};
 
 export default WorkerFormRow;

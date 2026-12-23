@@ -62,7 +62,7 @@ export const DICT = {
   "Sembunyikan sidebar": "Hide sidebar", "Tampilkan sidebar": "Show sidebar", "Ganti avatar": "Change avatar",
   "Rate Harga": "Price Rates", "Kelola Akun": "Manage Accounts", "Kelola Worker": "Manage Workers",
   "Halaman Harga": "Price Page", "Order Saya": "My Orders", "ID SAYA": "MY IDS", "Rekap ID Admin": "Admin ID Recap",
-  "Season Baru": "New Season", "Menu Rate Config": "Rate Config Menu", "PILIH SEASON": "SELECT SEASON",
+  "Season Baru": "New Season", "Baru": "New", "Harga": "Prices", "Menu Rate Config": "Rate Config Menu", "PILIH SEASON": "SELECT SEASON",
   "PILIH SEASON DI SIDEBAR": "SELECT A SEASON IN THE SIDEBAR", "SEMUA SEASON": "ALL SEASONS",
   "Akun belum terhubung ke worker aktif. Hubungi owner.": "This account is not linked to an active worker. Contact the owner.",
 
@@ -185,7 +185,7 @@ export const DICT = {
   "Label (Season 43)": "Label (Season 43)", "KONFIGURASI": "CONFIGURATION", "PERUBAHAN": "CHANGES", "OLEH": "BY",
   "Waktu (WIB)": "Time (WIB)", "Oleh": "By", "Perubahan": "Changes", "Sudah dibayar": "Paid", "Belum dibayar": "Unpaid",
   "Order (sudah dihapus)": "Order (deleted)", "Lihat detail": "View details", "Tutup detail": "Close details",
-  "Ganti ke tampilan tabel": "Switch to table view", "Ganti ke tampilan ringkas": "Switch to compact view",
+  "Ganti ke tampilan tabel": "Switch to table view", "Ganti ke warna abu-abu": "Switch to gray", "Ganti ke tampilan berwarna": "Switch to colorful view", "Ganti ke tampilan ringkas": "Switch to compact view",
   "WAKTU (WIB)": "TIME (WIB)", "SEMUA ENTITAS": "ALL ENTITIES", "Jenis entitas": "Entity type", "BELUM ADA LOG": "NO LOGS YET",
   "Kolom dihapus": "Column deleted", "Kolom ditambahkan": "Column added", "HISTORY RATE —": "RATE HISTORY —",
 

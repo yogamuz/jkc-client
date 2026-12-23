@@ -8,7 +8,7 @@ import { createUser, deleteUser, resetUserPassword, revokeUserSessions, updateUs
 import TablePagination from "../ui/TablePagination";
 import useTablePageSize from "../../hooks/useTablePageSize";
 
-const columns = ["#", "Akun", "Role", "Status", "Login Terakhir", "Password", "Aksi"];
+const columns = ["NO", "Akun", "Role", "Status", "Login Terakhir", "Password", "Aksi"];
 
 const StatusPill = ({ color, bg, children }) => (
   <span style={{
@@ -202,7 +202,7 @@ const AdminsTable = ({ admins, workers, loading, onChanged }) => {
           <thead>
             <tr style={{ borderBottom: `1px solid ${C.border}` }}>
               {columns.map((heading) => (
-                <th key={heading} scope="col" style={{ ...tableHeader(C), ...(heading === "#" && { textAlign: "center", width: "3rem" }) }}>
+                <th key={heading} scope="col" style={{ ...tableHeader(C), ...(heading === "NO" && { textAlign: "center", width: "3rem" }) }}>
                   {heading}
                 </th>
               ))}

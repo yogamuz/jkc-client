@@ -1,6 +1,6 @@
 import { fmtRp } from "./analytics.utils";
 
-const HEADERS = ["#", "WORKER", "ORDER", "TOTAL EARNED", "TOTAL PAID", "UNPAID"];
+const HEADERS = ["NO", "WORKER", "ORDER", "TOTAL EARNED", "TOTAL PAID", "UNPAID"];
 
 const WorkerDetailTable = ({ C, workerSummary }) => (
   <div style={{ overflowX: "auto" }}>
@@ -22,7 +22,7 @@ const WorkerDetailTable = ({ C, workerSummary }) => (
                 color: C.yellow,
                 fontWeight: 900,
                 letterSpacing: "1.5px",
-                textAlign: h === "#" ? "center" : "left",
+                textAlign: h === "NO" ? "center" : "left",
                 whiteSpace: "nowrap",
                 background: C.bg,
               }}

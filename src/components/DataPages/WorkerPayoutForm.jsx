@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Copy, Eye, Pencil, Trash2, X } from "lucide-react";
-import { getInputS, tableAction } from "../../constants/dataPage.constants";
+import { getInputS, orderColor, tableAction } from "../../constants/dataPage.constants";
 import { useTheme } from "../../context/ThemeContext";
 import { deleteWorkerPayout, getWorkerPayout, getWorkerPayoutQris, saveWorkerPayout } from "../../services/workerPayoutService";
 import ConfirmModal from "../ui/ConfirmModal";
@@ -176,7 +176,8 @@ const WorkerPayoutForm = ({ workerName }) => {
               value={methods.indexOf(payment.method)} max={methods.length - 1}
               onChange={(index) => { setPayment({ ...payment, method: methods[index] }); setSelectedQris(null); setMessage(""); }}
               format={(index) => methods[index]?.toUpperCase() ?? "PEMBAYARAN"}
-              style={{ width: "112px", height: "34px", opacity: 1, color: payment.method ? C.text : C.muted, ...(methodSaved && { color: C.cyan, border: `1px solid ${C.cyan}` }) }} />
+              colorOf={(index) => orderColor(methods[index], theme)}
+              style={{ width: "112px", height: "34px", opacity: 1, color: orderColor(payment.method, theme) ?? C.muted, ...(methodSaved && { border: `1px solid ${orderColor(payment.method, theme) ?? C.cyan}` }) }} />
             {canEdit && payment.method === "QRIS" && (
               <>
                 <input ref={qrisInput} hidden name="qris" type="file" accept=".png,.jpg,.jpeg,.webp" onChange={handleQrisSelection} />
