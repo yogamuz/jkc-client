@@ -2,8 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getScriptKonten, saveScriptKonten } from "../../services/siteService";
 import { createBubble, hasContent, sameDraft } from "./scriptKonten.utils";
 
-const AUTOSAVE_MS = 1500;
-
 // Salinan di browser menjaga tulisan saat offline. Draft lama (sebelum ada database) belum punya version.
 const readLocal = (storageKey) => {
   try {
@@ -16,6 +14,7 @@ const readLocal = (storageKey) => {
   return { contact: "", bubbles: [createBubble()], version: 0, dirty: false };
 };
 
+// Simpan ke database hanya lewat tombol (hemat API); selama belum ditekan, tulisan aman di browser ini.
 // dirty = ada perubahan yang belum masuk database; conflict = isi dari perangkat lain yang bentrok.
 const useScriptDraft = (accountId) => {
   const storageKey = `jokicalm_script_konten:${accountId}`;
@@ -85,31 +84,17 @@ const useScriptDraft = (accountId) => {
     load();
   }, [load]);
 
+  // Kembali ke tab ini: ambil yang terbaru, kecuali ada tulisan yang belum disimpan
   useEffect(() => {
-    if (!draft.dirty || loading || conflict) return;
-    const timer = setTimeout(save, AUTOSAVE_MS);
-    return () => clearTimeout(timer);
-  }, [draft, loading, conflict, save]);
-
-  // Simpan sebelum pindah halaman/aplikasi; ambil yang terbaru saat kembali
-  useEffect(() => {
-    if (conflict) return;
-    const onLeave = () => document.visibilityState === "hidden" && save();
-    const onReturn = () => (latest.current.dirty ? save() : load());
-    document.addEventListener("visibilitychange", onLeave);
+    const onReturn = () => !latest.current.dirty && load();
     window.addEventListener("focus", onReturn);
-    window.addEventListener("online", onReturn);
-    return () => {
-      document.removeEventListener("visibilitychange", onLeave);
-      window.removeEventListener("focus", onReturn);
-      window.removeEventListener("online", onReturn);
-    };
-  }, [conflict, save, load]);
-  useEffect(() => () => { save(); }, [save]);
+    return () => window.removeEventListener("focus", onReturn);
+  }, [load]);
 
   const resolveConflict = (useOther) => {
     commit(useOther ? { ...conflict, dirty: false } : { ...latest.current, version: conflict.version, dirty: true });
     setConflict(null);
+    if (!useOther) save();
   };
 
   return { draft, setDraft, save, loading, saving, conflict, resolveConflict, syncError, localError };

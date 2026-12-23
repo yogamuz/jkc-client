@@ -238,12 +238,12 @@ const ScriptKontenPage = ({ accountId }) => {
                     </div>
                   )}
                   <div
-                    className={`script-konten-row${nomor === bubbles.length ? " script-konten-row-last" : ""}`}
+                    className="script-konten-row"
                     style={{
                       background: C.bg,
                       borderStyle: "solid",
-                      borderWidth: "1px 4px",
-                      borderColor: isOut ? `${C.border} ${C.cyan} ${C.border} ${C.border}` : `${C.border} ${C.border} ${C.border} ${C.yellow}`,
+                      borderWidth: "1px 4px 1px 1px",
+                      borderColor: `${C.border} ${isOut ? C.cyan : C.green} ${C.border} ${C.border}`,
                     }}
                   >
                     <span style={{ color: C.muted, fontFamily: "'Courier New', monospace", fontSize: "0.75rem" }}>#{nomor}</span>
@@ -296,11 +296,6 @@ const ScriptKontenPage = ({ accountId }) => {
                       }}
                       style={fieldStyle}
                     />
-                    {nomor === bubbles.length && (
-                      <button type="button" aria-label="Simpan script" title="Simpan script" onClick={save} disabled={saving || !draft.dirty} style={buttonStyle(draft.dirty ? C.yellow : C.green, saving)}>
-                        {draft.dirty ? <Save size={14} /> : <Check size={14} />}
-                      </button>
-                    )}
                     <button type="button" aria-label={`Tambah bubble setelah ${nomor}`} onClick={() => addAfter(bubble)} style={buttonStyle(C.cyan)}>
                       <Plus size={14} />
                     </button>
@@ -313,6 +308,11 @@ const ScriptKontenPage = ({ accountId }) => {
                     >
                       <Trash2 size={14} />
                     </button>
+                    {nomor === bubbles.length && (
+                      <button type="button" className="script-konten-save" aria-label="Simpan script" title="Simpan script" onClick={save} disabled={saving || !draft.dirty} style={buttonStyle(draft.dirty ? C.yellow : C.green, saving)}>
+                        {draft.dirty ? <Save size={14} /> : <Check size={14} />} SIMPAN
+                      </button>
+                    )}
                   </div>
                 </Fragment>
               );

@@ -59,8 +59,9 @@ input, select, textarea {
   gap: 0.4rem;
   padding: 0.5rem;
 }
-.script-konten-row-last {
-  grid-template-columns: 2.4rem 140px 140px 140px minmax(0, 1fr) 40px 40px 40px;
+/* Tombol simpan di bubble terakhir: tepat di bawah tombol tambah + hapus */
+.script-konten-row > .script-konten-save {
+  grid-column: 6 / 8;
 }
 .script-konten-history {
   display: grid;
@@ -87,11 +88,12 @@ input, select, textarea {
   .script-konten-row > .script-konten-text {
     flex-basis: calc(100% - 100px);
   }
-  .script-konten-row-last > .script-konten-text {
-    flex-basis: calc(100% - 150px);
-  }
   .script-konten-row > button {
     flex: 0 0 40px;
+  }
+  .script-konten-row > .script-konten-save {
+    flex: 0 0 calc(80px + 0.4rem);
+    margin-left: auto;
   }
   .script-konten-history {
     grid-template-columns: 1fr 1fr;
