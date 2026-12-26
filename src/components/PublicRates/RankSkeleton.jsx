@@ -1,7 +1,7 @@
 import { Skeleton as Skel } from "../ui/Skeleton";
 
 const RankSkeleton = ({ cardBg, border }) => (
-  <div className="jc-rising-grid" aria-busy="true" aria-label="Memuat harga">
+  <div className="jc-rising-grid jc-rank-grid" aria-busy="true" aria-label="Memuat harga">
     {Array.from({ length: 7 }).map((_, i) => (
       <div
         key={i}

@@ -73,6 +73,19 @@ export const getLabelS = (c = darkColors) => ({
 /* Tetap diekspor sebagai default statis (dark) untuk backward compatibility */
 export const labelS = getLabelS();
 
+/* ── Shared icon button style (naik / turun / hapus) ── */
+export const getIconBtnS = (c = darkColors, color = c.muted) => ({
+  background: "transparent",
+  border: `1px solid ${c.border}`,
+  color,
+  cursor: "pointer",
+  padding: "0 8px",
+  height: "34px",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+});
+
 /* ── Constants ─────────────────────────────────────────── */
 export const TIER_PRESETS = ["GM", "EPIC", "LEGEND", "MAWI", "HONOR", "GLORY", "IMO"];
 

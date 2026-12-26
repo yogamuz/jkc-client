@@ -2,16 +2,18 @@ import { Sun, Moon } from "lucide-react";
 import { useTheme } from "../../../context/ThemeContext"; // adjust path if needed
 import { useSidebarColors } from "./SidebarTokens";
 
-const ThemeToggle = ({ iconOnly = false }) => {
+// value, onToggle, dan title opsional: dipakai kalau yang diganti bukan tema aplikasi (mis. warna kertas script)
+const ThemeToggle = ({ iconOnly = false, value, onToggle, title }) => {
   const { theme, toggleTheme } = useTheme();
   const C = useSidebarColors();
-  const isLight = theme === "light";
+  const isLight = (value ?? theme) === "light";
 
   if (iconOnly) {
     return (
       <button
-        onClick={toggleTheme}
-        title={isLight ? "Ganti ke Dark Mode" : "Ganti ke Light Mode"}
+        type="button"
+        onClick={onToggle ?? toggleTheme}
+        title={title ?? (isLight ? "Ganti ke Dark Mode" : "Ganti ke Light Mode")}
         style={{
           display: "flex",
           alignItems: "center",

@@ -5,6 +5,7 @@ import Sidebar from "./components/ui/Sidebar";
 import ThemeToggle from "./components/ui/sidebar/ThemeToggle";
 import LanguageToggle from "./components/ui/sidebar/LanguageToggle";
 import { useDomTranslation } from "./i18n/language";
+import SlidingIndicator from "./components/ui/SlidingIndicator";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { useSidebarColors } from "./components/ui/sidebar/SidebarTokens";
 import { useDataPageColors } from "./constants/dataPage.constants";
@@ -162,12 +163,14 @@ const AnalyticsHub = ({ season, seasons, isOwner }) => {
         }}
       >
         <div className="jc-join" style={{ "--jc-join-border": C.border }}>
+          <SlidingIndicator color={tabs.find((t) => t.key === view).color} />
           {tabs.map((t) => (
             <button
               key={t.key}
+              aria-pressed={view === t.key}
               onClick={() => setView(t.key)}
               style={{
-                background: view === t.key ? t.color : "transparent",
+                background: "transparent",
                 border: `1px solid ${view === t.key ? t.color : C.border}`,
                 color: view === t.key ? "#000" : C.muted,
                 padding: "6px 18px",

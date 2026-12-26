@@ -1,6 +1,7 @@
 import { RefreshCw } from "lucide-react";
 import { glow } from "../../constants/dataPage.constants";
 import SeasonSelector from "./SeasonSelector";
+import SlidingIndicator from "../ui/SlidingIndicator";
 
 const AnalyticsHeader = ({
   C,
@@ -95,12 +96,14 @@ const AnalyticsHeader = ({
       )}
 
       <div className="jc-join" style={{ "--jc-join-border": C.border }}>
+        <SlidingIndicator color={C.cyan} />
         {["overview", "workers"].map((t) => (
           <button
             key={t}
+            aria-pressed={tab === t}
             onClick={() => setTab(t)}
             style={{
-              background: tab === t ? C.cyan : "transparent",
+              background: "transparent",
               border: `1px solid ${tab === t ? C.cyan : C.border}`,
               color: tab === t ? "#000" : C.muted,
               padding: "6px 16px",

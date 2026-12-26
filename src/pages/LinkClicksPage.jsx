@@ -6,6 +6,7 @@ import { useDataPageColors, glow } from "../constants/dataPage.constants";
 import { useTheme } from "../context/ThemeContext";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
+import SlidingIndicator from "../components/ui/SlidingIndicator";
 import Section from "../components/Analytics/Section";
 import TrendChart from "../components/Analytics/TrendChart";
 import Empty from "../components/Analytics/Empty";
@@ -202,7 +203,7 @@ const LinkClicksPage = () => {
   }, [periods]);
 
   const btn = (active, color) => ({
-    background: active ? color : "transparent",
+    background: "transparent",
     border: `1px solid ${active ? color : C.border}`,
     color: active ? "#000" : C.muted,
     padding: "6px 14px",
@@ -386,8 +387,9 @@ const LinkClicksPage = () => {
         }}
       >
         <div className="jc-join" style={{ "--jc-join-border": C.border }}>
+          <SlidingIndicator color={C.green} />
           {Object.entries(GRANS).map(([key, x]) => (
-            <button key={key} onClick={() => setGran(key)} style={btn(gran === key, C.green)}>
+            <button key={key} aria-pressed={gran === key} onClick={() => setGran(key)} style={btn(gran === key, C.green)}>
               {x.label}
             </button>
           ))}

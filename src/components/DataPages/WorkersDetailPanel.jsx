@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { ChevronLeft, ClipboardList, Wallet, Banknote, CircleDollarSign } from "lucide-react";
 import CircuitBg from "../ui/CircuitBg";
 import CornerGlow from "../ui/CornerGlow";
+import SlidingIndicator from "../ui/SlidingIndicator";
 import {
   useWorkersColors,
   cell,
@@ -261,6 +262,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onSelectWorker, onGoTo
       <div className="relative z-[1] flex flex-wrap items-center gap-3" style={{ marginBottom: "1.25rem" }}>
         {children && (
           <div role="group" aria-label="Jenis pembayaran" className="jc-join jc-detail-controls" style={{ "--jc-join-border": C.border, "--jc-join-bg": C.bg }}>
+            <SlidingIndicator color={C.yellow} />
             {[false, true].map((isAdmin) => {
               const active = adminFilterActive === isAdmin;
               return (
@@ -272,7 +274,7 @@ const WorkerDetailPanel = ({ workerName, seasons, onBack, onSelectWorker, onGoTo
                   onClick={() => setShowAdminPayments(isAdmin)}
                   style={{
                     ...tableAction(C, active ? C.yellow : C.muted),
-                    background: active ? C.yellow : "transparent",
+                    background: "transparent",
                     color: active ? C.bg : C.muted,
                     height: "34px",
                     padding: "0 0.875rem",

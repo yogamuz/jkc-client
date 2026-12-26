@@ -12,8 +12,9 @@ const PricelistTabs = ({ active = "rank", onChange }) => {
   const tabs = [
     { key: "rank", label: "RANK", accent: serviceTabAccents.rank },
     { key: "gendong", label: "GENDONG", accent: serviceTabAccents.gendong },
+    { key: "mabar", label: "MABAR", accent: serviceTabAccents.mabar },
     { key: "classic", label: "CLASSIC", accent: serviceTabAccents.classic },
-    { key: "rising", label: "RISING STAR", accent: serviceTabAccents.rising },
+    { key: "rising", label: "MRO", accent: serviceTabAccents.rising },
     { key: "montage", label: "MONTAGE", accent: serviceTabAccents.montage },
   ];
   const accent = (tabs.find((tab) => tab.key === active) || tabs[0]).accent;
@@ -25,14 +26,13 @@ const PricelistTabs = ({ active = "rank", onChange }) => {
       onChange={onChange}
       label="Kategori pricelist"
       className="jc-pricelist-tabs"
-      colors={{ panel: cardBg, text, accent }}
+      colors={{ panel: cardBg, border: isLight ? "#d4d4d4" : "#404040", text, accent }}
       style={{
-        animation: "none",
-        background: cardBg,
-        borderColor: isLight ? "#d4d4d4" : "#404040",
-        width: "var(--pricelist-tabs-width, max-content)",
+        display: "grid", // 3 tombol x 2 baris, semua selebar tombol terlebar
+        gridTemplateColumns: "repeat(3, 1fr)",
+        width: "max-content",
+        maxWidth: "100%",
         margin: "0 auto 1.75rem",
-        overflowX: "visible",
       }}
     />
   );

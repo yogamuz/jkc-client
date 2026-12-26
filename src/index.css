@@ -99,8 +99,9 @@ input, select, textarea {
     width: 28px !important;
   }
 }
-/* Tombol menyatu seperti .header-button-group, tapi boleh turun baris; garis pemisah = bayangan 1px tiap isi */
+/* Tombol menyatu seperti .header-button-group, tapi boleh turun baris; garis pemisah (bayangan 1px) hanya untuk kolom isian */
 .jc-join {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
@@ -114,6 +115,27 @@ input, select, textarea {
 }
 .jc-join > * {
   box-shadow: 0 0 0 1px var(--jc-join-border) !important;
+}
+.jc-join > button,
+.jc-join > span {
+  box-shadow: none !important;
+}
+/* Halaman Script Konten tetap memakai garis pemisah antar tombol */
+.script-konten .jc-join > button {
+  box-shadow: 0 0 0 1px var(--jc-join-border) !important;
+}
+.jc-sliding-indicator {
+  transition: transform 260ms ease, width 260ms ease, height 260ms ease, background-color 260ms ease;
+}
+.jc-sliding-indicator ~ button {
+  position: relative;
+  transition: color 260ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jc-sliding-indicator,
+  .jc-sliding-indicator ~ button {
+    transition: none;
+  }
 }
 .jc-join > button,
 .jc-join > input,
@@ -158,72 +180,215 @@ input, select, textarea {
 /* Halaman Script Konten: semua kolom sejajar dan sama ukurannya */
 .script-konten-actions {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) repeat(4, 48px);
   flex: 1 1 min(480px, 100%);
   min-width: 0;
   max-width: 800px;
 }
-.script-konten-row {
-  display: grid;
-  grid-template-columns: 2.4rem 140px 140px 140px minmax(0, 1fr) 84px;
+/* Kertas A4 (210 x 297 mm); margin, huruf, dan jarak baris sama dengan buildScriptPdf */
+/* Warna kertas: dipakai editor dan preview PDF */
+[data-paper] {
+  --paper-bg: #fff;
+  --paper-text: #111;
+  --paper-muted: #666;
+  --paper-line: #d4d4d4;
+  --paper-active: #f1f5f9;
+  --paper-in: #15803d;
+  --paper-out: #0369a1;
+  --paper-danger: #b91c1c;
+  color-scheme: light;
+}
+.script-konten-paper {
+  --sheet-margin: 56pt;
+  --sheet-height: calc(297mm - 112pt);
+  box-sizing: border-box;
+  width: min(210mm, 100%);
+  margin: 0 auto;
+  padding: 0 var(--sheet-margin);
+  background: var(--paper-bg);
+  color: var(--paper-text);
+  font: 11pt/16pt "Courier New", Courier, monospace;
+  transition: background-color 200ms ease;
+}
+[data-paper="dark"] {
+  --paper-bg: #1f1f1f;
+  --paper-text: #e5e5e5;
+  --paper-muted: #a3a3a3;
+  --paper-line: #525252;
+  --paper-active: #2e2e2e;
+  --paper-in: #86efac;
+  --paper-out: #7dd3fc;
+  --paper-danger: #fca5a5;
+  color-scheme: dark;
+}
+/* Tombol warna kertas, rata kanan dengan kertasnya */
+.script-konten-papers {
+  display: flex;
+  justify-content: flex-end;
+  width: min(210mm, 100%);
+  margin: 0 auto;
+}
+.jc-toast {
+  position: fixed;
+  right: 1.25rem;
+  z-index: 999;
+  display: flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.5rem;
+  gap: 0.5rem;
+  max-width: calc(100vw - 2.5rem);
+  padding: 0.55rem 0.85rem;
+  border: 1px solid;
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+  font: 700 0.8rem/1.4 "Courier New", Courier, monospace;
 }
-/* Tombol simpan di bubble terakhir: tepat di bawah tombol tambah + hapus */
-.script-konten-row > .script-konten-save {
-  grid-column: 6;
+.jc-toast > button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -4px -6px -4px 0;
+  cursor: pointer;
 }
-.script-konten-row > .jc-join > button {
+.script-konten-break {
+  clear: both;
+  margin: 0 calc(-1 * var(--sheet-margin));
+}
+.script-konten-margin {
+  height: var(--sheet-margin);
+}
+.script-konten-page {
+  padding: 0.6rem 0;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 900;
+}
+/* Float tanpa lebar: page yang belum penuh tetap setinggi A4, karena batas page berikutnya memakai clear */
+.script-konten-sheet {
+  float: left;
+  width: 0;
+  height: var(--sheet-height);
+}
+.script-konten-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 1ch;
+  margin-bottom: 6pt;
+}
+.script-konten-row:focus-within {
+  background: var(--paper-active);
+}
+.script-konten-row :is(select, input, textarea) {
+  flex-shrink: 0;
+  height: 16pt;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+  scroll-margin-top: 140px; /* jangan tertutup bar atas yang menempel */
+}
+.script-konten-row select {
+  appearance: none;
+  cursor: pointer;
+}
+.script-konten-row option {
+  background: var(--paper-bg);
+  color: var(--paper-text);
+}
+.script-konten-row input::-webkit-calendar-picker-indicator {
+  display: none;
+}
+.script-konten-row > .script-konten-reply {
+  padding: 0 4px;
+  border: 1px solid var(--paper-line);
+  border-radius: 4px;
+  line-height: 1;
+  text-overflow: ellipsis;
+}
+/* Tinggi kolom teks mengikuti isinya: salinan teks yang tak terlihat menentukan tinggi grid */
+.script-konten-grow {
+  display: grid;
   flex: 1;
+  min-width: 0;
 }
-.script-konten-row > .jc-join,
+.script-konten-grow::after {
+  content: attr(data-value) " ";
+  visibility: hidden;
+}
+.script-konten-grow::after,
+.script-konten-grow > .script-konten-text {
+  grid-area: 1 / 1;
+  min-width: 0;
+  height: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.script-konten-grow > .script-konten-text {
+  resize: none;
+  overflow: hidden;
+  outline: none;
+}
+/* Tambah + hapus di margin kanan, muncul saat barisnya disentuh */
+.script-konten-tools {
+  position: absolute;
+  top: 0;
+  right: -64px;
+  opacity: 0;
+}
+.script-konten-row:is(:hover, :focus-within) > .script-konten-tools {
+  opacity: 1;
+}
+.script-konten-tools > button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: calc(16pt - 2px);
+}
+.script-konten-tools > button:disabled {
+  opacity: 0.4;
+}
+@media (hover: none) {
+  .script-konten-tools {
+    opacity: 1;
+  }
+}
+/* HP: kertas selebar layar, teks di bawah nomor dan jam */
+@media (max-width: 767.98px) {
+  .script-konten-paper {
+    --sheet-margin: 1rem;
+    --sheet-height: 120vw;
+  }
+  .script-konten-row {
+    flex-wrap: wrap;
+  }
+  .script-konten-grow {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .script-konten-tools {
+    position: relative;
+    right: 0;
+    margin-left: auto;
+  }
+}
 .script-konten-history > .jc-join {
   width: 100%;
 }
 .script-konten-history > .jc-join > button {
-  flex: 1 1 100px;
+  flex: 1;
 }
 .script-konten-history {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
+  grid-template-columns: minmax(0, 1fr) 84px;
   align-items: center;
   gap: 0.5rem;
 }
-/* 1200px karena sidebar memakai 220px dari lebar layar */
-@media (max-width: 1200px) {
-  /* nomor + pengirim + jam, lalu reply, lalu isi chat + tombol */
-  .script-konten-row {
-    display: flex;
-    flex-wrap: wrap;
-  }
-  .script-konten-row > * {
-    flex: 1 1 100px;
-  }
-  .script-konten-row > span {
-    flex: 0 0 2rem;
-  }
-  .script-konten-row > .script-konten-reply {
-    flex-basis: 100%;
-  }
-  .script-konten-row > .script-konten-text {
-    flex-basis: calc(100% - 100px);
-  }
-  .script-konten-row > .jc-join {
-    flex: 0 0 84px;
-  }
-  .script-konten-row > .script-konten-save {
-    flex: 0 0 84px;
-    margin-left: auto;
-  }
-  .script-konten-history {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 900px) {
   .script-konten-actions {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(4, 1fr);
   }
   .script-konten-actions > input {
     grid-column: 1 / -1;
@@ -345,9 +510,6 @@ input, select, textarea {
 .header-button-group > button {
   border: none !important;
   border-radius: 0 !important;
-}
-.header-button-group > button + button {
-  border-left: 1px solid var(--group-border) !important;
 }
 .header-button-group > button:hover {
   background: var(--group-hover) !important;

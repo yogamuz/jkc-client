@@ -59,6 +59,7 @@ const useScriptDraft = (accountId) => {
     }
   }, [commit]);
 
+  // true = tersimpan, false = gagal, undefined = tidak ada yang disimpan atau bentrok
   const save = useCallback(async () => {
     const sent = latest.current;
     if (busy.current || !sent.dirty) return;
@@ -70,6 +71,7 @@ const useScriptDraft = (accountId) => {
       const current = latest.current; // bisa sudah diketik lagi selama menyimpan
       commit({ ...current, version: data.version, dirty: current.contact !== sent.contact || current.bubbles !== sent.bubbles });
       setSyncError("");
+      return true;
     } catch (err) {
       stale = err.status === 409;
       if (!stale) setSyncError(err.message);
@@ -77,7 +79,8 @@ const useScriptDraft = (accountId) => {
       busy.current = false;
       setSaving(false);
     }
-    if (stale) await load();
+    if (!stale) return false;
+    await load();
   }, [commit, load]);
 
   useEffect(() => {

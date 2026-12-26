@@ -13,7 +13,7 @@ import AddOrderModal from "../components/DataPages/AddOrderModal";
 import DatePicker from "../components/ui/DatePicker";
 import MatchSelect from "../components/ui/MatchSelect";
 import SeasonCountdown from "../components/SeasonCountdown";
-import ConfirmModal from "../components/ui/ConfirmModal";
+import Toast from "../components/ui/Toast";
 import * as orderService from "../services/orderService";
 
 const ImportExcelModal = lazy(() => import("../components/DataPages/ImportExcelModal"));
@@ -454,13 +454,6 @@ const DataPage = ({
       setSuccessMsg(`Order "${body.customerName}" berhasil ditambahkan.`);
   };
 
-  // Modal sukses hilang otomatis setelah 1.8 detik
-  useEffect(() => {
-    if (!successMsg) return;
-    const t = setTimeout(() => setSuccessMsg(""), 1000);
-    return () => clearTimeout(t);
-  }, [successMsg]);
-
   const handleUpdate = async (id, body) => {
     const result = await update(id, body);
     if (result) refreshOrders();
@@ -798,16 +791,7 @@ const DataPage = ({
         </Suspense>
       )}
 
-      <ConfirmModal
-        open={!!successMsg}
-        variant="success"
-        title="BERHASIL"
-        message={successMsg}
-        confirmText="OK"
-        hideCancel
-        onConfirm={() => setSuccessMsg("")}
-        onCancel={() => setSuccessMsg("")}
-      />
+      <Toast text={successMsg} onClose={() => setSuccessMsg("")} />
     </div>
   );
 };

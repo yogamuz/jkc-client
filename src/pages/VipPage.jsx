@@ -5,6 +5,7 @@ import FilterResetButton from "../components/ui/FilterResetButton";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import ConfirmModal from "../components/ui/ConfirmModal";
+import Toast from "../components/ui/Toast";
 import TablePagination from "../components/ui/TablePagination";
 import DatePicker from "../components/ui/DatePicker";
 import StatusBadge from "../components/ui/StatusBadge";
@@ -351,12 +352,6 @@ const VipPage = () => {
       .finally(() => setLoading(false));
   }, []);
 
-  useEffect(() => {
-    if (!flash) return;
-    const t = setTimeout(() => setFlash(""), 1000); // sama seperti modal sukses di halaman Data
-    return () => clearTimeout(t);
-  }, [flash]);
-
   const totals = useMemo(() => vips.reduce((acc, v) => {
     const total = totalOf(v, matchPrice);
     acc.donate += v.donate || 0;
@@ -603,20 +598,7 @@ const VipPage = () => {
         />,
         document.body,
       )}
-      {/* Notifikasi: modal sama seperti halaman Data */}
-      {flash && createPortal(
-        <ConfirmModal
-          open
-          variant="success"
-          title="BERHASIL"
-          message={flash}
-          confirmText="OK"
-          hideCancel
-          onConfirm={() => setFlash("")}
-          onCancel={() => setFlash("")}
-        />,
-        document.body,
-      )}
+      <Toast text={flash} onClose={() => setFlash("")} />
       {error && createPortal(
         <ConfirmModal
           open

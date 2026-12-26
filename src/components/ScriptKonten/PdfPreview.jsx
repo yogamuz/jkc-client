@@ -2,7 +2,8 @@ import { useEffect, useRef } from "react";
 import { Download, X } from "lucide-react";
 
 // Digambar dari baris yang sama dengan PDF-nya, bukan <iframe>: browser HP tidak bisa menampilkan PDF di dalam halaman.
-const PdfPreview = ({ pdf, color, C, onClose }) => {
+// paper: warna kertas yang sedang dipakai di editor; hanya untuk tampilan, file yang didownload tetap putih.
+const PdfPreview = ({ pdf, color, paper, C, onClose }) => {
   const dialog = useRef(null);
 
   useEffect(() => {
@@ -29,10 +30,10 @@ const PdfPreview = ({ pdf, color, C, onClose }) => {
           <X size={14} />
         </button>
       </div>
-      <div data-i18n-skip style={{ display: "grid", gap: "0.75rem", padding: "0.75rem" }}>
+      <div data-i18n-skip data-paper={paper} style={{ display: "grid", gap: "0.75rem", padding: "0.75rem" }}>
         {pdf.sheets.map((lines, i) => (
-          <section key={i} style={{ background: "#fff", color: "#000", padding: "1rem", fontSize: "0.8rem", lineHeight: 1.4 }}>
-            <div style={{ color: "#666", fontSize: "0.7rem", textAlign: "right" }}>{`PAGE ${i + 1}/${pdf.sheets.length}`}</div>
+          <section key={i} style={{ background: "var(--paper-bg)", color: "var(--paper-text)", padding: "1rem", fontSize: "0.8rem", lineHeight: 1.4 }}>
+            <div style={{ color: "var(--paper-muted)", fontSize: "0.7rem", textAlign: "right" }}>{`PAGE ${i + 1}/${pdf.sheets.length}`}</div>
             {lines.map((line, k) => (
               <p key={k} style={{ margin: "0 auto 0.5rem", maxWidth: `${pdf.columns}ch`, overflowWrap: "anywhere" }}>{line}</p>
             ))}

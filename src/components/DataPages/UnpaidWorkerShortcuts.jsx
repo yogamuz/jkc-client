@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTheme } from "../../context/ThemeContext";
 import { tableAction } from "../../constants/dataPage.constants";
+import SlidingIndicator from "../ui/SlidingIndicator";
 import { apiFetch, useWorkersColors, workerColor } from "./workers.utils";
 
 // Pindah cepat ke worker yang masih punya order unpaid di season yang sama, terbanyak dulu.
@@ -27,13 +28,14 @@ const UnpaidWorkerShortcuts = ({ seasonId, version, current, disabled, onSelect 
   return (
     <div role="group" aria-label="Worker yang masih unpaid" className="jc-join relative z-[1]"
       style={{ "--jc-join-border": C.border, "--jc-join-bg": C.bg, marginBottom: "1.25rem" }}>
+      <SlidingIndicator color={workerColor(current.toUpperCase(), theme)} />
       {workers.map(({ name, unpaidOrders }) => {
         const active = name === current.toUpperCase();
         const color = workerColor(name, theme);
         return (
           <button key={name} type="button" aria-current={active ? "page" : undefined} disabled={disabled || active}
             title={`${unpaidOrders} order unpaid`} onClick={() => onSelect(name)}
-            style={{ ...tableAction(C, color), position: "relative", flex: "1 1 auto", height: "34px", padding: "0 22px 0 12px", background: active ? color : C.bg, color: active ? C.bg : color, cursor: active ? "default" : "pointer" }}>
+            style={{ ...tableAction(C, color), position: "relative", flex: "1 1 auto", height: "34px", padding: "0 22px 0 12px", background: "transparent", color: active ? C.bg : color, cursor: active ? "default" : "pointer" }}>
             <span data-i18n-skip>{name}</span>
             <span style={{
               position: "absolute", top: "3px", right: "3px", minWidth: "14px", height: "14px", padding: "0 3px", borderRadius: "7px",

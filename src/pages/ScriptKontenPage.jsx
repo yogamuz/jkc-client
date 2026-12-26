@@ -1,10 +1,14 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Check, FileText, Mic, Plus, RotateCcw, Save, Trash2, Undo2 } from "lucide-react";
+import { Check, FilePlus, FileText, Mic, Plus, RotateCcw, Save, Trash2, Undo2 } from "lucide-react";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import ConfirmModal from "../components/ui/ConfirmModal";
 import { useDataPageColors } from "../constants/dataPage.constants";
+import { useLanguage } from "../i18n/language";
+import SlidingIndicator from "../components/ui/SlidingIndicator";
+import ThemeToggle from "../components/ui/sidebar/ThemeToggle";
+import Toast from "../components/ui/Toast";
 import PdfPreview from "../components/ScriptKonten/PdfPreview";
 import { buildAudioPdf, buildScriptPdf, createBubble, purgeBubbles, restoreBubbles, softDelete, splitParts } from "../components/ScriptKonten/scriptKonten.utils";
 import useScriptDraft from "../components/ScriptKonten/useScriptDraft";
@@ -12,9 +16,20 @@ import useScriptDraft from "../components/ScriptKonten/useScriptDraft";
 const SCRIPT_PATH = "/admin/script";
 const HISTORY_PATH = `${SCRIPT_PATH}/history`;
 
+// Warna kertas di layar saja (file PDF tetap putih); warnanya ada di index.css, pilihannya disimpan di browser
+const PAPER_KEY = "joki_script_paper";
+const readPaper = () => {
+  try {
+    return localStorage.getItem(PAPER_KEY) === "dark" ? "dark" : "light";
+  } catch {
+    return "light";
+  }
+};
+
 const ScriptKontenPage = ({ accountId }) => {
   const C = useDataPageColors();
   const navigate = useNavigate();
+  const lang = useLanguage();
   const showHistory = useLocation().pathname.replace(/\/$/, "") === HISTORY_PATH;
   const { draft, setDraft, save, loading, saving, conflict, resolveConflict, syncError, localError } = useScriptDraft(accountId);
   const [confirmNew, setConfirmNew] = useState(false);
@@ -23,12 +38,15 @@ const ScriptKontenPage = ({ accountId }) => {
   const [pageInfo, setPageInfo] = useState(null);
   const [preview, setPreview] = useState(null); // { pdf, color }: PDF yang sedang dilihat sebelum didownload
   const [viewPage, setViewPage] = useState(1); // page yang sedang terlihat saat scroll
+  const [notif, setNotif] = useState(null); // { text, error, contact }: pesan singkat di kanan atas; contact = hilang begitu nama kontak diisi
+  const [paper, setPaper] = useState(readPaper);
   const focusId = useRef(null);
+  const contactInput = useRef(null);
   const { contact } = draft;
   const bubbles = draft.bubbles.filter((b) => !b.deletedAt);
   const visibleIds = new Set(bubbles.map((b) => b.id));
   const deleted = draft.bubbles.filter((b) => b.deletedAt).sort((a, b) => b.deletedAt - a.deletedAt);
-  const canExport = Boolean(contact.trim()) && bubbles.some((b) => b.text.trim());
+  const canExport = bubbles.some((b) => b.text.trim());
 
   useEffect(() => {
     let active = true;
@@ -52,6 +70,35 @@ const ScriptKontenPage = ({ accountId }) => {
     return () => window.removeEventListener("scroll", updateViewPage, true);
   }, [pageInfo, showHistory]);
 
+  const canSave = !loading && !saving && !conflict && draft.dirty;
+  const handleSave = async () => {
+    if (!canSave) return;
+    const saved = await save();
+    if (saved) setNotif({ text: "Script tersimpan" });
+    else if (saved === false) setNotif({ text: "Script gagal disimpan", error: true });
+  };
+
+  // Ctrl+S (Cmd+S di Mac) = simpan; dialog simpan bawaan browser selalu dicegah di halaman ini
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "s") return;
+      e.preventDefault();
+      if (!e.repeat) handleSave();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
+  const togglePaper = () => {
+    const next = paper === "dark" ? "light" : "dark";
+    setPaper(next);
+    try {
+      localStorage.setItem(PAPER_KEY, next);
+    } catch {
+      // Penyimpanan diblokir: pilihan berlaku sampai halaman ditutup.
+    }
+  };
+
   const setBubbles = (update) => setDraft((d) => ({ ...d, bubbles: update(d.bubbles) }));
   const changeBubble = (id, patch) =>
     setBubbles((list) => list.map((b) => (b.id === id ? { ...b, ...patch } : b)));
@@ -60,6 +107,34 @@ const ScriptKontenPage = ({ accountId }) => {
     focusId.current = next.id;
     setBubbles((list) => list.flatMap((b) => (b.id === bubble.id ? [b, next] : [b])));
   };
+  // Panah kiri/kanan pindah kolom (lanjut ke bubble sebelah), atas/bawah di isi chat pindah bubble.
+  // Atas/bawah di pengirim, jam, dan reply dibiarkan supaya tetap mengganti nilainya.
+  const handleArrowKeys = (e) => {
+    const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+    const el = e.target;
+    if (!step || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey || e.nativeEvent.isComposing) return;
+    const isText = el.matches(".script-konten-text");
+    const vertical = e.key === "ArrowUp" || e.key === "ArrowDown";
+    const list = e.currentTarget;
+    if (vertical && !isText) return;
+    // Di tengah tulisan, kiri/kanan tetap menggeser kursor
+    if (!vertical && isText && (el.selectionStart !== el.selectionEnd || el.selectionStart !== (step < 0 ? 0 : el.value.length))) return;
+    const moveFocus = () => {
+      const fields = [...list.querySelectorAll(vertical ? ".script-konten-text" : ".script-konten-row :is(select, input, textarea)")];
+      const next = fields[fields.indexOf(el) + step];
+      if (!next) return;
+      next.focus();
+      if (next.matches(".script-konten-text")) next.setSelectionRange(next.value.length, next.value.length);
+    };
+    if (vertical && el.clientHeight > 1.5 * parseFloat(getComputedStyle(el).lineHeight)) {
+      // Teks beberapa baris: kursor jalan di dalamnya dulu, pindah bubble hanya kalau sudah mentok
+      const before = el.selectionStart;
+      setTimeout(() => el.selectionStart === before && moveFocus());
+      return;
+    }
+    e.preventDefault(); // juga di ujung, supaya pilihan select tidak ikut berganti
+    moveFocus();
+  };
   const removeBubble = (id) => setBubbles((list) => softDelete(list, new Set([id]), Date.now()));
   const restore = (items) => setBubbles((list) => restoreBubbles(list, new Set(items.map((b) => b.id))));
   // Undo mengembalikan hapusan terakhir; "Script baru" menghapus banyak bubble sekaligus dengan waktu yang sama.
@@ -67,6 +142,12 @@ const ScriptKontenPage = ({ accountId }) => {
 
   const handleExport = async (buildPdf, color) => {
     setError("");
+    if (!contact.trim()) {
+      setNotif({ text: "Isi nama kontak dulu", error: true, contact: true });
+      contactInput.current.focus();
+      return;
+    }
+    setNotif(null);
     try {
       setPreview({ pdf: await buildPdf(contact.trim(), bubbles), color });
     } catch (err) {
@@ -115,23 +196,26 @@ const ScriptKontenPage = ({ accountId }) => {
   ];
 
   return (
-    <div>
+    <div className="script-konten">
+      {/* 140px: di bawah bar tab yang menempel */}
+      <Toast text={notif?.text} error={notif?.error} onClose={() => setNotif(null)} top="140px" />
       {/* Tab sama gayanya dengan halaman Analytics */}
       <div style={{ position: "sticky", top: "58px", zIndex: 20, display: "flex", gap: "0.5rem", alignItems: "center", height: "70px", padding: "0 clamp(1rem, 4vw, 2.5rem)", background: C.bg, borderBottom: `1px solid ${C.border}` }}>
         <div className="jc-join" style={{ "--jc-join-border": C.border, flexShrink: 0 }}>
+          <SlidingIndicator color={tabs.find((t) => t.active).color} />
           {tabs.map((t) => (
             <button
               key={t.path}
               type="button"
               aria-pressed={t.active}
               onClick={() => !t.active && navigate(t.path)}
-              style={{ background: t.active ? t.color : "transparent", border: `1px solid ${t.active ? t.color : C.border}`, color: t.active ? "#000" : C.muted, padding: "6px 18px", fontSize: "0.68rem", fontWeight: 900, letterSpacing: "2px", cursor: "pointer", fontFamily: "'Courier New', monospace" }}
+              style={{ background: "transparent", border: `1px solid ${t.active ? t.color : C.border}`, color: t.active ? "#000" : C.muted, padding: "6px 18px", fontSize: "0.68rem", fontWeight: 900, letterSpacing: "2px", cursor: "pointer", fontFamily: "'Courier New', monospace" }}
             >
               <span>{t.label}</span>{t.count > 0 && <span> ({t.count})</span>}
             </button>
           ))}
         </div>
-        <div style={{ marginLeft: "auto", textAlign: "right", fontFamily: "'Courier New', monospace", fontSize: "0.75rem", fontWeight: 900, whiteSpace: "nowrap" }}>
+        <div style={{ marginLeft: "auto", minWidth: 0, textAlign: "right", fontFamily: "'Courier New', monospace", fontSize: "0.75rem", fontWeight: 900 }}>
           {!showHistory && pageInfo && (
             <div title="Page yang sedang dilihat / jumlah page di PDF" style={{ color: C.cyan }}>
               {`PAGE ${Math.min(viewPage, pageInfo.pages)}/${pageInfo.pages}`}
@@ -139,6 +223,11 @@ const ScriptKontenPage = ({ accountId }) => {
           )}
           <div role="status" className="script-konten-status" style={{ color: saveColor, fontSize: "0.6rem" }}>{saveLabel}</div>
         </div>
+        {!showHistory && (
+          <button type="button" aria-label="Simpan script" title="Simpan script (Ctrl+S)" onClick={handleSave} disabled={!canSave} style={{ ...buttonStyle(draft.dirty ? C.yellow : C.green, saving), flexShrink: 0, width: "40px", height: "34px" }}>
+            {draft.dirty ? <Save size={14} /> : <Check size={14} />}
+          </button>
+        )}
       </div>
       {conflict && (
         <div role="alert" style={{ position: "sticky", top: "128px", zIndex: 19, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem", padding: "0.75rem clamp(1rem, 4vw, 2.5rem)", background: C.bg, borderBottom: `1px solid ${C.magenta}`, color: C.text, fontFamily: "'Courier New', monospace", fontSize: "0.75rem", fontWeight: 700 }}>
@@ -163,29 +252,35 @@ const ScriptKontenPage = ({ accountId }) => {
             </div>
             {!showHistory && <div className="jc-join script-konten-actions" style={{ "--jc-join-border": C.border }}>
               <input
+                ref={contactInput}
                 aria-label="Nama kontak"
                 placeholder="Nama kontak, mis. 1700"
                 value={contact}
-                onChange={(e) => setDraft((d) => ({ ...d, contact: e.target.value }))}
+                onChange={(e) => {
+                  setDraft((d) => ({ ...d, contact: e.target.value }));
+                  if (notif?.contact) setNotif(null);
+                }}
                 style={fieldStyle}
               />
-              <button type="button" onClick={() => setConfirmNew(true)} style={buttonStyle(C.muted)}>
-                SCRIPT BARU
+              <button type="button" aria-label="SCRIPT BARU" title="SCRIPT BARU" onClick={() => setConfirmNew(true)} style={buttonStyle(C.muted)}>
+                <FilePlus size={14} />
               </button>
-              <button type="button" onClick={undoDelete} disabled={!deleted.length} style={buttonStyle(C.cyan, !deleted.length)}>
-                <Undo2 size={14} /> UNDO HAPUS
+              <button type="button" aria-label="UNDO HAPUS" title="UNDO HAPUS" onClick={undoDelete} disabled={!deleted.length} style={buttonStyle(C.cyan, !deleted.length)}>
+                <Undo2 size={14} />
               </button>
-              <button type="button" title="Script lengkap untuk dikasih ke AI" onClick={() => handleExport(buildScriptPdf, C.yellow)} disabled={!canExport} style={buttonStyle(C.yellow, !canExport)}>
-                <FileText size={14} /> SCRIPT
+              <button type="button" aria-label="SCRIPT" title="Script lengkap untuk dikasih ke AI" onClick={() => handleExport(buildScriptPdf, C.yellow)} disabled={!canExport} style={buttonStyle(C.yellow, !canExport)}>
+                <FileText size={14} />
               </button>
-              <button type="button" title="Tanpa jam dan reply, untuk rekam suara" onClick={() => handleExport(buildAudioPdf, C.green)} disabled={!canExport} style={buttonStyle(C.green, !canExport)}>
-                <Mic size={14} /> AUDIO
+              <button type="button" aria-label="AUDIO" title="Tanpa jam dan reply, untuk rekam suara" onClick={() => handleExport(buildAudioPdf, C.green)} disabled={!canExport} style={buttonStyle(C.green, !canExport)}>
+                <Mic size={14} />
               </button>
             </div>}
           </div>
 
           {!showHistory && <p style={{ color: C.muted, fontFamily: "'Courier New', monospace", fontSize: "0.75rem", lineHeight: 1.6, marginBottom: "1rem" }}>
             Titik di akhir kalimat = bubble baru. Enter untuk baris berikutnya. Gambar atau stiker ditulis di antara bintang, misalnya *bukti tf*.
+            <br />
+            Panah kiri/kanan = pindah kolom. Panah atas/bawah = ganti pilihan atau jam; di isi chat = pindah baris.
           </p>}
 
           {alertText && (
@@ -200,11 +295,11 @@ const ScriptKontenPage = ({ accountId }) => {
                 <strong style={{ color: C.cyan }}>{deleted.length ? "RIWAYAT HAPUS" : "Belum ada chat yang dihapus."}</strong>
                 {deleted.length > 0 && (
                   <div className="jc-join" style={{ "--jc-join-border": C.border }}>
-                    <button type="button" onClick={() => restore(deleted)} style={buttonStyle(C.cyan)}>
-                      <RotateCcw size={14} /> RESTORE ALL
+                    <button type="button" aria-label="RESTORE ALL" title="RESTORE ALL" onClick={() => restore(deleted)} style={buttonStyle(C.cyan)}>
+                      <RotateCcw size={14} />
                     </button>
-                    <button type="button" onClick={() => setPurgeIds(new Set(deleted.map((b) => b.id)))} style={buttonStyle(C.magenta)}>
-                      <Trash2 size={14} /> HAPUS ALL
+                    <button type="button" aria-label="HAPUS ALL" title="HAPUS ALL" onClick={() => setPurgeIds(new Set(deleted.map((b) => b.id)))} style={buttonStyle(C.magenta)}>
+                      <Trash2 size={14} />
                     </button>
                   </div>
                 )}
@@ -219,11 +314,11 @@ const ScriptKontenPage = ({ accountId }) => {
                       {b.text}
                     </div>
                     <div className="jc-join" style={{ "--jc-join-border": C.border }}>
-                      <button type="button" aria-label={`Restore ${b.text}`} onClick={() => restore([b])} style={buttonStyle(C.cyan)}>
-                        <RotateCcw size={14} /> RESTORE
+                      <button type="button" aria-label={`Restore ${b.text}`} title="RESTORE" onClick={() => restore([b])} style={buttonStyle(C.cyan)}>
+                        <RotateCcw size={14} />
                       </button>
-                      <button type="button" aria-label={`Hapus permanen ${b.text}`} onClick={() => setPurgeIds(new Set([b.id]))} style={buttonStyle(C.magenta)}>
-                        <Trash2 size={14} /> HAPUS
+                      <button type="button" aria-label={`Hapus permanen ${b.text}`} title="HAPUS PERMANEN" onClick={() => setPurgeIds(new Set([b.id]))} style={buttonStyle(C.magenta)}>
+                        <Trash2 size={14} />
                       </button>
                     </div>
                   </div>
@@ -232,9 +327,15 @@ const ScriptKontenPage = ({ accountId }) => {
             </section>
           )}
 
-          {!showHistory && <div style={{ display: "grid", gap: "0.5rem" }}>
+          {/* Kertas A4 dengan margin dan huruf yang sama dengan PDF. Semua baris tetap satu tingkat (bukan
+              dibungkus per page) supaya kursor tidak hilang saat baris yang sedang diketik pindah page. */}
+          {!showHistory && (
+            <div className="script-konten-papers">
+              <ThemeToggle iconOnly value={paper} onToggle={togglePaper} title={paper === "dark" ? "Ganti ke kertas terang" : "Ganti ke kertas gelap"} />
+            </div>
+          )}
+          {!showHistory && <div className="script-konten-paper" data-paper={paper} onKeyDown={handleArrowKeys}>
             {bubbles.map((bubble, index) => {
-              const isOut = bubble.side === "out";
               const nomor = index + 1;
               const target = bubbles.find((b) => b.id === bubble.replyTo);
               // Bagian yang dipilih sudah tidak ada (teksnya diedit): balik ke bubble pertama
@@ -242,50 +343,51 @@ const ScriptKontenPage = ({ accountId }) => {
               const startsPage = index === 0 ? 1 : pageInfo?.pageStarts.get(bubble.id);
               return (
                 <Fragment key={bubble.id}>
-                  {pageInfo && startsPage && (
-                    <div className="script-konten-page" style={{ display: "flex", alignItems: "center", gap: "0.75rem", color: C.cyan, fontFamily: "'Courier New', monospace", fontSize: "0.75rem", fontWeight: 900 }}>
-                      <span style={{ flex: 1, borderTop: `1px dashed ${C.cyan}` }} />
-                      {`PAGE ${startsPage}/${pageInfo.pages}`}
-                      <span style={{ flex: 1, borderTop: `1px dashed ${C.cyan}` }} />
-                    </div>
+                  {startsPage && (
+                    <>
+                      <div className="script-konten-break">
+                        {index > 0 && <div className="script-konten-margin" />}
+                        <div className="script-konten-page" style={{ background: C.bg, color: C.cyan }}>
+                          {`PAGE ${startsPage}/${pageInfo?.pages ?? 1}`}
+                        </div>
+                        <div className="script-konten-margin" />
+                      </div>
+                      <div className="script-konten-sheet" />
+                    </>
                   )}
-                  <div
-                    className="script-konten-row"
-                    style={{
-                      background: C.bg,
-                      borderStyle: "solid",
-                      borderWidth: "1px 4px 1px 1px",
-                      borderColor: `${C.border} ${isOut ? C.cyan : C.green} ${C.border} ${C.border}`,
-                    }}
-                  >
-                    <span style={{ color: C.muted, fontFamily: "'Courier New', monospace", fontSize: "0.75rem" }}>#{nomor}</span>
+                  {index === 0 && <div data-i18n-skip style={{ marginBottom: "6pt", overflowWrap: "anywhere" }}>{`kontak: ${contact}`}</div>}
+                  <div className="script-konten-row">
+                    <span style={{ color: "var(--paper-muted)" }}>#{nomor}</span>
                     <select
                       aria-label={`Pengirim bubble ${nomor}`}
+                      title="in = cust, out = gue"
                       value={bubble.side}
                       onChange={(e) => changeBubble(bubble.id, { side: e.target.value })}
-                      style={fieldStyle}
+                      style={{ width: "3ch", fontWeight: 700, color: bubble.side === "out" ? "var(--paper-out)" : "var(--paper-in)" }}
                     >
-                      <option value="in">in (cust)</option>
-                      <option value="out">out (gue)</option>
+                      <option value="in">in</option>
+                      <option value="out">out</option>
                     </select>
                     <input
                       type="time"
                       aria-label={`Jam bubble ${nomor}`}
+                      title="Jam"
                       value={bubble.time}
                       // Nilai kosong (jam dihapus) diabaikan supaya setiap bubble selalu punya jam
                       onChange={(e) => e.target.value && changeBubble(bubble.id, { time: e.target.value })}
-                      style={fieldStyle}
                     />
                     <select
                       className="script-konten-reply"
                       data-i18n-skip
                       aria-label={`Reply bubble ${nomor}`}
+                      title={target ? `re: ${splitParts(target.text)[bubble.replyPart || 0] ?? target.text}` : "Pilih chat yang di-reply"}
                       value={replyValue}
                       onChange={(e) => {
                         const [replyTo, part] = e.target.value.split("|");
                         changeBubble(bubble.id, { replyTo, replyPart: Number(part || 0) });
                       }}
-                      style={{ ...fieldStyle, color: visibleIds.has(bubble.replyTo) ? C.cyan : C.muted }}
+                      // Belum reply: cukup selebar "re:" supaya jadi tombol kecil
+                      style={target ? { width: "18ch", color: "var(--paper-out)" } : { width: "calc(3ch + 10px)", color: "var(--paper-muted)", textOverflow: "clip" }}
                     >
                       <option value="">re: -</option>
                       {/* Chat yang pecah jadi beberapa bubble (titik) muncul satu pilihan per bubble */}
@@ -295,54 +397,55 @@ const ScriptKontenPage = ({ accountId }) => {
                         return parts.map((part, k) => <option key={`${b.id}|${k}`} value={`${b.id}|${k}`}>{`re: #${i + 1} ${part}`}</option>);
                       })}
                     </select>
-                    <input
-                      className="script-konten-text"
-                      aria-label={`Isi bubble ${nomor}`}
-                      placeholder="Isi chat"
-                      value={bubble.text}
-                      ref={(el) => {
-                        if (el && focusId.current === bubble.id) {
-                          focusId.current = null;
-                          el.focus();
-                        }
-                      }}
-                      onChange={(e) => changeBubble(bubble.id, { text: e.target.value })}
-                      onKeyDown={(e) => {
-                        if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
-                        e.preventDefault();
-                        addAfter(bubble);
-                      }}
-                      style={fieldStyle}
-                    />
-                    <div className="jc-join" style={{ "--jc-join-border": C.border }}>
-                      <button type="button" aria-label={`Tambah bubble setelah ${nomor}`} onClick={() => addAfter(bubble)} style={buttonStyle(C.cyan)}>
-                        <Plus size={14} />
+                    <div className="script-konten-grow" data-value={bubble.text}>
+                      <textarea
+                        className="script-konten-text"
+                        rows={1}
+                        aria-label={`Isi bubble ${nomor}`}
+                        // Penerjemah halaman melewati <textarea>, jadi placeholder-nya dipilih di sini
+                        placeholder={lang === "en" ? "Chat text" : "Isi chat"}
+                        value={bubble.text}
+                        ref={(el) => {
+                          if (el && focusId.current === bubble.id) {
+                            focusId.current = null;
+                            el.focus();
+                          }
+                        }}
+                        // Satu bubble = satu baris script, jadi baris baru dari hasil paste dijadikan spasi
+                        onChange={(e) => changeBubble(bubble.id, { text: e.target.value.replace(/\s*\n\s*/g, " ") })}
+                        onKeyDown={(e) => {
+                          if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                          e.preventDefault();
+                          addAfter(bubble);
+                        }}
+                      />
+                    </div>
+                    <div className="jc-join script-konten-tools" style={{ "--jc-join-border": "var(--paper-line)" }}>
+                      <button type="button" aria-label={`Tambah bubble setelah ${nomor}`} title="Tambah bubble" onClick={() => addAfter(bubble)} style={{ color: "var(--paper-out)" }}>
+                        <Plus size={13} />
                       </button>
                       <button
                         type="button"
                         aria-label={`Hapus bubble ${nomor}`}
+                        title="Hapus bubble"
                         onClick={() => removeBubble(bubble.id)}
                         disabled={bubbles.length === 1}
-                        style={buttonStyle(C.magenta, bubbles.length === 1)}
+                        style={{ color: "var(--paper-danger)" }}
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={13} />
                       </button>
                     </div>
-                    {nomor === bubbles.length && (
-                      <button type="button" className="script-konten-save" aria-label="Simpan script" title="Simpan script" onClick={save} disabled={saving || !draft.dirty} style={buttonStyle(draft.dirty ? C.yellow : C.green, saving)}>
-                        {draft.dirty ? <Save size={14} /> : <Check size={14} />} SIMPAN
-                      </button>
-                    )}
                   </div>
                 </Fragment>
               );
             })}
-            {pageInfo && (
-              <div className="script-konten-left" style={{ textAlign: "center", color: pageInfo.left <= 3 ? C.yellow : C.muted, fontFamily: "'Courier New', monospace", fontSize: "0.75rem", fontWeight: 900 }}>
-                {pageInfo.left > 0 ? `SISA ±${pageInfo.left} NOMOR SEBELUM PAGE ${pageInfo.pages + 1}` : `NOMOR BERIKUTNYA MASUK PAGE ${pageInfo.pages + 1}`}
-              </div>
-            )}
+            <div className="script-konten-margin" style={{ clear: "both" }} />
           </div>}
+          {!showHistory && pageInfo && (
+            <div className="script-konten-left" style={{ marginTop: "0.75rem", textAlign: "center", color: pageInfo.left <= 3 ? C.yellow : C.muted, fontFamily: "'Courier New', monospace", fontSize: "0.75rem", fontWeight: 900 }}>
+              {pageInfo.left > 0 ? `SISA ±${pageInfo.left} NOMOR SEBELUM PAGE ${pageInfo.pages + 1}` : `NOMOR BERIKUTNYA MASUK PAGE ${pageInfo.pages + 1}`}
+            </div>
+          )}
         </div>
 
         <ConfirmModal
@@ -371,7 +474,7 @@ const ScriptKontenPage = ({ accountId }) => {
           }}
         />
       </div>
-      {preview && <PdfPreview {...preview} C={C} onClose={() => setPreview(null)} />}
+      {preview && <PdfPreview {...preview} paper={paper} C={C} onClose={() => setPreview(null)} />}
     </div>
   );
 };

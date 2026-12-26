@@ -6,10 +6,12 @@ import {
   updateSiteSettings,
 } from "../../services/siteService";
 import { Skeleton } from "../ui/Skeleton";
+import Toast from "../ui/Toast";
 import {
   useRateConfigColors,
   getInputS,
   getLabelS,
+  getIconBtnS,
   glow,
   toDisplay,
   fromDisplay,
@@ -54,12 +56,6 @@ const RisingTierForm = ({ field = "risingTiers", title = "RISING STAR", showTrop
     return () => { active = false; };
   }, [field]);
 
-  useEffect(() => {
-    if (!notif) return;
-    const t = setTimeout(() => setNotif(""), 3000);
-    return () => clearTimeout(t);
-  }, [notif]);
-
   const setTier = (i, key, val) =>
     setTiers((prev) =>
       prev.map((t, idx) => (idx === i ? { ...t, [key]: val } : t)),
@@ -92,7 +88,7 @@ const RisingTierForm = ({ field = "risingTiers", title = "RISING STAR", showTrop
         })),
       });
       setTiers(normalize(res.data[field]));
-      setNotif(`HARGA ${title} BERHASIL DISIMPAN`);
+      setNotif(`Harga ${title} tersimpan`);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -100,17 +96,7 @@ const RisingTierForm = ({ field = "risingTiers", title = "RISING STAR", showTrop
     }
   };
 
-  const iconBtn = (color = C.muted) => ({
-    background: "transparent",
-    border: `1px solid ${C.border}`,
-    color,
-    cursor: "pointer",
-    padding: "0 8px",
-    height: "34px",
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-  });
+  const iconBtn = (color) => getIconBtnS(C, color);
 
   const COLS = showTrophy ? "1fr 1fr 1fr 110px 70px 120px" : "1fr 1fr 1fr 70px 120px";
   const HEADERS = showTrophy
@@ -338,19 +324,7 @@ const RisingTierForm = ({ field = "risingTiers", title = "RISING STAR", showTrop
                 {error}
               </div>
             )}
-            {notif && (
-              <div
-                style={{
-                  fontSize: "0.72rem",
-                  color: C.green,
-                  fontWeight: 900,
-                  letterSpacing: "1px",
-                  fontFamily: "'Courier New', monospace",
-                }}
-              >
-                ✓ {notif}
-              </div>
-            )}
+            <Toast text={notif} onClose={() => setNotif("")} />
 
             <div style={{ display: "flex", justifyContent: "flex-end" }}>
               <button

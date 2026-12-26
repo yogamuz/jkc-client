@@ -42,10 +42,10 @@ const RateRow = ({
         <TierIcon src={getTierIcon(r.tier)} alt="" size="65%" />
       </div>
       <div className="jc-rate-details">
-        <h2 style={{ margin: 0, color: textPrimary, fontWeight: 900, fontSize: "clamp(0.58rem, 2.6vw, 0.95rem)", overflowWrap: "anywhere", maxWidth: "100%" }}>
+        <h2 style={{ margin: 0, color: textPrimary, fontWeight: 900, letterSpacing: "0.03em", fontSize: "clamp(0.58rem, 2.6vw, 0.95rem)", overflowWrap: "anywhere", maxWidth: "100%" }}>
           {tierUpper}
         </h2>
-        <div style={{ color: rate > 0 ? btnColor : textMuted, fontWeight: 700, fontSize: "clamp(0.65rem, 2.8vw, 1rem)", overflowWrap: "anywhere", maxWidth: "100%" }}>
+        <div style={{ color: rate > 0 ? btnColor : textMuted, fontWeight: 700, fontSize: rate > 0 ? "clamp(0.65rem, 2.8vw, 1rem)" : "clamp(0.4rem, 2.05vw, 0.8rem)", whiteSpace: "nowrap", maxWidth: "100%" }}>
           {formatRupiah(rate)}
         </div>
 

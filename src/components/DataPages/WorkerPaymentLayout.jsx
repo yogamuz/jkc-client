@@ -3,6 +3,7 @@ import { PAYMENT_CONTROLS, tableAction } from "../../constants/dataPage.constant
 import { useTheme } from "../../context/ThemeContext";
 import { Skeleton } from "../ui/Skeleton";
 import MatchSelect from "../ui/MatchSelect";
+import SlidingIndicator from "../ui/SlidingIndicator";
 import { glassCard, glow, textGlow, useWorkersColors } from "./workers.utils";
 
 export const WorkerPaymentCards = ({ cards, loading = false }) => {
@@ -36,9 +37,11 @@ export const WorkerPaymentCards = ({ cards, loading = false }) => {
 export const WorkerPaymentFilters = ({ status, onStatusChange, onBulk, bulkDisabled, disabled, seasonId, onSeasonChange, seasons }) => {
   const C = useWorkersColors();
   const seasonOptions = [["", "ALL"], ...seasons];
+  const accentOf = (label) => ({ UNPAID: C.magenta, PAID: C.cyan })[label] ?? C.yellow;
   return (
     <div className="jc-join jc-detail-controls relative z-[1]" style={{ "--jc-join-border": C.border, "--jc-join-bg": C.bg, marginBottom: "1.25rem" }}
       role="group" aria-label="Filter pembayaran">
+      <SlidingIndicator color={accentOf(status)} />
       {PAYMENT_CONTROLS.map(({ label, bulkPaid }) => {
         if (bulkPaid !== undefined) {
           return (
@@ -50,10 +53,10 @@ export const WorkerPaymentFilters = ({ status, onStatusChange, onBulk, bulkDisab
           );
         }
         const active = status === label;
-        const accent = { UNPAID: C.magenta, PAID: C.cyan }[label] ?? C.yellow;
+        const accent = accentOf(label);
         return (
           <button key={label} type="button" aria-pressed={active} disabled={disabled} onClick={() => onStatusChange(label)}
-            style={{ ...tableAction(C, accent), height: "34px", background: active ? accent : "transparent", color: active ? C.bg : accent, cursor: "pointer" }}>
+            style={{ ...tableAction(C, accent), height: "34px", background: "transparent", color: active ? C.bg : accent, cursor: "pointer" }}>
             {label}
           </button>
         );

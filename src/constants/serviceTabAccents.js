@@ -4,4 +4,5 @@ export const serviceTabAccents = {
   classic: "#4ADE80",
   rising: "#C084FC",
   montage: "#FB923C",
+  mabar: "#F472B6",
 };

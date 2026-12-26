@@ -10,15 +10,21 @@ const PromoOrderButton = ({
   accentColor,
   waNumber,
 }) => (
-  <a
-    className="jc-rate-promo"
-    href={buildWaLink(message, waNumber)}
-    target="_blank"
-    rel="noopener noreferrer"
-    style={orderButtonStyle(accentColor)}
-  >
-    <span>ORDER {label}</span> <span>{formatRupiah(price)}</span>
-  </a>
+  <div style={{ alignSelf: "stretch" }}>
+    <a
+      className="jc-rate-promo"
+      href={buildWaLink(message, waNumber)}
+      target="_blank"
+      rel="noopener noreferrer"
+      style={orderButtonStyle(accentColor)}
+    >
+      ORDER {label}
+    </a>
+    {/* Harga promo di luar tombol supaya tombolnya tetap satu baris */}
+    <div style={{ marginTop: "0.25rem", color: accentColor, fontWeight: 700, fontSize: "clamp(0.5rem, 2.2vw, 0.7rem)", whiteSpace: "nowrap" }}>
+      {formatRupiah(price)}
+    </div>
+  </div>
 );
 
 export default PromoOrderButton;

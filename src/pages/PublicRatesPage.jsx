@@ -76,6 +76,7 @@ const PublicRatesPage = ({ seasonName = null }) => {
     rising: risingTiers,
     classic: site?.classicTiers || [],
     montage: site?.montageTiers || [],
+    mabar: site?.mabarTiers || [],
   };
 
   const bg = isLight ? "#FFF7F0" : "#0D0D0D";

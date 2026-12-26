@@ -100,23 +100,25 @@ export const PUBLIC_CSS = `
 }
 .jc-rising-grid { display: grid; gap: 0.5rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 639px) {
-  .jc-rank-grid { gap: 0.375rem; }
-  .jc-rate-promo span { white-space: nowrap; letter-spacing: normal; }
-  .jc-pricelist-tabs {
-    --pricelist-tabs-width: 100%;
-    --sliding-tab-shrink: 1;
-    --sliding-tab-white-space: normal;
-    --sliding-tab-padding: 0.35rem clamp(0.125rem, 1vw, 0.5rem);
-    --sliding-tab-font-size: clamp(0.625rem, 2.8vw, 0.75rem);
-  }
-  .jc-pricelist-tabs .rate-section-button {
-    flex-grow: 1;
-    min-width: 0;
-    min-height: 44px;
-    overflow-wrap: anywhere;
-  }
+  .jc-rate-promo { white-space: nowrap; letter-spacing: 0 !important; }
 }
 @media (min-width: 640px) { .jc-rising-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; } }
+/* Rank & Gendong: desktop 4 kartu per baris, sisanya di tengah (7 kartu = 4/3) */
+.jc-rank-grid { display: flex; flex-wrap: wrap; justify-content: center; }
+.jc-rank-grid > * { flex: 0 0 calc((100% - 3.3rem) / 4); }
+/* HP: tetap 4/3, jadi jarak, huruf, dan tombol di dalam kartu ikut diperkecil */
+@media (max-width: 639px) {
+  .jc-rank-grid { gap: 0.25rem; }
+  .jc-rank-grid > * { flex-basis: calc((100% - 0.75rem) / 4); }
+  .jc-rank-grid .jc-rate-details { padding: 0.5rem 0.2rem; }
+  .jc-rank-grid h2 { font-size: clamp(0.5rem, 2.5vw, 0.95rem) !important; }
+  /* Kartu lebih sempit dari Rising Star, jadi tingginya diturunkan supaya proporsi tombolnya sama */
+  .jc-rank-grid .jc-rate-details a {
+    padding: 0.2rem 0.1rem !important;
+    border-radius: 6px !important;
+    line-height: 1.2;
+  }
+}
 .jc-rate-card { overflow: hidden; }
 .jc-rate-card-hover {
   border: 1px solid color-mix(in srgb, var(--rate-card-accent) 33%, transparent);
@@ -142,9 +144,6 @@ export const PUBLIC_CSS = `
   align-items: center;
   gap: 0.45rem;
   padding: clamp(0.5rem, 2vw, 0.9rem) clamp(0.25rem, 1.5vw, 0.85rem);
-}
-@media (max-width: 639px) {
-  .jc-rank-grid .jc-rate-details { padding-inline: 0.5rem; }
 }
 @media (min-width: 640px) { .jc-rate-art { aspect-ratio: 3 / 4; } }
 @media (prefers-reduced-motion: reduce) {

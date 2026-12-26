@@ -4,6 +4,7 @@ import { useDataPageColors, glow } from "../constants/dataPage.constants";
 import { useTheme } from "../context/ThemeContext";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
+import SlidingIndicator from "../components/ui/SlidingIndicator";
 import Section from "../components/Analytics/Section";
 import TrendChart from "../components/Analytics/TrendChart";
 import { fmtRp, fmtK } from "../components/Analytics/analytics.utils";
@@ -102,7 +103,7 @@ const TrendPage = ({ season, seasons = [] }) => {
   }, [series]);
 
   const btn = (active, color) => ({
-    background: active ? color : "transparent",
+    background: "transparent",
     border: `1px solid ${active ? color : C.border}`,
     color: active ? "#000" : C.muted,
     padding: "6px 14px",
@@ -260,17 +261,19 @@ const TrendPage = ({ season, seasons = [] }) => {
         }}
       >
         <div className="jc-join" style={{ "--jc-join-border": C.border }}>
+          <SlidingIndicator color={m.color} />
           {Object.entries(METRICS).map(([key, x]) => (
-            <button key={key} onClick={() => setMetric(key)} style={btn(metric === key, x.color)}>
+            <button key={key} aria-pressed={metric === key} onClick={() => setMetric(key)} style={btn(metric === key, x.color)}>
               {x.label}
             </button>
           ))}
         </div>
         <div className="jc-join" style={{ "--jc-join-border": C.border }}>
-          <button onClick={() => setGran("day")} style={btn(gran === "day", C.yellow)}>
+          <SlidingIndicator color={C.yellow} />
+          <button aria-pressed={gran === "day"} onClick={() => setGran("day")} style={btn(gran === "day", C.yellow)}>
             HARIAN
           </button>
-          <button onClick={() => setGran("week")} style={btn(gran === "week", C.yellow)}>
+          <button aria-pressed={gran === "week"} onClick={() => setGran("week")} style={btn(gran === "week", C.yellow)}>
             MINGGUAN
           </button>
         </div>

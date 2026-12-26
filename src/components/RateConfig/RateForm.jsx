@@ -5,6 +5,7 @@ import {
   useRateConfigColors,
   getInputS,
   getLabelS,
+  getIconBtnS,
   glow,
   TIER_PRESETS,
   emptyRate,
@@ -36,7 +37,7 @@ const RateForm = ({
     : { key: "joki", rateKey: "rate_store_joki", workerKey: "rate_worker_joki" };
   const headers = [RATE_HEADERS[0], RATE_HEADERS[svc.key === "joki" ? 1 : 2],
     RATE_HEADERS[svc.key === "joki" ? 3 : 4], RATE_HEADERS[5]];
-  const gridTemplateColumns = "100px minmax(100px, 1fr) minmax(100px, 1fr) 84px";
+  const gridTemplateColumns = "100px minmax(100px, 1fr) minmax(100px, 1fr) 120px";
 
   const [rates, setRates] = useState(() => {
     if (currentRates.length > 0) {
@@ -310,7 +311,7 @@ const RateForm = ({
             style={{
               display: "grid",
               gridTemplateColumns,
-              minWidth: "408px",
+              minWidth: "444px",
               gap: "0.5rem",
               marginBottom: "2px",
             }}
@@ -340,7 +341,7 @@ const RateForm = ({
                 gridTemplateColumns,
                 gap: "0.5rem",
                 alignItems: "center",
-                minWidth: "408px",
+                minWidth: "444px",
               }}
             >
               <input
@@ -370,34 +371,26 @@ const RateForm = ({
                   title="Naikkan"
                   onClick={() => moveRow(i, -1)}
                   disabled={i === 0}
-                  style={{ background: "transparent", border: "none", color: C.muted, cursor: "pointer", padding: "4px", display: "flex", alignItems: "center", opacity: i === 0 ? 0.3 : 1 }}
+                  style={{ ...getIconBtnS(C), height: "auto", opacity: i === 0 ? 0.3 : 1 }}
                 >
-                  <ArrowUp size={13} strokeWidth={2} />
+                  <ArrowUp size={13} />
                 </button>
                 <button
                   type="button"
                   title="Turunkan"
                   onClick={() => moveRow(i, 1)}
                   disabled={i === rates.length - 1}
-                  style={{ background: "transparent", border: "none", color: C.muted, cursor: "pointer", padding: "4px", display: "flex", alignItems: "center", opacity: i === rates.length - 1 ? 0.3 : 1 }}
+                  style={{ ...getIconBtnS(C), height: "auto", opacity: i === rates.length - 1 ? 0.3 : 1 }}
                 >
-                  <ArrowDown size={13} strokeWidth={2} />
+                  <ArrowDown size={13} />
                 </button>
                 <button
+                  type="button"
+                  title="Hapus"
                   onClick={() => removeRow(i)}
-                  style={{
-                    background: "transparent",
-                    border: "none",
-                    color: C.muted,
-                    cursor: "pointer",
-                    padding: "4px",
-                    display: "flex",
-                    alignItems: "center",
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.color = C.magenta)}
-                  onMouseLeave={(e) => (e.currentTarget.style.color = C.muted)}
+                  style={{ ...getIconBtnS(C, "#ff6b6b"), height: "auto" }}
                 >
-                  <Trash2 size={13} strokeWidth={1.5} />
+                  <Trash2 size={13} />
                 </button>
               </div>
 
@@ -510,23 +503,12 @@ const RateForm = ({
                           }
                         />
                         <button
+                          type="button"
+                          title="Hapus"
                           onClick={() => removePromo(i, j)}
-                          style={{
-                            background: "transparent",
-                            border: "none",
-                            color: C.muted,
-                            cursor: "pointer",
-                            padding: "2px",
-                            display: "flex",
-                          }}
-                          onMouseEnter={(e) =>
-                            (e.currentTarget.style.color = C.magenta)
-                          }
-                          onMouseLeave={(e) =>
-                            (e.currentTarget.style.color = C.muted)
-                          }
+                          style={{ ...getIconBtnS(C, "#ff6b6b"), borderRadius: "6px" }}
                         >
-                          <Trash2 size={11} strokeWidth={1.5} />
+                          <Trash2 size={13} />
                         </button>
                       </div>
                     ),
@@ -538,18 +520,18 @@ const RateForm = ({
                       background: "transparent",
                       border: `1px solid ${C.cyan}`,
                       color: C.cyan,
-                      padding: "2px 8px",
-                      fontSize: "0.55rem",
+                      padding: "3px 10px",
+                      fontSize: "0.6rem",
                       fontWeight: 900,
                       letterSpacing: "1.5px",
                       cursor: "pointer",
                       fontFamily: "'Courier New', monospace",
                       display: "flex",
                       alignItems: "center",
-                      gap: "3px",
+                      gap: "4px",
                     }}
                   >
-                    <Plus size={10} strokeWidth={2.5} /> PROMO
+                    <Plus size={11} strokeWidth={2.5} /> PROMO
                   </button>
                 </div>
               </div>

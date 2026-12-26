@@ -3,6 +3,8 @@ import { History } from "lucide-react";
 import useSeason from "../hooks/useSeason";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
+import SlidingIndicator from "../components/ui/SlidingIndicator";
+import Toast from "../components/ui/Toast";
 import SlidingTabs from "../components/ui/SlidingTabs";
 import { serviceTabAccents } from "../constants/serviceTabAccents";
 import { useTheme } from "../context/ThemeContext"; // sesuaikan path
@@ -22,16 +24,18 @@ const TEXT_CARET_TYPES = ["text", "search", "tel", "url", "password", "email"];
 const rateSections = [
   { key: "joki", label: "RANK", accent: serviceTabAccents.rank },
   { key: "jokgen", label: "GENDONG", accent: serviceTabAccents.gendong },
+  { key: "mabar", label: "MABAR", accent: serviceTabAccents.mabar },
   { key: "classic", label: "CLASSIC", accent: serviceTabAccents.classic },
+  { key: "rising", label: "MRO", accent: serviceTabAccents.rising },
   { key: "montage", label: "MONTAGE", accent: serviceTabAccents.montage },
-  { key: "rising", label: "RISING STAR", accent: serviceTabAccents.rising },
-  { key: "settings", label: "PENGATURAN SEASON", accent: "#94A3B8" },
+  { key: "settings", label: "PENGATURAN SEASON", accent: "#94A3B8", divider: true },
   { key: "history", label: "HISTORY RATE", accent: "#C8475A" },
 ];
 const packageSections = [
-  { key: "rising", field: "risingTiers", title: "RISING STAR" },
+  { key: "rising", field: "risingTiers", title: "MRO" },
   { key: "classic", field: "classicTiers", title: "CLASSIC" },
   { key: "montage", field: "montageTiers", title: "MONTAGE" },
+  { key: "mabar", field: "mabarTiers", title: "MABAR" },
 ];
 
 const getNavigableInputs = (container) =>
@@ -75,11 +79,6 @@ const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
       setSelectedId(active.id);
     }
   }, [seasons, selectedId]);
-  useEffect(() => {
-    if (!saveNotif) return;
-    const t = setTimeout(() => setSaveNotif(false), 3000);
-    return () => clearTimeout(t);
-  }, [saveNotif]);
 
   const selectedSeason = seasons.find((s) => s.id === selectedId) || null;
   const sectionAccent = (rateSections.find(({ key }) => key === section) || rateSections[0]).accent;
@@ -203,27 +202,7 @@ const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
         overflow: "hidden",
       }}
     >
-      {saveNotif && (
-        <div
-          style={{
-            position: "fixed",
-            top: "1.25rem",
-            right: "1.25rem",
-            zIndex: 999,
-            background: C.panel,
-            border: `1px solid ${C.cyan}`,
-            color: C.cyan,
-            padding: "0.65rem 1.25rem",
-            fontSize: "0.72rem",
-            fontWeight: 900,
-            letterSpacing: "1.5px",
-            fontFamily: "'Courier New', monospace",
-            boxShadow: glow(theme, `0 0 16px ${C.cyan}40`),
-          }}
-        >
-          ✓ HARGA BERHASIL DIUPDATE
-        </div>
-      )}
+      <Toast text={saveNotif && "Harga berhasil diupdate"} onClose={() => setSaveNotif(false)} />
       <CircuitBg />
       <CornerGlow />
 
@@ -268,12 +247,14 @@ const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
             className="jc-join"
             style={{ "--jc-join-border": C.border, marginBottom: "4px" }}
           >
+            <SlidingIndicator color={C.yellow} />
             {seasons.map((s) => (
               <button
                 key={s.id}
+                aria-pressed={selectedId === s.id}
                 onClick={() => setSelectedId(s.id)}
                 style={{
-                  background: selectedId === s.id ? C.yellow : "transparent",
+                  background: "transparent",
                   border: `1px solid ${selectedId === s.id ? C.yellow : C.border}`,
                   color: selectedId === s.id ? "#000" : C.muted,
                   padding: "4px 14px",
@@ -339,11 +320,12 @@ const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
           }}
         >
           <SlidingTabs
+            joined
             tabs={rateSections}
             active={section}
             onChange={handleSectionChange}
             label="Menu Rate Config"
-            colors={{ panel: C.panel, text: C.text, accent: sectionAccent }}
+            colors={{ panel: C.bg, border: C.border, text: C.muted, accent: sectionAccent }}
           />
 
           {section === "settings" && (

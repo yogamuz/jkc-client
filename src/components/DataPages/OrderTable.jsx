@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { ArrowUpRight, Trash2, Pencil, Eye, ChevronDown, ChevronLeft, ChevronRight, Palette, Rows3, Table } from "lucide-react";
 import { FaTelegramPlane } from "react-icons/fa";
 import { useDataPageColors, cell, PAGE_SIZES, isOrderColorful, setOrderColorful, useOrderColor } from "../../constants/dataPage.constants";
@@ -8,6 +8,7 @@ import StatusBadge from "../ui/StatusBadge";
 import { WorkerPaymentStatus } from "./WorkerPaymentLayout";
 import EditOrderModal from "./EditOrderModal";
 import ConfirmModal from "../ui/ConfirmModal";
+import Toast from "../ui/Toast";
 import { SkeletonRows } from "../ui/Skeleton";
 
 // Tombol mata hanya muncul kalau keterangan lebih panjang dari ini
@@ -137,13 +138,6 @@ const OrderTable = ({
     opacity: disabled ? 0.45 : 1,
     cursor: disabled ? "not-allowed" : "pointer",
   });
-
-  // Modal sukses hilang otomatis setelah 1.8 detik
-  useEffect(() => {
-    if (!successMsg) return;
-    const t = setTimeout(() => setSuccessMsg(""), 1000);
-    return () => clearTimeout(t);
-  }, [successMsg]);
 
   const fmtRp = (n) => `Rp ${(n || 0).toLocaleString("id-ID")}`;
   const fmtDate = (d, month = "long") =>
@@ -729,16 +723,7 @@ const OrderTable = ({
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeleteTarget(null)}
       />
-      <ConfirmModal
-        open={!!successMsg}
-        variant="success"
-        title="BERHASIL"
-        message={successMsg}
-        confirmText="OK"
-        hideCancel
-        onConfirm={() => setSuccessMsg("")}
-        onCancel={() => setSuccessMsg("")}
-      />
+      <Toast text={successMsg} onClose={() => setSuccessMsg("")} />
     </>
   );
 };

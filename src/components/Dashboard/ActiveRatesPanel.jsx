@@ -1,4 +1,4 @@
-import { SlidersHorizontal, ArrowRight } from "lucide-react";
+import { SlidersHorizontal, ArrowRight, ExternalLink } from "lucide-react";
 import {
   TIER_COLORS,
   TIER_ICONS,
@@ -14,6 +14,10 @@ const ActiveRatesPanel = ({ C, theme, activeSeason, onNavigate }) => {
           (a, b) => new Date(b.effectiveDate) - new Date(a.effectiveDate),
         )[0]
       : null;
+  // Langsung ke halaman harga, tidak lewat halaman link, jadi tidak terhitung di Analytics LINK
+  const pricelistPath = activeSeason?.isActive
+    ? `/pricelist-${encodeURIComponent(activeSeason.name.toLowerCase())}`
+    : "/pricelist";
 
   return (
     <div
@@ -63,36 +67,66 @@ const ActiveRatesPanel = ({ C, theme, activeSeason, onNavigate }) => {
             </span>
           )}
         </span>
-        {onNavigate && (
-          <button
-            onClick={() => onNavigate("rates")}
+        <div className="jc-join" style={{ "--jc-join-border": C.border, flexShrink: 0 }}>
+          <a
+            href={pricelistPath}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Buka pricelist di tab baru"
             style={{
+              "--jc-join-border": "transparent", // tanpa garis pemisah
               display: "flex",
               alignItems: "center",
               gap: "0.4rem",
-              background: "transparent",
-              border: `1px solid ${C.yellow}`,
-              color: C.yellow,
+              color: C.cyan,
               padding: "4px 12px",
-              cursor: "pointer",
               fontSize: "0.6rem",
               fontWeight: 900,
               letterSpacing: "2px",
               fontFamily: "'Courier New', monospace",
-              flexShrink: 0,
+              textDecoration: "none",
             }}
             onMouseEnter={(e) =>
-              (e.currentTarget.style.background = "rgba(255,230,0,0.08)")
+              (e.currentTarget.style.background = "rgba(0,229,255,0.08)")
             }
             onMouseLeave={(e) =>
               (e.currentTarget.style.background = "transparent")
             }
           >
-            <SlidersHorizontal size={11} strokeWidth={2} />
-            UBAH RATE
-            <ArrowRight size={11} strokeWidth={2} />
-          </button>
-        )}
+            <ExternalLink size={11} strokeWidth={2} aria-hidden="true" />
+            PRICELIST
+          </a>
+          {onNavigate && (
+            <button
+              onClick={() => onNavigate("rates")}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "0.4rem",
+                background: "transparent",
+                border: `1px solid ${C.yellow}`,
+                color: C.yellow,
+                padding: "4px 12px",
+                cursor: "pointer",
+                fontSize: "0.6rem",
+                fontWeight: 900,
+                letterSpacing: "2px",
+                fontFamily: "'Courier New', monospace",
+                flexShrink: 0,
+              }}
+              onMouseEnter={(e) =>
+                (e.currentTarget.style.background = "rgba(255,230,0,0.08)")
+              }
+              onMouseLeave={(e) =>
+                (e.currentTarget.style.background = "transparent")
+              }
+            >
+              <SlidersHorizontal size={11} strokeWidth={2} />
+              UBAH RATE
+              <ArrowRight size={11} strokeWidth={2} />
+            </button>
+          )}
+        </div>
       </div>
 
       {!activeRates ? (
