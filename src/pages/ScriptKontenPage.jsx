@@ -309,7 +309,7 @@ const ScriptKontenPage = ({ accountId }) => {
                   <div key={b.id} className="script-konten-history" style={{ borderTop: `1px solid ${C.border}`, paddingTop: "0.5rem" }}>
                     <div data-i18n-skip style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                       <div style={{ color: C.muted, fontSize: "0.68rem", marginBottom: "2px" }}>
-                        {b.side} {b.time} · dihapus {new Date(b.deletedAt).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })}
+                        {b.side === "in" ? "cust" : "me"} {b.time} · dihapus {new Date(b.deletedAt).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })}
                       </div>
                       {b.text}
                     </div>
@@ -360,13 +360,13 @@ const ScriptKontenPage = ({ accountId }) => {
                     <span style={{ color: "var(--paper-muted)" }}>#{nomor}</span>
                     <select
                       aria-label={`Pengirim bubble ${nomor}`}
-                      title="in = cust, out = gue"
+                      title="cust = customer, me = gue. Di PDF script tetap in / out."
                       value={bubble.side}
                       onChange={(e) => changeBubble(bubble.id, { side: e.target.value })}
-                      style={{ width: "3ch", fontWeight: 700, color: bubble.side === "out" ? "var(--paper-out)" : "var(--paper-in)" }}
+                      style={{ width: "4ch", fontWeight: 700, color: bubble.side === "out" ? "var(--paper-out)" : "var(--paper-in)" }}
                     >
-                      <option value="in">in</option>
-                      <option value="out">out</option>
+                      <option value="in">cust</option>
+                      <option value="out">me</option>
                     </select>
                     <input
                       type="time"
