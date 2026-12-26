@@ -15,6 +15,7 @@ import {
   glow,
   toDisplay,
   fromDisplay,
+  TIER_PRESETS,
 } from "./rateConfig.utils";
 
 const RISING_ICONS = [
@@ -26,16 +27,19 @@ const RISING_ICONS = [
   { value: "coklat", label: "COKLAT" },
 ];
 
+const MAX_PACKAGES = 20; // sama dengan batas di server
+
 const normalize = (list) =>
   (list || []).map((t) => ({
     name: t.name || "",
     price: t.price > 0 ? t.price : 0,
     workerPrice: t.workerPrice > 0 ? t.workerPrice : 0,
     icon: t.icon || "merah",
+    tier: t.tier || "",
     isVisible: t.isVisible !== false,
   }));
 
-const RisingTierForm = ({ field = "risingTiers", title = "RISING STAR", showTrophy = true }) => {
+const RisingTierForm = ({ field = "risingTiers", title = "RISING STAR", showTrophy = true, allowRank = false }) => {
   const C = useRateConfigColors();
   const { theme } = useTheme();
   const inputS = getInputS(C);
@@ -60,11 +64,15 @@ const RisingTierForm = ({ field = "risingTiers", title = "RISING STAR", showTrop
     setTiers((prev) =>
       prev.map((t, idx) => (idx === i ? { ...t, [key]: val } : t)),
     );
-  const addRow = () =>
+  // tier diisi = paket dengan acuan rank, namanya mengikuti rank
+  const addRow = (tier = "") =>
     setTiers((prev) => [
       ...prev,
-      { name: "", price: 0, workerPrice: 0, icon: "merah", isVisible: true },
+      { name: tier, price: 0, workerPrice: 0, icon: "merah", tier, isVisible: true },
     ]);
+  const usedRanks = new Set(tiers.map((t) => t.tier));
+  const nextRank = TIER_PRESETS.find((tier) => !usedRanks.has(tier));
+  const full = tiers.length >= MAX_PACKAGES;
   const removeRow = (i) =>
     setTiers((prev) => prev.filter((_, idx) => idx !== i));
   const moveRow = (i, dir) =>
@@ -97,11 +105,25 @@ const RisingTierForm = ({ field = "risingTiers", title = "RISING STAR", showTrop
   };
 
   const iconBtn = (color) => getIconBtnS(C, color);
+  const addBtn = {
+    background: "transparent",
+    border: `1px solid ${C.cyan}`,
+    color: C.cyan,
+    padding: "3px 10px",
+    fontSize: "0.6rem",
+    fontWeight: 900,
+    letterSpacing: "1.5px",
+    cursor: "pointer",
+    fontFamily: "'Courier New', monospace",
+    display: "flex",
+    alignItems: "center",
+    gap: "4px",
+  };
 
   const COLS = showTrophy ? "1fr 1fr 1fr 110px 70px 120px" : "1fr 1fr 1fr 70px 120px";
   const HEADERS = showTrophy
     ? ["NAMA RANK", "HARGA TOKO (Rp)", "RATE WORKER (Rp)", "WARNA PIALA", "TAMPIL", ""]
-    : ["NAMA PAKET", "HARGA TOKO (Rp)", "RATE WORKER (Rp)", "TAMPIL", ""];
+    : [allowRank ? "PAKET / RANK" : "NAMA PAKET", "HARGA TOKO (Rp)", "RATE WORKER (Rp)", "TAMPIL", ""];
 
   return (
     <div
@@ -132,25 +154,27 @@ const RisingTierForm = ({ field = "risingTiers", title = "RISING STAR", showTrop
         >
           {title}
         </span>
-        <button
-          onClick={addRow}
-          style={{
-            background: "transparent",
-            border: `1px solid ${C.cyan}`,
-            color: C.cyan,
-            padding: "3px 10px",
-            fontSize: "0.6rem",
-            fontWeight: 900,
-            letterSpacing: "1.5px",
-            cursor: "pointer",
-            fontFamily: "'Courier New', monospace",
-            display: "flex",
-            alignItems: "center",
-            gap: "4px",
-          }}
-        >
-          <Plus size={11} strokeWidth={2.5} /> {showTrophy ? "TAMBAH TIER" : "TAMBAH PAKET"}
-        </button>
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "6px" }}>
+          {allowRank && (
+            <button
+              type="button"
+              onClick={() => addRow(nextRank)}
+              disabled={loading || full || !nextRank}
+              title={nextRank ? "Paket dengan acuan rank, tampil seperti kartu Rank" : "Semua rank sudah ditambahkan"}
+              style={{ ...addBtn, opacity: loading || full || !nextRank ? 0.4 : 1 }}
+            >
+              <Plus size={11} strokeWidth={2.5} /> TAMBAH RANK
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => addRow()}
+            disabled={loading || full}
+            style={{ ...addBtn, opacity: loading || full ? 0.4 : 1 }}
+          >
+            <Plus size={11} strokeWidth={2.5} /> {showTrophy ? "TAMBAH TIER" : "TAMBAH PAKET"}
+          </button>
+        </div>
       </div>
 
       <div
@@ -211,18 +235,36 @@ const RisingTierForm = ({ field = "risingTiers", title = "RISING STAR", showTrop
                   opacity: t.isVisible ? 1 : 0.6,
                 }}
               >
-                <input
-                  style={{
-                    ...inputS,
-                    fontWeight: 900,
-                    color: C.yellow,
-                    letterSpacing: "1px",
-                  }}
-                  value={t.name}
-                  placeholder={showTrophy ? "REGIONAL" : "Nama paket"}
-                  maxLength={40}
-                  onChange={(e) => setTier(i, "name", e.target.value)}
-                />
+                {t.tier ? (
+                  <select
+                    style={{ ...inputS, fontWeight: 900, color: C.yellow, letterSpacing: "1px" }}
+                    aria-label={`Rank paket ${i + 1}`}
+                    value={t.tier}
+                    onChange={(e) => {
+                      setTier(i, "tier", e.target.value);
+                      setTier(i, "name", e.target.value);
+                    }}
+                  >
+                    {TIER_PRESETS.map((tier) => (
+                      <option key={tier} value={tier} disabled={tier !== t.tier && usedRanks.has(tier)}>
+                        {tier}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    style={{
+                      ...inputS,
+                      fontWeight: 900,
+                      color: C.yellow,
+                      letterSpacing: "1px",
+                    }}
+                    value={t.name}
+                    placeholder={showTrophy ? "REGIONAL" : "Nama paket"}
+                    maxLength={40}
+                    onChange={(e) => setTier(i, "name", e.target.value)}
+                  />
+                )}
                 <input
                   style={{ ...inputS, color: C.cyan }}
                   type="text"

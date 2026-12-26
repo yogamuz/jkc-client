@@ -70,6 +70,8 @@ const PublicRatesPage = ({ seasonName = null }) => {
   }, [seasonName]);
 
   const waNumber = site?.waNumber || WA_NUMBER;
+  // Satu baris S&K = satu row
+  const termsRows = (site?.terms?.[tab] || "").split("\n").map((row) => row.trim()).filter(Boolean);
   const topSpenders = site?.spenders || [];
   const risingTiers = site?.risingTiers || [];
   const packageTiers = {
@@ -164,6 +166,29 @@ const PublicRatesPage = ({ seasonName = null }) => {
             textMuted={textMuted}
             waNumber={waNumber}
           />
+        )}
+
+        {termsRows.length > 0 && (
+          <section
+            style={{
+              marginTop: "1.5rem",
+              padding: "0.9rem 1rem",
+              background: cardBg,
+              border: `1px solid ${border}`,
+              borderRadius: "12px",
+            }}
+          >
+            <h2 style={{ margin: "0 0 0.35rem", color: accent, fontSize: "0.8rem", fontWeight: 900, letterSpacing: "1px" }}>
+              SYARAT &amp; KETENTUAN
+            </h2>
+            <ul style={{ margin: 0, padding: 0, listStyle: "none", color: textPrimary, fontSize: "0.8rem", lineHeight: 1.6, overflowWrap: "anywhere" }}>
+              {termsRows.map((row, i) => (
+                <li key={i} style={{ padding: "0.55rem 0", borderTop: `1px solid ${border}` }}>
+                  {row}
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </div>
     </div>

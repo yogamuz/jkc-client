@@ -10,6 +10,7 @@ import { serviceTabAccents } from "../constants/serviceTabAccents";
 import { useTheme } from "../context/ThemeContext"; // sesuaikan path
 import RateForm from "../components/RateConfig/RateForm";
 import RisingTierForm from "../components/RateConfig/RisingTierForm";
+import TermsForm from "../components/RateConfig/TermsForm";
 import RateHistoryPanel from "../components/RateConfig/RateHistoryPanel";
 import SeasonDurationForm from "../components/RateConfig/SeasonDurationForm"; // ← baru
 import AdminFeeSync from "../components/RateConfig/AdminFeeSync";
@@ -33,9 +34,9 @@ const rateSections = [
 ];
 const packageSections = [
   { key: "rising", field: "risingTiers", title: "MRO" },
-  { key: "classic", field: "classicTiers", title: "CLASSIC" },
+  { key: "classic", field: "classicTiers", title: "CLASSIC", allowRank: true },
   { key: "montage", field: "montageTiers", title: "MONTAGE" },
-  { key: "mabar", field: "mabarTiers", title: "MABAR" },
+  { key: "mabar", field: "mabarTiers", title: "MABAR", allowRank: true },
 ];
 
 const getNavigableInputs = (container) =>
@@ -82,6 +83,8 @@ const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
 
   const selectedSeason = seasons.find((s) => s.id === selectedId) || null;
   const sectionAccent = (rateSections.find(({ key }) => key === section) || rateSections[0]).accent;
+  // Kunci S&K sama dengan kunci tab di pricelist publik
+  const termKey = { joki: "rank", jokgen: "gendong" }[section] || section;
   const showRateForm = section === "joki" || section === "jokgen" || section === "settings";
 
   const handleSectionChange = (key) => {
@@ -374,11 +377,15 @@ const RateConfigPage = ({ seasons = [], onRefresh }) => { // ← onRefresh baru
                 loading={loading}
               />
             </div>
-            {packageSections.filter(({ key }) => openedPackageSections.includes(key)).map(({ key, field, title }) => (
+            {packageSections.filter(({ key }) => openedPackageSections.includes(key)).map(({ key, field, title, allowRank }) => (
               <div key={key} hidden={section !== key}>
-                <RisingTierForm field={field} title={title} showTrophy={key === "rising"} />
+                <RisingTierForm field={field} title={title} showTrophy={key === "rising"} allowRank={allowRank} />
               </div>
             ))}
+          </div>
+
+          <div hidden={section === "settings" || section === "history"}>
+            <TermsForm termKey={termKey} title={rateSections.find(({ key }) => key === section).label} />
           </div>
 
           {/* History */}

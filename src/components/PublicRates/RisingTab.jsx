@@ -1,5 +1,7 @@
 import { Skeleton as Skel } from "../ui/Skeleton";
 import RisingCard from "./RisingCard";
+import RateRow from "./RateRow";
+import { normalizeTier } from "./publicRates.utils";
 
 const RisingTab = ({
   siteLoading,
@@ -10,7 +12,11 @@ const RisingTab = ({
   textMuted,
   waNumber,
   service = "rising",
-}) => (
+}) => {
+  // Paket dengan acuan rank tampil seperti kartu Rank, paket biasa di bawahnya
+  const rankTiers = risingTiers.filter((t) => t.tier);
+  const plainTiers = risingTiers.filter((t) => !t.tier);
+  return (
   <>
     {siteLoading ? (
       <div className="jc-rising-grid">
@@ -31,8 +37,27 @@ const RisingTab = ({
           : `Belum ada paket ${service} yang tersedia.`}
       </p>
     ) : (
-      <div className="jc-rising-grid">
-        {risingTiers.map((t, i) => (
+      <>
+      {rankTiers.length > 0 && (
+        <div className="jc-rising-grid jc-rank-grid">
+          {rankTiers.map((t) => (
+            <RateRow
+              key={t.tier}
+              r={{ tier: t.tier, rate_store_joki: t.price }}
+              service="joki"
+              cardBg={cardBg}
+              textPrimary={textPrimary}
+              textMuted={textMuted}
+              accent={accent}
+              waNumber={waNumber}
+              orderMessage={`mau joki ${service} ${normalizeTier(t.tier)}`}
+            />
+          ))}
+        </div>
+      )}
+      {plainTiers.length > 0 && (
+      <div className="jc-rising-grid" style={{ marginTop: rankTiers.length > 0 ? "1rem" : 0 }}>
+        {plainTiers.map((t, i) => (
           <RisingCard
             key={`${t.name}-${i}`}
             t={t}
@@ -45,6 +70,8 @@ const RisingTab = ({
           />
         ))}
       </div>
+      )}
+      </>
     )}
 
     <p
@@ -60,6 +87,7 @@ const RisingTab = ({
         : "Pilih paket yang kamu mau, lalu hubungi admin untuk pemesanan."}
     </p>
   </>
-);
+  );
+};
 
 export default RisingTab;

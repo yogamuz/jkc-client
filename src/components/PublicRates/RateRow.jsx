@@ -17,6 +17,7 @@ const RateRow = ({
   textMuted,
   accent,
   waNumber,
+  orderMessage,
 }) => {
   const tierUpper = normalizeTier(r.tier);
   const tierLower = tierUpper.toLowerCase();
@@ -68,7 +69,7 @@ const RateRow = ({
 
         {promos.length === 0 && rate > 0 && (
           <WaOrderCard
-            href={buildWaLink(isGendong ? `mau jokgen ${tierLower} dong` : `mau joko ${tierLower} dong`, waNumber)}
+            href={buildWaLink(orderMessage || (isGendong ? `mau jokgen ${tierLower} dong` : `mau joko ${tierLower} dong`), waNumber)}
             label="ORDER"
             accentColor={btnColor}
           />
