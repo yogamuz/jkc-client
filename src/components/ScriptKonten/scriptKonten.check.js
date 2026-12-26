@@ -15,14 +15,14 @@ assert.deepEqual(
     b("c", "out", "08:58", "yah bkn lah", "a"),
     b("d", "out", "08:59", "ok", "kosong"),
   ]),
-  ["#1 in 08:56: seriusan bukan?", "#2 out 08:58 [re: #1 seriusan bukan?]: yah bkn lah", "#3 out 08:59: ok"],
+  ["#1 cust 08:56: seriusan bukan?", "#2 me 08:58 [re: #1 seriusan bukan?]: yah bkn lah", "#3 me 08:59: ok"],
 );
 assert.deepEqual(splitParts("ini punya gua? iya gua. bego lu"), ["ini punya gua? iya gua", "bego lu"]);
 assert.deepEqual(splitParts("hmm... 15.000 ya. . oke.. sip."), ["hmm... 15.000 ya", "oke.. sip"]);
 const mmktik = b("a", "in", "08:56", "mau order. masa berjanda. ke mmktik brapa");
 assert.deepEqual(
   toScriptLines([mmktik, { ...b("c", "out", "08:58", "murah", "a"), replyPart: 2 }, { ...b("d", "out", "08:59", "ok", "a"), replyPart: 9 }]).slice(1),
-  ["#2 out 08:58 [re: #1 ke mmktik brapa]: murah", "#3 out 08:59 [re: #1 mau order. masa berjanda. ke mmktik brapa]: ok"],
+  ["#2 me 08:58 [re: #1 ke mmktik brapa]: murah", "#3 me 08:59 [re: #1 mau order. masa berjanda. ke mmktik brapa]: ok"],
 );
 assert.equal(sameDraft({ contact: "", bubbles: [mmktik] }, { contact: "", bubbles: [{ ...mmktik, replyPart: 0 }] }), true);
 
@@ -34,7 +34,7 @@ assert.equal(toPdfText("epig 1 – honor 😂 é"), "epig 1 - honor [U+1F602] é
 
 const chat = [b("a", "in", "08:00", "satu"), b("b", "out", "08:01", "dua"), b("c", "out", "08:02", "tiga", "b"), b("d", "in", "08:03", "")];
 const dihapus = softDelete(chat, new Set(["b", "d"]), 1);
-assert.deepEqual(toScriptLines(dihapus), ["#1 in 08:00: satu", "#2 out 08:02: tiga"]);
+assert.deepEqual(toScriptLines(dihapus), ["#1 cust 08:00: satu", "#2 me 08:02: tiga"]);
 assert.deepEqual(toScriptLines(restoreBubbles(dihapus, new Set(["b"]))), toScriptLines(chat));
 assert.deepEqual(purgeBubbles(dihapus, new Set(["b"])).map((x) => [x.id, x.replyTo]), [["a", ""], ["c", ""]]);
 

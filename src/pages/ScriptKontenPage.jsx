@@ -10,7 +10,7 @@ import SlidingIndicator from "../components/ui/SlidingIndicator";
 import ThemeToggle from "../components/ui/sidebar/ThemeToggle";
 import Toast from "../components/ui/Toast";
 import PdfPreview from "../components/ScriptKonten/PdfPreview";
-import { buildAudioPdf, buildScriptPdf, createBubble, purgeBubbles, restoreBubbles, softDelete, splitParts } from "../components/ScriptKonten/scriptKonten.utils";
+import { buildAudioPdf, buildScriptPdf, createBubble, purgeBubbles, restoreBubbles, softDelete, splitParts, speaker } from "../components/ScriptKonten/scriptKonten.utils";
 import useScriptDraft from "../components/ScriptKonten/useScriptDraft";
 
 const SCRIPT_PATH = "/admin/script";
@@ -309,7 +309,7 @@ const ScriptKontenPage = ({ accountId }) => {
                   <div key={b.id} className="script-konten-history" style={{ borderTop: `1px solid ${C.border}`, paddingTop: "0.5rem" }}>
                     <div data-i18n-skip style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                       <div style={{ color: C.muted, fontSize: "0.68rem", marginBottom: "2px" }}>
-                        {b.side === "in" ? "cust" : "me"} {b.time} · dihapus {new Date(b.deletedAt).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })}
+                        {speaker(b)} {b.time} · dihapus {new Date(b.deletedAt).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })}
                       </div>
                       {b.text}
                     </div>
@@ -360,7 +360,7 @@ const ScriptKontenPage = ({ accountId }) => {
                     <span style={{ color: "var(--paper-muted)" }}>#{nomor}</span>
                     <select
                       aria-label={`Pengirim bubble ${nomor}`}
-                      title="cust = customer, me = gue. Di PDF script tetap in / out."
+                      title="cust = customer, me = gue"
                       value={bubble.side}
                       onChange={(e) => changeBubble(bubble.id, { side: e.target.value })}
                       style={{ width: "4ch", fontWeight: 700, color: bubble.side === "out" ? "var(--paper-out)" : "var(--paper-in)" }}

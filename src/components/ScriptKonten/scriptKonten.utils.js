@@ -46,8 +46,11 @@ export const splitParts = (text) =>
     .map((part) => part.trim())
     .filter(Boolean);
 
+// Nama pengirim di kertas & PDF; data tetap in/out. Dibaca edit/render_chat.py.
+export const speaker = (b) => (b.side === "in" ? "cust" : "me");
+
 // Satu baris script; titik di akhir kalimat dipecah jadi bubble baru saat render (edit/ATURAN.md). Contoh:
-// #8 out 08:58 [re: #5 seriusan bukan?]: yah bkn lah anjrot
+// #8 me 08:58 [re: #5 seriusan bukan?]: yah bkn lah anjrot
 export const toScriptLines = (bubbles) => {
   const filled = filledBubbles(bubbles);
   const numberOf = new Map(filled.map((b, i) => [b.id, i + 1]));
@@ -55,7 +58,7 @@ export const toScriptLines = (bubbles) => {
     const target = numberOf.has(b.replyTo) && filled[numberOf.get(b.replyTo) - 1];
     const quote = target && ((b.replyPart && splitParts(target.text)[b.replyPart]) || target.text.trim());
     const re = target ? ` [re: #${numberOf.get(target.id)} ${quote}]` : "";
-    return `#${i + 1} ${b.side} ${b.time}${re}: ${b.text.trim()}`;
+    return `#${i + 1} ${speaker(b)} ${b.time}${re}: ${b.text.trim()}`;
   });
 };
 
@@ -63,7 +66,7 @@ export const toScriptLines = (bubbles) => {
 // me: yah bkn lah anjrot
 export const toAudioLines = (bubbles) =>
   filledBubbles(bubbles)
-    .map((b) => [b.side === "in" ? "cust" : "me", toPdfText(b.text).replace(/\[U\+[0-9A-F]+\]/g, "").replace(/\s+/g, " ").trim()])
+    .map((b) => [speaker(b), toPdfText(b.text).replace(/\[U\+[0-9A-F]+\]/g, "").replace(/\s+/g, " ").trim()])
     .filter(([, text]) => text)
     .map(([who, text]) => `${who}: ${text}`);
 
