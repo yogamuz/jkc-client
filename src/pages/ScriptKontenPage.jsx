@@ -11,7 +11,7 @@ import TablePagination from "../components/ui/TablePagination";
 import ThemeToggle from "../components/ui/sidebar/ThemeToggle";
 import Toast from "../components/ui/Toast";
 import PdfPreview from "../components/ScriptKonten/PdfPreview";
-import { buildAudioPdf, buildScriptPdf, createBubble, purgeBubbles, restoreBubbles, softDelete, splitParts, speaker } from "../components/ScriptKonten/scriptKonten.utils";
+import { buildAudioPdf, buildScriptPdf, createBubble, isMono, purgeBubbles, restoreBubbles, softDelete, splitParts, speaker } from "../components/ScriptKonten/scriptKonten.utils";
 import useScriptDraft from "../components/ScriptKonten/useScriptDraft";
 import useTablePageSize from "../hooks/useTablePageSize";
 
@@ -46,10 +46,12 @@ const ScriptKontenPage = ({ accountId }) => {
   const [contactPage, setContactPage] = useState(1);
   const [chatPage, setChatPage] = useState(1);
   const [pageSize, setPageSize] = useTablePageSize("jokicalm_script_history_page_size", 10);
+  const [contactEdited, setContactEdited] = useState(false); // info "sudah pernah digunakan" hanya untuk nama yang baru diketik, bukan script yang PDF-nya sendiri baru didownload
   const focusId = useRef(null);
   const contactInput = useRef(null);
   const { contact, usedContacts = [] } = draft;
   const bubbles = draft.bubbles.filter((b) => !b.deletedAt);
+  const chats = bubbles.filter((b) => !isMono(b));
   const visibleIds = new Set(bubbles.map((b) => b.id));
   const deleted = draft.bubbles.filter((b) => b.deletedAt).sort((a, b) => b.deletedAt - a.deletedAt);
   const canExport = bubbles.some((b) => b.text.trim());
@@ -164,6 +166,7 @@ const ScriptKontenPage = ({ accountId }) => {
   // PDF didownload = nama kontaknya masuk riwayat; ikut tersimpan ke database lewat tombol simpan
   const markContactUsed = () => {
     const name = contact.trim();
+    setContactEdited(false);
     if (!usedContacts.includes(name)) setDraft(() => ({ usedContacts: [name, ...usedContacts] }));
   };
 
@@ -290,6 +293,7 @@ const ScriptKontenPage = ({ accountId }) => {
                 value={contact}
                 onChange={(e) => {
                   setDraft((d) => ({ ...d, contact: e.target.value }));
+                  setContactEdited(true);
                   if (notif?.contact) setNotif(null);
                 }}
                 style={fieldStyle}
@@ -309,7 +313,7 @@ const ScriptKontenPage = ({ accountId }) => {
             </div>}
           </div>
 
-          {!showHistory && usedContacts.includes(contact.trim()) && (
+          {!showHistory && contactEdited && usedContacts.includes(contact.trim()) && (
             <p role="status" style={{ color: C.yellow, fontFamily: "'Courier New', monospace", fontSize: "0.7rem", fontWeight: 700, textAlign: "right", margin: "-1.25rem 0 1rem" }}>
               Nama kontak ini sudah pernah digunakan.
             </p>
@@ -319,6 +323,8 @@ const ScriptKontenPage = ({ accountId }) => {
             Titik di akhir kalimat = bubble baru. Enter untuk baris berikutnya. Gambar atau stiker ditulis di antara bintang, misalnya *bukti tf*.
             <br />
             Panah kiri/kanan = pindah kolom. Panah atas/bawah = ganti pilihan atau jam; di isi chat = pindah baris.
+            <br />
+            Ganti pengirim ke monolog untuk narasi di luar chat: tanpa nomor dan jam, tidak jadi bubble di video.
           </p>}
 
           {alertText && (
@@ -378,7 +384,7 @@ const ScriptKontenPage = ({ accountId }) => {
                   <div key={b.id} className="script-konten-history" style={{ borderTop: `1px solid ${C.border}`, paddingTop: "0.5rem" }}>
                     <div data-i18n-skip style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                       <div style={{ color: C.muted, fontSize: "0.68rem", marginBottom: "2px" }}>
-                        {speaker(b)} {b.time} · dihapus {new Date(b.deletedAt).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })}
+                        {speaker(b)} {!isMono(b) && b.time} · dihapus {new Date(b.deletedAt).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })}
                       </div>
                       {b.text}
                     </div>
@@ -406,8 +412,9 @@ const ScriptKontenPage = ({ accountId }) => {
           )}
           {!showHistory && <div className="script-konten-paper" data-paper={paper} onKeyDown={handleArrowKeys}>
             {bubbles.map((bubble, index) => {
-              const nomor = index + 1;
-              const target = bubbles.find((b) => b.id === bubble.replyTo);
+              const mono = isMono(bubble);
+              const nomor = mono ? "monolog" : chats.indexOf(bubble) + 1;
+              const target = chats.find((b) => b.id === bubble.replyTo);
               // Bagian yang dipilih sudah tidak ada (teksnya diedit): balik ke bubble pertama
               const replyValue = target ? `${target.id}|${splitParts(target.text)[bubble.replyPart] ? bubble.replyPart : 0}` : "";
               const startsPage = index === 0 ? 1 : pageInfo?.pageStarts.get(bubble.id);
@@ -427,26 +434,27 @@ const ScriptKontenPage = ({ accountId }) => {
                   )}
                   {index === 0 && <div data-i18n-skip style={{ marginBottom: "6pt", overflowWrap: "anywhere" }}>{`kontak: ${contact}`}</div>}
                   <div className="script-konten-row">
-                    <span style={{ color: "var(--paper-muted)" }}>#{nomor}</span>
+                    {!mono && <span style={{ color: "var(--paper-muted)" }}>#{nomor}</span>}
                     <select
                       aria-label={`Pengirim bubble ${nomor}`}
-                      title="cust = customer, me = gue"
+                      title="cust = customer, me = gue, monolog = di luar chat"
                       value={bubble.side}
                       onChange={(e) => changeBubble(bubble.id, { side: e.target.value })}
-                      style={{ width: "4ch", fontWeight: 700, color: bubble.side === "out" ? "var(--paper-out)" : "var(--paper-in)" }}
+                      style={{ width: mono ? "7ch" : "4ch", fontWeight: 700, color: { in: "var(--paper-in)", out: "var(--paper-out)", mono: "var(--paper-muted)" }[bubble.side] }}
                     >
                       <option value="in">cust</option>
                       <option value="out">me</option>
+                      <option value="mono">monolog</option>
                     </select>
-                    <input
+                    {!mono && <input
                       type="time"
                       aria-label={`Jam bubble ${nomor}`}
                       title="Jam"
                       value={bubble.time}
                       // Nilai kosong (jam dihapus) diabaikan supaya setiap bubble selalu punya jam
                       onChange={(e) => e.target.value && changeBubble(bubble.id, { time: e.target.value })}
-                    />
-                    <select
+                    />}
+                    {!mono && <select
                       className="script-konten-reply"
                       data-i18n-skip
                       aria-label={`Reply bubble ${nomor}`}
@@ -461,19 +469,19 @@ const ScriptKontenPage = ({ accountId }) => {
                     >
                       <option value="">re: -</option>
                       {/* Chat yang pecah jadi beberapa bubble (titik) muncul satu pilihan per bubble */}
-                      {bubbles.slice(0, index).flatMap((b, i) => {
+                      {chats.slice(0, nomor - 1).flatMap((b, i) => {
                         const parts = splitParts(b.text);
                         if (!parts.length && b.id === bubble.replyTo) parts.push("");
                         return parts.map((part, k) => <option key={`${b.id}|${k}`} value={`${b.id}|${k}`}>{`re: #${i + 1} ${part}`}</option>);
                       })}
-                    </select>
+                    </select>}
                     <div className="script-konten-grow" data-value={bubble.text}>
                       <textarea
                         className="script-konten-text"
                         rows={1}
                         aria-label={`Isi bubble ${nomor}`}
                         // Penerjemah halaman melewati <textarea>, jadi placeholder-nya dipilih di sini
-                        placeholder={lang === "en" ? "Chat text" : "Isi chat"}
+                        placeholder={mono ? (lang === "en" ? "Monologue text" : "Isi monolog") : lang === "en" ? "Chat text" : "Isi chat"}
                         value={bubble.text}
                         ref={(el) => {
                           if (el && focusId.current === bubble.id) {

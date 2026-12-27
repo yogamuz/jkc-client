@@ -48,18 +48,24 @@ export const splitParts = (text) =>
     .filter(Boolean);
 
 // Nama pengirim di kertas & PDF; data tetap in/out. Dibaca edit/render_chat.py.
-export const speaker = (b) => (b.side === "in" ? "cust" : "me");
+export const speaker = (b) => ({ in: "cust", out: "me", mono: "monolog" })[b.side];
+
+// Monolog = narasi di luar chat: tanpa nomor, jam, dan reply, jadi nomor chat tidak bergeser.
+export const isMono = (b) => b.side === "mono";
 
 // Satu baris script; titik di akhir kalimat dipecah jadi bubble baru saat render (edit/ATURAN.md). Contoh:
 // #8 me 08:58 [re: #5 seriusan bukan?]: yah bkn lah anjrot
+// [monolog]: jadi ceritanya gini
 export const toScriptLines = (bubbles) => {
   const filled = filledBubbles(bubbles);
-  const numberOf = new Map(filled.map((b, i) => [b.id, i + 1]));
-  return filled.map((b, i) => {
-    const target = numberOf.has(b.replyTo) && filled[numberOf.get(b.replyTo) - 1];
+  const chats = filled.filter((b) => !isMono(b));
+  const numberOf = new Map(chats.map((b, i) => [b.id, i + 1]));
+  return filled.map((b) => {
+    if (isMono(b)) return `[${speaker(b)}]: ${b.text.trim()}`;
+    const target = numberOf.has(b.replyTo) && chats[numberOf.get(b.replyTo) - 1];
     const quote = target && ((b.replyPart && splitParts(target.text)[b.replyPart]) || target.text.trim());
     const re = target ? ` [re: #${numberOf.get(target.id)} ${quote}]` : "";
-    return `#${i + 1} ${speaker(b)} ${b.time}${re}: ${b.text.trim()}`;
+    return `#${numberOf.get(b.id)} ${speaker(b)} ${b.time}${re}: ${b.text.trim()}`;
   });
 };
 

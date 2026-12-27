@@ -40,7 +40,10 @@ export const DICT = {
   // ── Script Konten ──
   "Script Konten": "Content Script", "SCRIPT BARU": "NEW SCRIPT", "Nama kontak": "Contact name",
   "Nama kontak, mis. 1700": "Contact name, e.g. 1700", "Isi chat": "Chat text",
-  "cust = customer, me = gue": "cust = customer, me = you", "Tambah bubble": "Add bubble", "Hapus bubble": "Delete bubble",
+  "cust = customer, me = gue, monolog = di luar chat": "cust = customer, me = you, monolog = outside the chat",
+  "Ganti pengirim ke monolog untuk narasi di luar chat: tanpa nomor dan jam, tidak jadi bubble di video.":
+    "Switch the sender to monolog for narration outside the chat: no number or time, and no bubble in the video.",
+  "Tambah bubble": "Add bubble", "Hapus bubble": "Delete bubble",
   "Panah kiri/kanan = pindah kolom. Panah atas/bawah = ganti pilihan atau jam; di isi chat = pindah baris.":
     "Left/right arrows = switch columns. Up/down arrows = change the option or time; in the chat text = switch rows.",
   "Titik di akhir kalimat = bubble baru. Enter untuk baris berikutnya. Gambar atau stiker ditulis di antara bintang, misalnya *bukti tf*.":

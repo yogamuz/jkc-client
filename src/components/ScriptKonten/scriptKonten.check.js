@@ -17,6 +17,9 @@ assert.deepEqual(
   ]),
   ["#1 cust 08:56: seriusan bukan?", "#2 me 08:58 [re: #1 seriusan bukan?]: yah bkn lah", "#3 me 08:59: ok"],
 );
+const denganMono = [b("m", "mono", "08:00", "jadi gini"), b("a", "in", "08:00", "satu"), b("n", "mono", "08:00", "terus", "a"), b("c", "out", "08:01", "dua", "a"), b("d", "in", "08:02", "tiga", "m")];
+assert.deepEqual(toScriptLines(denganMono), ["[monolog]: jadi gini", "#1 cust 08:00: satu", "[monolog]: terus", "#2 me 08:01 [re: #1 satu]: dua", "#3 cust 08:02: tiga"]);
+assert.deepEqual(toAudioLines(denganMono), ["monolog: jadi gini", "cust: satu", "monolog: terus", "me: dua", "cust: tiga"]);
 assert.deepEqual(splitParts("ini punya gua? iya gua. bego lu"), ["ini punya gua? iya gua", "bego lu"]);
 assert.deepEqual(splitParts("hmm... 15.000 ya. . oke.. sip."), ["hmm... 15.000 ya", "oke.. sip"]);
 const mmktik = b("a", "in", "08:56", "mau order. masa berjanda. ke mmktik brapa");
