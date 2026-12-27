@@ -101,8 +101,6 @@ const Sidebar = ({
           </div>
         </div>
 
-        <SidebarUserInfo user={user} onAvatarUpdate={onAvatarUpdate} />
-
         <SidebarNav
           activePage={activePage}
           activeSeasonId={activeSeasonId}
@@ -114,11 +112,12 @@ const Sidebar = ({
           onOpenManageAdmin={() => onNavigate("admins")}
         />
 
+        <SidebarUserInfo user={user} onAvatarUpdate={onAvatarUpdate} />
+
         {/* Logout */}
         <div
           style={{
-            padding: "1rem 1.25rem",
-            borderTop: `1px solid ${C.border}`,
+            padding: "0 1.25rem 1rem",
             flexShrink: 0,
           }}
         >

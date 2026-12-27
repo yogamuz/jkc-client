@@ -92,24 +92,11 @@ const SidebarUserInfo = ({ user, onAvatarUpdate }) => {
       <div
         style={{
           padding: "0.875rem 1.25rem",
-          borderBottom: `1px solid ${C.border}`,
+          borderTop: `1px solid ${C.border}`,
           background: C.bgPanel,
           flexShrink: 0,
         }}
       >
-        <div
-          style={{
-            fontSize: "0.55rem",
-            color: C.muted,
-            fontWeight: 700,
-            letterSpacing: "2.5px",
-            fontFamily: "'Courier New', monospace",
-            marginBottom: "8px",
-          }}
-        >
-          LOGGED IN AS
-        </div>
-
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
           {/* Avatar */}
           <div
