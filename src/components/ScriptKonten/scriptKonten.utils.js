@@ -26,6 +26,7 @@ export const hasContent = ({ contact, bubbles }) => Boolean(contact.trim()) || b
 const BUBBLE_KEYS = ["id", "side", "time", "text", "replyTo", "replyPart", "deletedAt"];
 export const sameDraft = (a, b) =>
   a.contact === b.contact &&
+  JSON.stringify(a.usedContacts || []) === JSON.stringify(b.usedContacts || []) &&
   a.bubbles.length === b.bubbles.length &&
   a.bubbles.every((x, i) => BUBBLE_KEYS.every((key) => (x[key] || "") === (b.bubbles[i][key] || "")));
 

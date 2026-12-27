@@ -7,11 +7,13 @@ import ConfirmModal from "../components/ui/ConfirmModal";
 import { useDataPageColors } from "../constants/dataPage.constants";
 import { useLanguage } from "../i18n/language";
 import SlidingIndicator from "../components/ui/SlidingIndicator";
+import TablePagination from "../components/ui/TablePagination";
 import ThemeToggle from "../components/ui/sidebar/ThemeToggle";
 import Toast from "../components/ui/Toast";
 import PdfPreview from "../components/ScriptKonten/PdfPreview";
 import { buildAudioPdf, buildScriptPdf, createBubble, purgeBubbles, restoreBubbles, softDelete, splitParts, speaker } from "../components/ScriptKonten/scriptKonten.utils";
 import useScriptDraft from "../components/ScriptKonten/useScriptDraft";
+import useTablePageSize from "../hooks/useTablePageSize";
 
 const SCRIPT_PATH = "/admin/script";
 const HISTORY_PATH = `${SCRIPT_PATH}/history`;
@@ -40,9 +42,13 @@ const ScriptKontenPage = ({ accountId }) => {
   const [viewPage, setViewPage] = useState(1); // page yang sedang terlihat saat scroll
   const [notif, setNotif] = useState(null); // { text, error, contact }: pesan singkat di kanan atas; contact = hilang begitu nama kontak diisi
   const [paper, setPaper] = useState(readPaper);
+  const [historyFilter, setHistoryFilter] = useState("all"); // "all" | "contacts" | "chats"
+  const [contactPage, setContactPage] = useState(1);
+  const [chatPage, setChatPage] = useState(1);
+  const [pageSize, setPageSize] = useTablePageSize("jokicalm_script_history_page_size", 10);
   const focusId = useRef(null);
   const contactInput = useRef(null);
-  const { contact } = draft;
+  const { contact, usedContacts = [] } = draft;
   const bubbles = draft.bubbles.filter((b) => !b.deletedAt);
   const visibleIds = new Set(bubbles.map((b) => b.id));
   const deleted = draft.bubbles.filter((b) => b.deletedAt).sort((a, b) => b.deletedAt - a.deletedAt);
@@ -155,6 +161,26 @@ const ScriptKontenPage = ({ accountId }) => {
     }
   };
 
+  // PDF didownload = nama kontaknya masuk riwayat; ikut tersimpan ke database lewat tombol simpan
+  const markContactUsed = () => {
+    const name = contact.trim();
+    if (!usedContacts.includes(name)) setDraft(() => ({ usedContacts: [name, ...usedContacts] }));
+  };
+
+  const paginate = (rows, page, onPageChange, unit) => {
+    const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+    const currentPage = Math.min(page, totalPages); // isi berkurang (restore/hapus): mundur ke page terakhir
+    const pageRows = rows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+    const footer = rows.length > 0 && (
+      <TablePagination C={C} page={currentPage} totalPages={totalPages} onPageChange={onPageChange}
+        pageSize={pageSize} totalRows={rows.length} rowCount={pageRows.length} unit={unit}
+        onPageSizeChange={(size) => { setContactPage(1); setChatPage(1); setPageSize(size); }} />
+    );
+    return [pageRows, footer];
+  };
+  const [contactRows, contactFooter] = paginate(usedContacts, contactPage, setContactPage, "Kontak");
+  const [chatRows, chatFooter] = paginate(deleted, chatPage, setChatPage, "Chat");
+
   const fieldStyle = {
     background: C.bg,
     border: `1px solid ${C.border}`,
@@ -193,6 +219,12 @@ const ScriptKontenPage = ({ accountId }) => {
   const tabs = [
     { path: SCRIPT_PATH, label: "SCRIPT", color: C.yellow, active: !showHistory },
     { path: HISTORY_PATH, label: "RIWAYAT", count: deleted.length, color: C.cyan, active: showHistory },
+  ];
+
+  const historyFilters = [
+    { value: "all", label: "SEMUA", color: C.green },
+    { value: "contacts", label: "KONTAK", color: C.yellow },
+    { value: "chats", label: "CHAT", color: C.cyan },
   ];
 
   return (
@@ -277,6 +309,12 @@ const ScriptKontenPage = ({ accountId }) => {
             </div>}
           </div>
 
+          {!showHistory && usedContacts.includes(contact.trim()) && (
+            <p role="status" style={{ color: C.yellow, fontFamily: "'Courier New', monospace", fontSize: "0.7rem", fontWeight: 700, textAlign: "right", margin: "-1.25rem 0 1rem" }}>
+              Nama kontak ini sudah pernah digunakan.
+            </p>
+          )}
+
           {!showHistory && <p style={{ color: C.muted, fontFamily: "'Courier New', monospace", fontSize: "0.75rem", lineHeight: 1.6, marginBottom: "1rem" }}>
             Titik di akhir kalimat = bubble baru. Enter untuk baris berikutnya. Gambar atau stiker ditulis di antara bintang, misalnya *bukti tf*.
             <br />
@@ -290,6 +328,37 @@ const ScriptKontenPage = ({ accountId }) => {
           )}
 
           {showHistory && (
+            <div role="group" aria-label="Filter riwayat" className="jc-join" style={{ "--jc-join-border": C.border, marginBottom: "1rem" }}>
+              <SlidingIndicator color={historyFilters.find((f) => f.value === historyFilter).color} />
+              {historyFilters.map((f) => (
+                <button
+                  key={f.value}
+                  type="button"
+                  aria-pressed={f.value === historyFilter}
+                  onClick={() => setHistoryFilter(f.value)}
+                  style={{ background: "transparent", color: f.value === historyFilter ? "#000" : C.muted, padding: "6px 18px", fontSize: "0.68rem", fontWeight: 900, letterSpacing: "2px", cursor: "pointer", fontFamily: "'Courier New', monospace" }}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {showHistory && historyFilter !== "chats" && (
+            <section aria-label="Riwayat kontak" style={{ border: `1px solid ${C.yellow}`, padding: "0.75rem", marginBottom: "1rem", background: C.bg, color: C.text, fontFamily: "'Courier New', monospace", fontSize: "0.78rem" }}>
+              <strong style={{ color: C.yellow }}>{usedContacts.length ? "RIWAYAT KONTAK" : "Belum ada kontak yang digunakan."}</strong>
+              {usedContacts.length > 0 && (
+                <div data-i18n-skip style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", margin: "0.75rem 0" }}>
+                  {contactRows.map((name) => (
+                    <span key={name} style={{ border: `1px solid ${C.border}`, padding: "4px 10px", overflowWrap: "anywhere" }}>{name}</span>
+                  ))}
+                </div>
+              )}
+              {contactFooter}
+            </section>
+          )}
+
+          {showHistory && historyFilter !== "contacts" && (
             <section aria-label="Riwayat hapus" style={{ border: `1px solid ${C.cyan}`, padding: "0.75rem", background: C.bg, color: C.text, fontFamily: "'Courier New', monospace", fontSize: "0.78rem" }}>
               <div className="script-konten-history" style={{ marginBottom: deleted.length ? "0.75rem" : 0 }}>
                 <strong style={{ color: C.cyan }}>{deleted.length ? "RIWAYAT HAPUS" : "Belum ada chat yang dihapus."}</strong>
@@ -304,8 +373,8 @@ const ScriptKontenPage = ({ accountId }) => {
                   </div>
                 )}
               </div>
-              <div style={{ display: "grid", gap: "0.5rem" }}>
-                {deleted.map((b) => (
+              <div style={{ display: "grid", gap: "0.5rem", marginBottom: deleted.length ? "0.75rem" : 0 }}>
+                {chatRows.map((b) => (
                   <div key={b.id} className="script-konten-history" style={{ borderTop: `1px solid ${C.border}`, paddingTop: "0.5rem" }}>
                     <div data-i18n-skip style={{ minWidth: 0, overflowWrap: "anywhere" }}>
                       <div style={{ color: C.muted, fontSize: "0.68rem", marginBottom: "2px" }}>
@@ -324,6 +393,7 @@ const ScriptKontenPage = ({ accountId }) => {
                   </div>
                 ))}
               </div>
+              {chatFooter}
             </section>
           )}
 
@@ -474,7 +544,7 @@ const ScriptKontenPage = ({ accountId }) => {
           }}
         />
       </div>
-      {preview && <PdfPreview {...preview} paper={paper} C={C} onClose={() => setPreview(null)} />}
+      {preview && <PdfPreview {...preview} paper={paper} C={C} onDownload={markContactUsed} onClose={() => setPreview(null)} />}
     </div>
   );
 };

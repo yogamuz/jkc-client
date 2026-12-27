@@ -59,6 +59,9 @@ export const DICT = {
     "The draft cannot be stored in this browser. Make sure the status says SAVED before closing the page.",
   "Page yang sedang dilihat / jumlah page di PDF": "Page in view / total PDF pages",
   "UNDO HAPUS": "UNDO DELETE", "RIWAYAT": "HISTORY", "RIWAYAT HAPUS": "DELETE HISTORY", "Riwayat hapus": "Delete history",
+  "KONTAK": "CONTACTS", "Kontak": "Contacts", "kontak": "contacts", "Filter riwayat": "History filter",
+  "RIWAYAT KONTAK": "CONTACT HISTORY", "Riwayat kontak": "Contact history", "Belum ada kontak yang digunakan.": "No contacts used yet.",
+  "Nama kontak ini sudah pernah digunakan.": "This contact name has been used before.",
   "Belum ada chat yang dihapus.": "No deleted chats yet.", "HAPUS ALL": "DELETE ALL", "HAPUS PERMANEN": "DELETE PERMANENTLY",
   "Chat yang dihapus permanen tidak bisa dikembalikan lagi.": "Permanently deleted chats cannot be recovered.",
 

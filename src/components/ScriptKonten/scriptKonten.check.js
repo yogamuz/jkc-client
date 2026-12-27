@@ -42,6 +42,7 @@ assert.equal(hasContent({ contact: " ", bubbles: [b("a", "in", "08:00", " ")] })
 assert.equal(hasContent({ contact: "", bubbles: dihapus }), true);
 assert.equal(sameDraft({ contact: "x", bubbles: dihapus }, { contact: "x", bubbles: dihapus.map((x) => ({ ...x })) }), true);
 assert.equal(sameDraft({ contact: "x", bubbles: dihapus }, { contact: "x", bubbles: chat.slice(0, 3) }), false);
+assert.equal(sameDraft({ contact: "", bubbles: [], usedContacts: ["1236"] }, { contact: "", bubbles: [] }), false);
 
 const panjang = Array.from({ length: 80 }, (_, i) => b(`p${i}`, "in", "08:00", i === 5 ? "" : `chat ke ${i}`));
 const pdf = await buildScriptPdf("1700", panjang);

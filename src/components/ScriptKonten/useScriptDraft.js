@@ -67,9 +67,9 @@ const useScriptDraft = (accountId) => {
     setSaving(true);
     let stale = false;
     try {
-      const { data } = await saveScriptKonten({ contact: sent.contact, bubbles: sent.bubbles, version: sent.version });
+      const { data } = await saveScriptKonten({ contact: sent.contact, bubbles: sent.bubbles, usedContacts: sent.usedContacts, version: sent.version });
       const current = latest.current; // bisa sudah diketik lagi selama menyimpan
-      commit({ ...current, version: data.version, dirty: current.contact !== sent.contact || current.bubbles !== sent.bubbles });
+      commit({ ...current, version: data.version, dirty: current.contact !== sent.contact || current.bubbles !== sent.bubbles || current.usedContacts !== sent.usedContacts });
       setSyncError("");
       return true;
     } catch (err) {
@@ -95,7 +95,12 @@ const useScriptDraft = (accountId) => {
   }, [load]);
 
   const resolveConflict = (useOther) => {
-    commit(useOther ? { ...conflict, dirty: false } : { ...latest.current, version: conflict.version, dirty: true });
+    // Riwayat kontak digabung, tidak ikut hilang bersama script yang tidak dipilih
+    const others = conflict.usedContacts || [];
+    const usedContacts = [...new Set([...(latest.current.usedContacts || []), ...others])];
+    commit(useOther
+      ? { ...conflict, usedContacts, dirty: usedContacts.length > others.length }
+      : { ...latest.current, usedContacts, version: conflict.version, dirty: true });
     setConflict(null);
     if (!useOther) save();
   };

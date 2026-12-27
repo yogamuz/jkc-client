@@ -3,7 +3,7 @@ import { Download, X } from "lucide-react";
 
 // Digambar dari baris yang sama dengan PDF-nya, bukan <iframe>: browser HP tidak bisa menampilkan PDF di dalam halaman.
 // paper: warna kertas yang sedang dipakai di editor; hanya untuk tampilan, file yang didownload tetap putih.
-const PdfPreview = ({ pdf, color, paper, C, onClose }) => {
+const PdfPreview = ({ pdf, color, paper, C, onDownload, onClose }) => {
   const dialog = useRef(null);
 
   useEffect(() => {
@@ -23,7 +23,7 @@ const PdfPreview = ({ pdf, color, paper, C, onClose }) => {
     >
       <div style={{ position: "sticky", top: 0, display: "flex", alignItems: "center", gap: "0.5rem", padding: "0.6rem", background: C.bg, borderBottom: `1px solid ${color}` }}>
         <strong data-i18n-skip style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color, fontSize: "0.8rem" }}>{pdf.fileName}</strong>
-        <button type="button" aria-label="Download PDF" title="Download PDF" onClick={() => { pdf.doc.save(pdf.fileName); dialog.current.close(); }} style={buttonStyle(color)}>
+        <button type="button" aria-label="Download PDF" title="Download PDF" onClick={() => { pdf.doc.save(pdf.fileName); onDownload(); dialog.current.close(); }} style={buttonStyle(color)}>
           <Download size={14} />
         </button>
         <button type="button" aria-label="Tutup preview" onClick={() => dialog.current.close()} style={buttonStyle(C.muted)}>
