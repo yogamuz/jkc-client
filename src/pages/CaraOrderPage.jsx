@@ -5,7 +5,6 @@ import { getPublicSite } from "../services/siteService";
 import { PAGE_META } from "../constants/seo";
 import PublicPageLayout from "../components/PublicRates/PublicPageLayout";
 import TermsCard from "../components/PublicRates/TermsCard";
-import { WA_NUMBER, buildWaLink, orderButtonStyle } from "../components/PublicRates/publicRates.utils";
 
 const CaraOrderPage = () => {
   const isLight = useTheme().theme === "light";
@@ -18,7 +17,7 @@ const CaraOrderPage = () => {
         if (active && res?.data) setSite(res.data);
       })
       .catch(() => {
-        // gagal muat CMS: langkah order tetap tampil dengan nomor default
+        // gagal muat CMS: langkah order tetap tampil
       });
     return () => {
       active = false;
@@ -55,15 +54,6 @@ const CaraOrderPage = () => {
         <h2 style={{ margin: "0 0 0.35rem", color: accent, fontSize: "0.8rem", fontWeight: 900, letterSpacing: "1px" }}>ORDER MABAR VIP</h2>
         Harga, tombol donate, dan ketentuannya ada di halaman <Link to={PAGE_META.mabarVip.path} style={linkStyle}>Mabar VIP</Link>.
       </section>
-
-      <a
-        href={buildWaLink("mau order joki dong", site?.waNumber || WA_NUMBER)}
-        target="_blank"
-        rel="noopener noreferrer"
-        style={{ ...orderButtonStyle(isLight ? "#128C4A" : "#25D366"), marginTop: "1rem", padding: "0.8rem", fontSize: "0.8rem" }}
-      >
-        CHAT ADMIN DI WHATSAPP
-      </a>
 
       <TermsCard title="KETENTUAN JOKI GENDONG" text={site?.terms?.gendong} cardBg={cardBg} border={border} accent={accent} />
     </PublicPageLayout>

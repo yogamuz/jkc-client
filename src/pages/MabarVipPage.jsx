@@ -8,7 +8,7 @@ import { Skeleton as Skel } from "../components/ui/Skeleton";
 import PublicPageLayout from "../components/PublicRates/PublicPageLayout";
 import RisingTab from "../components/PublicRates/RisingTab";
 import TermsCard from "../components/PublicRates/TermsCard";
-import { PUBLIC_CSS, WA_NUMBER, buildWaLink, orderButtonStyle } from "../components/PublicRates/publicRates.utils";
+import { PUBLIC_CSS, WA_NUMBER, orderButtonStyle } from "../components/PublicRates/publicRates.utils";
 import { PRICE_LINE, getDonateLinks } from "../components/PublicRates/linkPanel.utils";
 
 // Isi diambil dari dashboard: tombol link dropdown berlabel "mabar", paket Mabar, dan S&K Mabar
@@ -24,7 +24,7 @@ const MabarVipPage = () => {
         if (active && res?.data) setSite(res.data);
       })
       .catch(() => {
-        // gagal muat CMS: tombol WhatsApp tetap tampil
+        // gagal muat CMS: hanya judul dan menu yang tampil
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -103,9 +103,6 @@ const MabarVipPage = () => {
             {d.label}
           </a>
         ))}
-        <a href={buildWaLink("mau mabar vip dong", waNumber)} target="_blank" rel="noopener noreferrer" style={buttonStyle(isLight ? "#128C4A" : "#25D366")}>
-          WHATSAPP ADMIN
-        </a>
       </div>
 
       <TermsCard title="KETENTUAN MABAR VIP" text={site?.terms?.mabar} cardBg={cardBg} border={border} accent={accent} />
