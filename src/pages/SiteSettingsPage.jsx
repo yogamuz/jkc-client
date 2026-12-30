@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import ConfirmModal from "../components/ui/ConfirmModal";
-import { Plus, Trash2, ArrowUp, ArrowDown, Camera, Eye, EyeOff, Link2, Link2Off, CircleCheck } from "lucide-react";
+import { Plus, Trash2, ArrowUp, ArrowDown, Camera, Eye, EyeOff, ExternalLink, Link2, Link2Off, CircleCheck, ChevronDown } from "lucide-react";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import { useWorkersColors, glow } from "../components/DataPages/workers.utils";
@@ -13,6 +13,7 @@ import {
 } from "../services/siteService";
 import { Skeleton } from "../components/ui/Skeleton";
 import LinkIconPicker from "../components/ui/LinkIconPicker";
+import DescriptionLinesEditor from "../components/ui/DescriptionLinesEditor";
 import LinkAccentPicker from "../components/ui/LinkAccentPicker";
 import { getLinkAccentColor } from "../constants/linkAccents";
 
@@ -59,6 +60,7 @@ const pick = (d) => ({
     url: l.url || "",
     subtext: l.subtext || "",
     description: l.description || "",
+    descriptionIcons: l.descriptionIcons || [],
     subtextColor: l.subtextColor || "auto",
     iconUrl: l.iconUrl || "",
     accentColor: l.accentColor || "auto",
@@ -91,6 +93,11 @@ const SiteSettingsPage = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [linkStatus, setLinkStatus] = useState(null);
+  // tombol link yang sedang dibuka (index); null = semua tertutup
+  const [openLink, setOpenLink] = useState(null);
+  // section yang sedang dibuka; default semua tertutup
+  const [openSections, setOpenSections] = useState({ profile: false, pricelist: false });
+  const savedFields = useRef({});
   const savedLinks = useRef([]);
   const savedSocials = useRef([]);
   // status simpan per item ikon sosmed & per section (profil / list harga)
@@ -101,6 +108,7 @@ const SiteSettingsPage = () => {
   const [error, setError] = useState("");
   const [flash, setFlash] = useState("");
   const fileRef = useRef(null);
+  const previewRef = useRef(null);
 
   useEffect(() => {
     getSiteSettings()
@@ -108,6 +116,7 @@ const SiteSettingsPage = () => {
         const settings = pick(res.data);
         savedLinks.current = settings.links;
         savedSocials.current = settings.socialIcons;
+        savedFields.current = settings;
         setForm(settings);
         setAvatar(res.data.avatar || null);
       })
@@ -139,6 +148,11 @@ const SiteSettingsPage = () => {
     return () => clearTimeout(timer);
   }, [sectionStatus]);
 
+  // Setiap selesai menyimpan, muat ulang preview supaya sama dengan halaman publik
+  useEffect(() => {
+    if (!saving && !uploading) previewRef.current?.contentWindow?.location.reload();
+  }, [saving, uploading]);
+
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
   const setLink = (i, key, val) =>
@@ -146,14 +160,16 @@ const SiteSettingsPage = () => {
       ...f,
       links: f.links.map((l, idx) => (idx === i ? { ...l, [key]: val } : l)),
     }));
-  const addLink = () =>
+  const addLink = () => {
+    setOpenLink(form.links.length);
     setForm((f) => ({
       ...f,
       links: [
         ...f.links,
-        { label: "", type: "link", url: "", subtext: "", description: "", subtextColor: "auto", iconUrl: "", accentColor: "auto", isVisible: true, isDisabled: false },
+        { label: "", type: "link", url: "", subtext: "", description: "", descriptionIcons: [], subtextColor: "auto", iconUrl: "", accentColor: "auto", isVisible: true, isDisabled: false },
       ],
     }));
+  };
   // Simpan urutan/isi daftar tombol yang SUDAH tersimpan sesuai urutan `nextLinks`.
   // Isi yang dikirim diambil dari data tersimpan (bukan form), jadi editan tombol lain
   // yang belum di-✓ tidak ikut tersimpan. Tombol baru yang belum disimpan tetap lokal.
@@ -182,6 +198,7 @@ const SiteSettingsPage = () => {
         links: nextLinks.map((l) => (l.savedIndex == null ? l : { ...l, savedIndex: k++ })),
       }));
     } catch (err) {
+      setOpenLink(null);
       setForm((f) => ({ ...f, links: previousLinks }));
       setError(err.message);
     } finally {
@@ -190,6 +207,7 @@ const SiteSettingsPage = () => {
   };
   const removeLink = (i) => {
     if (form.links[i].savedIndex == null) {
+      setOpenLink(null);
       setForm((f) => ({ ...f, links: f.links.filter((_, idx) => idx !== i) }));
       return;
     }
@@ -201,6 +219,7 @@ const SiteSettingsPage = () => {
     const previous = form.links;
     const next = [...previous];
     [next[i], next[j]] = [next[j], next[i]];
+    setOpenLink(j);
     setForm((f) => ({ ...f, links: next }));
     const order = (list) => list.filter((l) => l.savedIndex != null).map((l) => l.savedIndex).join(",");
     // cuma kirim ke server kalau urutan tombol yang tersimpan berubah
@@ -280,6 +299,7 @@ const SiteSettingsPage = () => {
     if (kind === "link") {
       const previous = form.links;
       const next = previous.filter((_, idx) => idx !== index);
+      setOpenLink(null);
       setForm((f) => ({ ...f, links: next }));
       await persistLinkOrder(next, previous);
     } else {
@@ -292,7 +312,7 @@ const SiteSettingsPage = () => {
       try {
         const res = await updateSiteSettings({ socialIcons: payload });
         savedSocials.current = pick(res.data).socialIcons;
-        setForm((f) => ({
+          setForm((f) => ({
           ...f,
           socialIcons: f.socialIcons
             .filter((_, idx) => idx !== index)
@@ -320,7 +340,9 @@ const SiteSettingsPage = () => {
       const body = Object.fromEntries(fields.map((field) => [field, form[field]]));
       const res = await updateSiteSettings(body);
       const fresh = pick(res.data);
-      setForm((f) => ({ ...f, ...Object.fromEntries(fields.map((field) => [field, fresh[field]])) }));
+      const saved = Object.fromEntries(fields.map((field) => [field, fresh[field]]));
+      savedFields.current = { ...savedFields.current, ...saved };
+      setForm((f) => ({ ...f, ...saved }));
       setSectionStatus({ key, message: successMessage, success: true });
     } catch (err) {
       setSectionStatus({ key, message: err.message, error: true });
@@ -457,6 +479,30 @@ const SiteSettingsPage = () => {
       )}
     </div>
   );
+  // Judul kartu yang bisa ditutup (arsip) supaya halaman tidak panjang
+  const archiveHeader = (title, isOpen, onToggle, item, saved) => (
+    <button
+      type="button"
+      aria-expanded={isOpen}
+      onClick={onToggle}
+      style={{ ...label, width: "100%", margin: 0, padding: "0.75rem 0", background: "transparent", border: "none", color: isOpen ? C.cyan : C.text, cursor: "pointer", textAlign: "left", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}
+    >
+      <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{title}</span>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", flexShrink: 0 }}>
+        {JSON.stringify(item) !== JSON.stringify(saved) && <span style={{ color: C.yellow }}>Belum disimpan</span>}
+        <ChevronDown size={14} aria-hidden="true" style={{ transform: isOpen ? "rotate(180deg)" : "none" }} />
+      </span>
+    </button>
+  );
+  const sectionHeader = (key, title, fields, extra = [], savedExtra = []) =>
+    archiveHeader(
+      title,
+      openSections[key],
+      () => setOpenSections((o) => ({ ...o, [key]: !o[key] })),
+      [...fields.map((field) => form[field]), ...extra],
+      [...fields.map((field) => savedFields.current[field]), ...savedExtra],
+    );
+  const sectionPanel = (key) => ({ ...panel, padding: openSections[key] ? "0 1.25rem 1.25rem" : "0 1.25rem" });
   const dashedBtn = {
     ...mono,
     background: "transparent",
@@ -482,7 +528,7 @@ const SiteSettingsPage = () => {
         boxSizing: "border-box",
         minHeight: "100vh",
         position: "relative",
-        overflow: "hidden",
+        overflow: "clip", // bukan "hidden", supaya preview bisa sticky
       }}
     >
       <CircuitBg />
@@ -552,9 +598,25 @@ const SiteSettingsPage = () => {
           </div>
         ) : (
           <>
-            <div style={panel}>
+            <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+            <div style={sectionPanel("profile")}>
             {/* ── Halaman link (jokicalm.store) ── */}
-            <div style={section}>HALAMAN LINK (jokicalm.store)</div>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                {sectionHeader("profile", "HALAMAN LINK (jokicalm.store)", ["profileName", "profileBio"], form.socialIcons, savedSocials.current)}
+              </div>
+              <a
+                href="/"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ ...dashedBtn, alignSelf: "auto", textDecoration: "none" }}
+              >
+                <ExternalLink size={12} aria-hidden="true" />
+                <span>LIHAT HALAMAN</span>
+              </a>
+            </div>
+            {openSections.profile && (
+            <>
 
             <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
               <div
@@ -685,20 +747,22 @@ const SiteSettingsPage = () => {
                 <Plus size={12} /> TAMBAH IKON
               </button>
             </div>
+            </>
+            )}
+            </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
-              <label style={label}>Tombol link</label>
+            {/* ── Tombol link: satu kartu per tombol ── */}
+            <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+              <div style={section}>Tombol link</div>
+              <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "0.6rem" }}>
               {form.links.map((l, i) => (
                 <div
                   key={i}
-                  style={{
-                    border: `1px solid ${C.border}`,
-                    padding: "0.6rem",
-                    display: "grid",
-                    gap: "0.4rem",
-                    opacity: l.isVisible ? 1 : 0.6,
-                  }}
+                  style={{ ...panel, padding: openLink === i ? "0 1.25rem 1.25rem" : "0 1.25rem", gap: "0.6rem", opacity: l.isVisible ? 1 : 0.6 }}
                 >
+                  {archiveHeader(`#${i + 1} - ${l.label || "tanpa nama"}`, openLink === i, () => setOpenLink(openLink === i ? null : i), l, savedLinks.current[l.savedIndex])}
+                  {openLink === i && (
+                  <>
                   <div style={{ display: "flex", gap: "0.4rem" }}>
                     <input
                       value={l.label}
@@ -746,14 +810,19 @@ const SiteSettingsPage = () => {
                       <div style={hint}>
                         Satu URL jadi satu tombol. Ikon Saweria dan SociaBuzz muncul otomatis.
                       </div>
-                      <textarea
-                        value={l.description}
-                        onChange={(e) => setLink(i, "description", e.target.value)}
-                        placeholder="Deskripsi singkat di atas tombol DONATE"
-                        aria-label="Deskripsi singkat di atas tombol DONATE"
-                        rows={3}
+                      <div style={hint}>Deskripsi singkat di atas tombol DONATE</div>
+                      <DescriptionLinesEditor
+                        description={l.description}
+                        icons={l.descriptionIcons}
+                        onChange={(description, icons) => {
+                          setLink(i, "description", description);
+                          setLink(i, "descriptionIcons", icons);
+                        }}
                         maxLength={LINK_DESCRIPTION_MAX_LENGTH}
-                        style={{ ...input, resize: "vertical", lineHeight: 1.5 }}
+                        disabled={saving}
+                        colors={C}
+                        inputStyle={input}
+                        buttonStyle={dashedBtn}
                       />
                       <div style={{ ...hint, textAlign: "right" }}>
                         {l.description.length}/{LINK_DESCRIPTION_MAX_LENGTH}
@@ -872,8 +941,11 @@ const SiteSettingsPage = () => {
                       {linkStatus.message}
                     </span>
                   )}
+                  </>
+                  )}
                 </div>
               ))}
+              </div>
               <div style={hint}>Klik ✓ untuk menyimpan isi tombol itu. Naik/turun dan hapus langsung tersimpan.</div>
               <button type="button" onClick={addLink} style={dashedBtn}>
                 <Plus size={12} /> TAMBAH TOMBOL
@@ -883,12 +955,15 @@ const SiteSettingsPage = () => {
                 otomatis tanpa API resmi Instagram/TikTok.
               </div>
             </div>
-
             </div>
 
-            <div style={panel}>
+            {/* kolom kanan setinggi kolom kiri, supaya preview bisa sticky */}
+            <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: "1.25rem", alignSelf: "stretch" }}>
+            <div style={sectionPanel("pricelist")}>
             {/* ── Halaman list harga ── */}
-            <div style={section}>LIST HARGA</div>
+            {sectionHeader("pricelist", "LIST HARGA", ["announcementText", "waNumber", "spenderTitle"])}
+            {openSections.pricelist && (
+            <>
 
             <div>
               <label style={label}>Teks pengumuman</label>
@@ -929,6 +1004,26 @@ const SiteSettingsPage = () => {
             </div>
 
             {sectionSave("pricelist", ["announcementText", "waNumber", "spenderTitle"], "List harga tersimpan. Halaman publik langsung ikut berubah.")}
+            </>
+            )}
+            </div>
+
+            {/* ── Preview halaman link, ikut turun saat scroll ── */}
+            <div style={{ position: "sticky", top: "4.5rem", minWidth: 0, display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+              <div style={section}>PREVIEW</div>
+              <iframe
+                ref={previewRef}
+                src="/"
+                title="Preview halaman link"
+                style={{
+                  width: "100%",
+                  height: 800, // tinggi awal; setelah dimuat diatur usePreviewFrame sesuai isinya
+                  boxSizing: "border-box",
+                  border: `1px solid ${C.border}`,
+                }}
+              />
+              <div style={hint}>Berubah otomatis setelah disimpan.</div>
+            </div>
             </div>
 
             <div

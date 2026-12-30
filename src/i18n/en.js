@@ -225,7 +225,7 @@ export const DICT = {
   "Format gambar tidak bisa dibuka.": "The image format cannot be opened.", "Ikon gagal dipotong.": "Failed to crop the icon.",
 
   // ── Halaman Harga (site settings) ──
-  "HALAMAN LINK (jokicalm.store)": "LINK PAGE (jokicalm.store)", "Nama profil": "Profile name",
+  "HALAMAN LINK (jokicalm.store)": "LINK PAGE (jokicalm.store)", "LIHAT HALAMAN": "VIEW PAGE", "Nama profil": "Profile name",
   "Klik lingkaran untuk ganti foto profil (maks 2MB, otomatis dipotong persegi).": "Click the circle to change the profile photo (max 2MB, auto-cropped square).",
   "Ikon sosmed (di bawah bio)": "Social icons (below the bio)", "TAMBAH IKON": "ADD ICON", "HAPUS IKON": "DELETE ICON",
   "Tombol link": "Link buttons", "TAMBAH TOMBOL": "ADD BUTTON", "HAPUS TOMBOL": "DELETE BUTTON", "Teks tombol": "Button text",
@@ -233,6 +233,9 @@ export const DICT = {
   "BUKA DESKRIPSI + DONATE": "EXPAND DESCRIPTION + DONATE", "URL donate, satu per baris": "Donation URLs, one per line",
   "Satu URL jadi satu tombol. Ikon Saweria dan SociaBuzz muncul otomatis.": "Each URL becomes one button. Saweria and SociaBuzz icons appear automatically.",
   "Deskripsi singkat di atas tombol DONATE": "Short description above the DONATE button",
+  "Belum disimpan": "Unsaved", "Preview halaman link": "Link page preview", "Berubah otomatis setelah disimpan.": "Updates automatically after saving.",
+  "Pilih ikon baris": "Choose line icon", "Teks baris deskripsi": "Description line text", "Hapus baris": "Delete line",
+  "TAMBAH BARIS": "ADD LINE", "mis: 6 Game: 50K": "e.g.: 6 Game: 50K",
   "Isi pesan WhatsApp, mis: mau jokgen dong": "WhatsApp message, e.g.: mau jokgen dong", "Tampilkan tombol": "Show button",
   "Sembunyikan tombol": "Hide button", "Aktifkan klik": "Enable click", "Nonaktifkan klik": "Disable click",
   "Teks kecil di bawah tombol (mis: joki.calm · 35.9K followers)": "Small text under the button (e.g.: joki.calm · 35.9K followers)",

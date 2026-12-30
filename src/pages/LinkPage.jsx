@@ -14,6 +14,7 @@ import {
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import { useTheme } from "../context/ThemeContext";
+import usePreviewFrame from "../hooks/usePreviewFrame";
 import { getPublicSite, trackLinkClick } from "../services/siteService";
 import { Skeleton as Skel } from "../components/ui/Skeleton";
 
@@ -101,6 +102,8 @@ const LinkPage = () => {
       active = false;
     };
   }, []);
+
+  const contentRef = usePreviewFrame();
 
   const name = site?.profileName || "JOKICALM";
 
@@ -282,8 +285,8 @@ const LinkPage = () => {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
-                  gap: "0.45rem 1.2rem",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(max(120px, 34%), 1fr))",
+                  gap: "0.45rem 0.9rem",
                   fontSize: "clamp(0.68rem, 3vw, 0.8rem)",
                   lineHeight: 1.5,
                   overflowWrap: "anywhere",
@@ -292,21 +295,44 @@ const LinkPage = () => {
               >
                 {l.description.split(/\r?\n/).map((line, k) => {
                   const price = PRICE_LINE.exec(line.trim());
+                  const lineIcon = l.descriptionIcons?.[k];
+                  const icon = lineIcon && (
+                    <img
+                      src={lineIcon}
+                      alt=""
+                      style={{ width: "clamp(18px, 5.5vw, 24px)", aspectRatio: "1", objectFit: "contain", flexShrink: 0 }}
+                    />
+                  );
                   return price ? (
                     <div
                       key={k}
                       style={{
                         display: "flex",
                         justifyContent: "space-between",
-                        gap: "0.5rem",
+                        alignItems: "center",
+                        gap: "0.4rem",
+                        paddingBottom: icon ? "0.35rem" : 0,
                         borderBottom: `1px dashed ${border}`,
                       }}
                     >
-                      <span>{price[1]}</span>{" "}
+                      <span style={{ display: "flex", alignItems: "center", gap: "0.35rem", minWidth: 0 }}>
+                        {icon}
+                        <span>{price[1]}</span>
+                      </span>{" "}
                       <strong style={{ color: accent, whiteSpace: "nowrap" }}>{price[2]}</strong>
                     </div>
                   ) : (
-                    <div key={k} style={{ gridColumn: "1 / -1", textAlign: "center" }}>{line}</div>
+                    <div
+                      key={k}
+                      style={{
+                        gridColumn: "1 / -1",
+                        textAlign: "center",
+                        ...(icon && { display: "flex", alignItems: "center", justifyContent: "center", gap: "0.45rem" }),
+                      }}
+                    >
+                      {icon}
+                      {icon ? <span>{line}</span> : line}
+                    </div>
                   );
                 })}
               </div>
@@ -392,11 +418,14 @@ const LinkPage = () => {
 
 
       <div
+        ref={contentRef}
         style={{
           position: "relative",
           zIndex: 1,
           display: "flex",
-          justifyContent: "center",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "1rem",
           padding: "clamp(1.25rem, 6vw, 3.5rem) 1rem 4rem",
         }}
       >
@@ -579,14 +608,23 @@ const LinkPage = () => {
               })}
             </div>
           )}
+        </div>
 
+        {/* Tombol link: kotak sendiri, terpisah dari profil & sosmed */}
+        {(loading || links.length > 0) && (
           <div
+            className="jc-link-card"
             style={{
               width: "100%",
-              marginTop: "1.6rem",
+              maxWidth: "480px",
+              boxSizing: "border-box",
+              padding: "clamp(0.875rem, 4vw, 1.5rem)",
               display: "flex",
               flexDirection: "column",
               gap: "0.8rem",
+              borderRadius: "16px",
+              background: cardBg,
+              border: `1px solid ${border}`,
             }}
           >
             {loading
@@ -595,7 +633,7 @@ const LinkPage = () => {
                 ))
               : links.map(renderLink)}
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

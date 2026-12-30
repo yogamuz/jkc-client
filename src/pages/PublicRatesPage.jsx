@@ -3,6 +3,7 @@ import CornerGlow from "../components/ui/CornerGlow";
 import CircuitBg from "../components/ui/CircuitBg";
 import PricelistTabs from "../components/PricelistTabs";
 import { useTheme } from "../context/ThemeContext";
+import usePreviewFrame from "../hooks/usePreviewFrame";
 import { getPublicRates } from "../services/seasonService";
 import { getPublicSite } from "../services/siteService";
 import { WA_NUMBER, PUBLIC_CSS } from "../components/PublicRates/publicRates.utils";
@@ -17,6 +18,7 @@ const PublicRatesPage = ({ seasonName = null }) => {
   const isLight = theme === "light";
 
   const [tab, setTab] = useState("rank");
+  const contentRef = usePreviewFrame();
 
   // Data harga murni dari API.
   const [data, setData] = useState(null);
@@ -104,6 +106,7 @@ const PublicRatesPage = ({ seasonName = null }) => {
       <CornerGlow />
 
       <div
+        ref={contentRef}
         style={{
           position: "relative",
           zIndex: 1,

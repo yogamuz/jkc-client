@@ -28,6 +28,7 @@ export const getPublicSite = (view) => {
 // Publik: catat klik tombol halaman link. sendBeacon tetap terkirim walau halaman langsung pindah,
 // dan body text/plain tidak memicu preflight CORS. Gagal dicatat tidak boleh mengganggu pengunjung.
 export const trackLinkClick = (label) => {
+  if (window.self !== window.top) return; // preview di dashboard, bukan klik pengunjung
   try {
     const url = `${BASE_URL}/api/site/public/link-click`;
     const body = JSON.stringify({ label });

@@ -15,6 +15,16 @@ export const ThemeProvider = ({ children }) => {
     localStorage.setItem("joki_theme", theme);
   }, [theme]);
 
+  // Preview di dashboard (iframe): ikut berganti saat tema dashboard diganti
+  useEffect(() => {
+    if (!window.frameElement) return;
+    const onStorage = (e) => {
+      if (e.key === "joki_theme" && e.newValue) setTheme(e.newValue);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
   const toggleTheme = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
 
   return (

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { centerCrop, makeAspectCrop } from "react-image-crop";
-import { Camera } from "lucide-react";
+import { Camera, Trash2 } from "lucide-react";
 import CropAvatarModal from "./sidebar/CropAvatarModal";
 import { uploadSiteLinkIcon } from "../../services/siteService";
 
@@ -67,12 +67,26 @@ const LinkIconPicker = ({ iconUrl, onChange, disabled, buttonStyle, children }) 
       )}
       <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={pickFile} hidden />
       <div className={iconUrl ? "jc-join" : undefined} style={{ "--jc-join-border": buttonStyle.color }}>
-        <button type="button" disabled={disabled} style={buttonStyle} onClick={() => fileRef.current?.click()}>
-          <Camera size={12} /> {iconUrl ? "GANTI IKON" : "UPLOAD IKON"}
+        <button
+          type="button"
+          title={iconUrl ? "GANTI IKON" : "UPLOAD IKON"}
+          aria-label={iconUrl ? "GANTI IKON" : "UPLOAD IKON"}
+          disabled={disabled}
+          style={{ ...buttonStyle, minHeight: 28 }}
+          onClick={() => fileRef.current?.click()}
+        >
+          <Camera size={14} aria-hidden="true" />
         </button>
         {iconUrl && (
-          <button type="button" disabled={disabled} style={buttonStyle} onClick={() => onChange("")}>
-            HAPUS IKON
+          <button
+            type="button"
+            title="HAPUS IKON"
+            aria-label="HAPUS IKON"
+            disabled={disabled}
+            style={{ ...buttonStyle, minHeight: 28, color: "#ff6b6b" }}
+            onClick={() => onChange("")}
+          >
+            <Trash2 size={14} aria-hidden="true" />
           </button>
         )}
       </div>
