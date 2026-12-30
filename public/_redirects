@@ -1,1 +1,5 @@
-/*    /index.html   200
+# File yang ada (index.html, mabar-vip.html, dst.) selalu didahulukan Netlify
+/login      /admin.html        200
+/admin/*    /admin.html        200
+# Sisanya cuma /pricelist dan /pricelist-<season>; URL lain jadi 404 (noindex) di App.jsx
+/*          /price-list.html   200

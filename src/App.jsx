@@ -1,11 +1,23 @@
 import { lazy, Suspense } from "react";
 import { Link, Route, Routes, useParams } from "react-router-dom";
+import usePageMeta from "./hooks/usePageMeta";
+import { PAGE_META } from "./constants/seo";
 
 const AdminApp = lazy(() => import("./AdminApp"));
 const PublicRatesPage = lazy(() => import("./pages/PublicRatesPage"));
 const LinkPage = lazy(() => import("./pages/LinkPage"));
+const MabarVipPage = lazy(() => import("./pages/MabarVipPage"));
+const CaraOrderPage = lazy(() => import("./pages/CaraOrderPage"));
 
-const NotFoundPage = () => (
+// Dashboard & login: noindex
+const AdminRoute = () => {
+  usePageMeta(PAGE_META.admin);
+  return <AdminApp />;
+};
+
+const NotFoundPage = () => {
+  usePageMeta(PAGE_META.notFound);
+  return (
   <div
     style={{
       minHeight: "100vh",
@@ -40,7 +52,8 @@ const NotFoundPage = () => (
       KE LIST HARGA
     </Link>
   </div>
-);
+  );
+};
 
 // /pricelist -> season aktif, /pricelist-s42 -> season S42
 const PricelistRoute = () => {
@@ -55,8 +68,11 @@ function App() {
     <Suspense fallback={<p role="status">Memuat halaman?</p>}>
       <Routes>
         <Route path="/" element={<LinkPage />} />
-        <Route path="/login" element={<AdminApp />} />
-        <Route path="/admin/*" element={<AdminApp />} />
+        <Route path="/login" element={<AdminRoute />} />
+        <Route path="/admin/*" element={<AdminRoute />} />
+        <Route path="/price-list" element={<PublicRatesPage />} />
+        <Route path="/mabar-vip" element={<MabarVipPage />} />
+        <Route path="/cara-order" element={<CaraOrderPage />} />
         <Route path="/:slug" element={<PricelistRoute />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

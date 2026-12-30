@@ -4,6 +4,10 @@ import CircuitBg from "../components/ui/CircuitBg";
 import PricelistTabs from "../components/PricelistTabs";
 import { useTheme } from "../context/ThemeContext";
 import usePreviewFrame from "../hooks/usePreviewFrame";
+import usePageMeta from "../hooks/usePageMeta";
+import { PAGE_META } from "../constants/seo";
+import PublicLogo from "../components/PublicRates/PublicLogo";
+import PublicNav from "../components/PublicRates/PublicNav";
 import { getPublicRates } from "../services/seasonService";
 import { getPublicSite } from "../services/siteService";
 import { WA_NUMBER, PUBLIC_CSS } from "../components/PublicRates/publicRates.utils";
@@ -19,6 +23,7 @@ const PublicRatesPage = ({ seasonName = null }) => {
 
   const [tab, setTab] = useState("rank");
   const contentRef = usePreviewFrame();
+  usePageMeta(PAGE_META.priceList);
 
   // Data harga murni dari API.
   const [data, setData] = useState(null);
@@ -115,6 +120,7 @@ const PublicRatesPage = ({ seasonName = null }) => {
           padding: "3rem 1.5rem 4rem",
         }}
       >
+        <PublicLogo />
         <PublicHeader
           data={data}
           site={site}
@@ -193,6 +199,7 @@ const PublicRatesPage = ({ seasonName = null }) => {
             </ul>
           </section>
         )}
+        <PublicNav />
       </div>
     </div>
   );

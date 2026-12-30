@@ -15,6 +15,10 @@ import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import { useTheme } from "../context/ThemeContext";
 import usePreviewFrame from "../hooks/usePreviewFrame";
+import usePageMeta from "../hooks/usePageMeta";
+import { PAGE_META } from "../constants/seo";
+import PublicNav from "../components/PublicRates/PublicNav";
+import { PRICE_LINE, getDonateLinks, safeUrl } from "../components/PublicRates/linkPanel.utils";
 import { getPublicSite, trackLinkClick } from "../services/siteService";
 import { Skeleton as Skel } from "../components/ui/Skeleton";
 
@@ -56,29 +60,6 @@ const SOCIAL_COLORS = {
 const buildWaLink = (message, number = WA_NUMBER) =>
   `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 
-// Hanya http(s) yang boleh jadi link keluar
-const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : null);
-
-// Platform donate yang dikenali dari alamatnya (nama & logo tombol otomatis)
-const DONATE_PLATFORMS = {
-  "saweria.co": { label: "SAWERIA", icon: "/assets/saweria.webp", accent: "yellow" },
-  "sociabuzz.com": { label: "SOCIABUZZ", icon: "/assets/sociabuzz.webp", accent: "green" },
-};
-
-// url tombol "panel": satu alamat per baris
-const getDonateLinks = (url) =>
-  (url || "")
-    .split(/\s+/)
-    .filter(safeUrl)
-    .map((href, _, all) => {
-      const host = href.replace(/^https?:\/\/(www\.)?/i, "").split(/[/?#:]/)[0].toLowerCase();
-      return { href, label: all.length > 1 ? host : "DONATE", accent: "yellow", ...DONATE_PLATFORMS[host] };
-    });
-
-// Baris deskripsi seperti "6 Game: 50K" tampil sebagai baris harga (nama kiri, harga kanan).
-// Jam seperti "Live: 20:00 - 04:00" bukan harga, tetap jadi teks biasa.
-const PRICE_LINE = /^([^:]+?)\s*:\s*((?:rp\.?\s*)?\d[^\s:]*)$/i;
-
 const LinkPage = () => {
   const { theme } = useTheme();
   const isLight = theme === "light";
@@ -104,16 +85,9 @@ const LinkPage = () => {
   }, []);
 
   const contentRef = usePreviewFrame();
+  usePageMeta(PAGE_META.home);
 
   const name = site?.profileName || "JOKICALM";
-
-  useEffect(() => {
-    const prev = document.title;
-    document.title = name;
-    return () => {
-      document.title = prev;
-    };
-  }, [name]);
 
   const waNumber = site?.waNumber || WA_NUMBER;
   const links = site ? site.links || [] : loading ? [] : DEFAULT_LINKS;
@@ -450,14 +424,18 @@ const LinkPage = () => {
           {loading ? (
             <Skel w={96} h={96} r={999} />
           ) : (
-            <div
+            <img
+              src={site?.avatar || "/logo-jokicalm-kucing-transparan.png"}
+              alt="JOKICALM"
+              width={96}
+              height={96}
               style={{
                 width: 96,
                 height: 96,
+                objectFit: "cover",
                 borderRadius: "50%",
                 border: `2px solid ${accent}`,
                 boxShadow: isLight ? "none" : `0 0 22px ${accent}55`,
-                background: `url(${site?.avatar || "/jkc2.webp"}) center/cover`,
                 flexShrink: 0,
               }}
             />
@@ -634,6 +612,7 @@ const LinkPage = () => {
               : links.map(renderLink)}
           </div>
         )}
+        <PublicNav />
       </div>
     </div>
   );

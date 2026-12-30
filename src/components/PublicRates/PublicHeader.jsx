@@ -31,7 +31,7 @@ const PublicHeader = ({
         lineHeight: 1,
       }}
     >
-      {data?.seasonName || "Rate Joki"}
+      Price List Joki ML {data?.seasonName}
     </h1>
     <p
       style={{
