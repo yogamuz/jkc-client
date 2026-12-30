@@ -480,14 +480,19 @@ const SiteSettingsPage = () => {
     </div>
   );
   // Judul kartu yang bisa ditutup (arsip) supaya halaman tidak panjang
-  const archiveHeader = (title, isOpen, onToggle, item, saved) => (
+  const archiveHeader = (title, isOpen, onToggle, item, saved, iconUrl) => (
     <button
       type="button"
       aria-expanded={isOpen}
       onClick={onToggle}
       style={{ ...label, width: "100%", margin: 0, padding: "0.75rem 0", background: "transparent", border: "none", color: isOpen ? C.cyan : C.text, cursor: "pointer", textAlign: "left", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}
     >
-      <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{title}</span>
+      <span style={{ minWidth: 0, display: "inline-flex", alignItems: "center", gap: "0.6rem" }}>
+        <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{title}</span>
+        {iconUrl && (
+          <img src={iconUrl} alt="" width={22} height={22} style={{ borderRadius: "50%", objectFit: "cover", flexShrink: 0, margin: "-4px 0" }} />
+        )}
+      </span>
       <span style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", flexShrink: 0 }}>
         {JSON.stringify(item) !== JSON.stringify(saved) && <span style={{ color: C.yellow }}>Belum disimpan</span>}
         <ChevronDown size={14} aria-hidden="true" style={{ transform: isOpen ? "rotate(180deg)" : "none" }} />
@@ -760,7 +765,7 @@ const SiteSettingsPage = () => {
                   key={i}
                   style={{ ...panel, padding: openLink === i ? "0 1.25rem 1.25rem" : "0 1.25rem", gap: "0.6rem", opacity: l.isVisible ? 1 : 0.6 }}
                 >
-                  {archiveHeader(`#${i + 1} - ${l.label || "tanpa nama"}`, openLink === i, () => setOpenLink(openLink === i ? null : i), l, savedLinks.current[l.savedIndex])}
+                  {archiveHeader(`#${i + 1} - ${l.label || "tanpa nama"}`, openLink === i, () => setOpenLink(openLink === i ? null : i), l, savedLinks.current[l.savedIndex], l.iconUrl)}
                   {openLink === i && (
                   <>
                   <div style={{ display: "flex", gap: "0.4rem" }}>
