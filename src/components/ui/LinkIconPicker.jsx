@@ -4,6 +4,22 @@ import { Camera, Trash2 } from "lucide-react";
 import CropAvatarModal from "./sidebar/CropAvatarModal";
 import { uploadSiteLinkIcon } from "../../services/siteService";
 
+// Banyak SVG tidak punya width/height sehingga tampil 0px di jendela crop; ukurannya diisi dari viewBox
+const svgToDataUrl = (text) => {
+  const svg = new DOMParser().parseFromString(text, "image/svg+xml").documentElement;
+  const box = (svg.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+  const w = box[2] || parseFloat(svg.getAttribute("width"));
+  const h = box[3] || parseFloat(svg.getAttribute("height"));
+  if (w > 0 && h > 0) {
+    if (!box[2]) svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    const scale = 320 / Math.max(w, h);
+    svg.setAttribute("width", w * scale);
+    svg.setAttribute("height", h * scale);
+  }
+  return `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
+};
+
+// SVG aman diterima di sini: cropConfirm menggambarnya ulang jadi PNG, file mentahnya tidak pernah dikirim
 const LinkIconPicker = ({ iconUrl, onChange, disabled, buttonStyle, children }) => {
   const fileRef = useRef(null);
   const imgRef = useRef(null);
@@ -20,9 +36,11 @@ const LinkIconPicker = ({ iconUrl, onChange, disabled, buttonStyle, children }) 
     setError("");
     setCrop(undefined);
     const reader = new FileReader();
-    reader.onload = () => setImgSrc(reader.result);
+    const isSvg = file.type === "image/svg+xml";
+    reader.onload = () => setImgSrc(isSvg ? svgToDataUrl(reader.result) : reader.result);
     reader.onerror = () => setError("Gambar tidak bisa dibaca.");
-    reader.readAsDataURL(file);
+    if (isSvg) reader.readAsText(file);
+    else reader.readAsDataURL(file);
   };
 
   const onImageLoad = ({ currentTarget: { width, height } }) => {
@@ -65,7 +83,7 @@ const LinkIconPicker = ({ iconUrl, onChange, disabled, buttonStyle, children }) 
       {iconUrl && (
         <img src={iconUrl} alt="" width={28} height={28} style={{ borderRadius: "50%", objectFit: "cover" }} />
       )}
-      <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={pickFile} hidden />
+      <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={pickFile} hidden />
       <div className={iconUrl ? "jc-join" : undefined} style={{ "--jc-join-border": buttonStyle.color }}>
         <button
           type="button"
