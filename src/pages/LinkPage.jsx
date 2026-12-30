@@ -300,7 +300,7 @@ const LinkPage = () => {
                     <img
                       src={lineIcon}
                       alt=""
-                      style={{ width: "clamp(18px, 5.5vw, 24px)", aspectRatio: "1", objectFit: "contain", flexShrink: 0 }}
+                      style={{ width: "clamp(18px, 5.5vw, 10px)", aspectRatio: "1", objectFit: "contain", flexShrink: 0 }}
                     />
                   );
                   return price ? (
