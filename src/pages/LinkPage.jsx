@@ -92,10 +92,6 @@ const LinkPage = () => {
   const waNumber = site?.waNumber || WA_NUMBER;
   const links = site ? site.links || [] : loading ? [] : DEFAULT_LINKS;
   const socialIcons = site?.socialIcons || [];
-  const pricelistPath = site?.activeSeasonName
-    ? `/pricelist-${site.activeSeasonName.toLowerCase()}`
-    : "/pricelist";
-
   const bg = isLight ? "#FFF7F0" : "#0D0D0D";
   const textPrimary = isLight ? "#1a1a1a" : "#E8E8E8";
   const accent = isLight ? "#B8860B" : "#FFE600";
@@ -208,7 +204,7 @@ const LinkPage = () => {
       return (
         <Link
           key={i}
-          to={pricelistPath}
+          to={PAGE_META.priceList.path}
           style={style}
           onClick={() => site && trackLinkClick(l.label)}
           onMouseEnter={onEnter}
@@ -338,6 +334,14 @@ const LinkPage = () => {
               </a>
             ))}
             </div>
+            {/mabar/i.test(l.label) && (
+              <Link
+                to={PAGE_META.mabarVip.path}
+                style={{ padding: "0.3rem 0", textAlign: "center", fontSize: "clamp(0.68rem, 3vw, 0.8rem)", fontWeight: 700, color: c, textUnderlineOffset: "4px" }}
+              >
+                Lihat detail Mabar VIP &rarr;
+              </Link>
+            )}
           </div>
         </details>
       );

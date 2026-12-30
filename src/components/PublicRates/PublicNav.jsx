@@ -4,8 +4,6 @@ import { PAGE_META } from "../../constants/seo";
 
 const NAV_ITEMS = [
   { to: PAGE_META.home.path, label: "Beranda" },
-  { to: PAGE_META.priceList.path, label: "Price List" },
-  { to: PAGE_META.mabarVip.path, label: "Mabar VIP" },
   { to: PAGE_META.caraOrder.path, label: "Cara Order" },
 ];
 
