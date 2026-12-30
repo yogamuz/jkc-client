@@ -18,11 +18,13 @@ import { getLinkAccentColor } from "../constants/linkAccents";
 
 const mono = { fontFamily: "'Courier New', monospace" };
 const LINK_SUBTEXT_MAX_LENGTH = 120;
+const LINK_DESCRIPTION_MAX_LENGTH = 300;
 
 const LINK_TYPES = [
   { value: "link", label: "LINK BIASA" },
   { value: "pricelist", label: "LIST HARGA (otomatis)" },
   { value: "wa", label: "WHATSAPP (isi pesan)" },
+  { value: "panel", label: "BUKA DESKRIPSI + DONATE" },
 ];
 const SOCIAL_PLATFORMS = [
   "instagram",
@@ -56,6 +58,7 @@ const pick = (d) => ({
     type: l.type || "link",
     url: l.url || "",
     subtext: l.subtext || "",
+    description: l.description || "",
     subtextColor: l.subtextColor || "auto",
     iconUrl: l.iconUrl || "",
     accentColor: l.accentColor || "auto",
@@ -148,7 +151,7 @@ const SiteSettingsPage = () => {
       ...f,
       links: [
         ...f.links,
-        { label: "", type: "link", url: "", subtext: "", subtextColor: "auto", iconUrl: "", accentColor: "auto", isVisible: true, isDisabled: false },
+        { label: "", type: "link", url: "", subtext: "", description: "", subtextColor: "auto", iconUrl: "", accentColor: "auto", isVisible: true, isDisabled: false },
       ],
     }));
   // Simpan urutan/isi daftar tombol yang SUDAH tersimpan sesuai urutan `nextLinks`.
@@ -716,7 +719,7 @@ const SiteSettingsPage = () => {
                       ))}
                     </select>
                   </div>
-                  {l.type !== "pricelist" && (
+                  {l.type !== "pricelist" && l.type !== "panel" && (
                     <input
                       value={l.url}
                       onChange={(e) => setLink(i, "url", e.target.value)}
@@ -728,6 +731,34 @@ const SiteSettingsPage = () => {
                       maxLength={500}
                       style={input}
                     />
+                  )}
+                  {l.type === "panel" && (
+                    <>
+                      <textarea
+                        value={l.url}
+                        onChange={(e) => setLink(i, "url", e.target.value)}
+                        placeholder="URL donate, satu per baris"
+                        aria-label="URL donate, satu per baris"
+                        rows={2}
+                        maxLength={500}
+                        style={{ ...input, resize: "vertical", lineHeight: 1.5 }}
+                      />
+                      <div style={hint}>
+                        Satu URL jadi satu tombol. Ikon Saweria dan SociaBuzz muncul otomatis.
+                      </div>
+                      <textarea
+                        value={l.description}
+                        onChange={(e) => setLink(i, "description", e.target.value)}
+                        placeholder="Deskripsi singkat di atas tombol DONATE"
+                        aria-label="Deskripsi singkat di atas tombol DONATE"
+                        rows={3}
+                        maxLength={LINK_DESCRIPTION_MAX_LENGTH}
+                        style={{ ...input, resize: "vertical", lineHeight: 1.5 }}
+                      />
+                      <div style={{ ...hint, textAlign: "right" }}>
+                        {l.description.length}/{LINK_DESCRIPTION_MAX_LENGTH}
+                      </div>
+                    </>
                   )}
                   <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
                     <input

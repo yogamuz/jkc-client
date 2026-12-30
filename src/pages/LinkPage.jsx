@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { EyeOff } from "lucide-react";
+import { ChevronDown, EyeOff } from "lucide-react";
 import { getLinkAccentColor, getLinkSubtextColor } from "../constants/linkAccents";
 import {
   FaInstagram,
@@ -57,6 +57,26 @@ const buildWaLink = (message, number = WA_NUMBER) =>
 
 // Hanya http(s) yang boleh jadi link keluar
 const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : null);
+
+// Platform donate yang dikenali dari alamatnya (nama & logo tombol otomatis)
+const DONATE_PLATFORMS = {
+  "saweria.co": { label: "SAWERIA", icon: "/assets/saweria.webp", accent: "yellow" },
+  "sociabuzz.com": { label: "SOCIABUZZ", icon: "/assets/sociabuzz.webp", accent: "green" },
+};
+
+// url tombol "panel": satu alamat per baris
+const getDonateLinks = (url) =>
+  (url || "")
+    .split(/\s+/)
+    .filter(safeUrl)
+    .map((href, _, all) => {
+      const host = href.replace(/^https?:\/\/(www\.)?/i, "").split(/[/?#:]/)[0].toLowerCase();
+      return { href, label: all.length > 1 ? host : "DONATE", accent: "yellow", ...DONATE_PLATFORMS[host] };
+    });
+
+// Baris deskripsi seperti "6 Game: 50K" tampil sebagai baris harga (nama kiri, harga kanan).
+// Jam seperti "Live: 20:00 - 04:00" bukan harga, tetap jadi teks biasa.
+const PRICE_LINE = /^([^:]+?)\s*:\s*((?:rp\.?\s*)?\d[^\s:]*)$/i;
 
 const LinkPage = () => {
   const { theme } = useTheme();
@@ -221,9 +241,107 @@ const LinkPage = () => {
         </Link>
       );
 
+    const donateLinks = l.type === "panel" ? getDonateLinks(l.url) : [];
     const href =
-      l.type === "wa" ? buildWaLink(l.url || "", waNumber) : safeUrl(l.url);
+      l.type === "panel" ? donateLinks[0]?.href : l.type === "wa" ? buildWaLink(l.url || "", waNumber) : safeUrl(l.url);
     if (!href) return null;
+    if (l.type === "panel") {
+      const c = style["--c"];
+      return (
+        <details
+          key={i}
+          className="jc-link-panel"
+          onToggle={(e) => e.currentTarget.open && site && trackLinkClick(l.label)}
+        >
+          <summary
+            style={{ ...style, cursor: "pointer" }}
+            onMouseEnter={onEnter}
+            onMouseLeave={onLeave}
+          >
+            {linkContent}
+            <ChevronDown
+              aria-hidden="true"
+              className="jc-link-chevron"
+              size={16}
+              style={{ position: "absolute", insetInlineEnd: "0.6rem", top: "calc(50% - 8px)" }}
+            />
+          </summary>
+          <div
+            style={{
+              marginTop: "0.4rem",
+              padding: "1rem",
+              display: "flex",
+              flexDirection: "column",
+              gap: "0.9rem",
+              border: `1px solid ${c}55`,
+              borderRadius: "10px",
+              background: `${c}0d`,
+            }}
+          >
+            {l.description && (
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
+                  gap: "0.45rem 1.2rem",
+                  fontSize: "clamp(0.68rem, 3vw, 0.8rem)",
+                  lineHeight: 1.5,
+                  overflowWrap: "anywhere",
+                  color: textPrimary,
+                }}
+              >
+                {l.description.split(/\r?\n/).map((line, k) => {
+                  const price = PRICE_LINE.exec(line.trim());
+                  return price ? (
+                    <div
+                      key={k}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        gap: "0.5rem",
+                        borderBottom: `1px dashed ${border}`,
+                      }}
+                    >
+                      <span>{price[1]}</span>{" "}
+                      <strong style={{ color: accent, whiteSpace: "nowrap" }}>{price[2]}</strong>
+                    </div>
+                  ) : (
+                    <div key={k} style={{ gridColumn: "1 / -1", textAlign: "center" }}>{line}</div>
+                  );
+                })}
+              </div>
+            )}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(100px, 1fr))", gap: "0.6rem" }}>
+            {donateLinks.map((d, k) => (
+              <a
+                key={k}
+                href={d.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  ...btnFor(k, null, d.accent),
+                  flexDirection: "row",
+                  gap: "0.4rem",
+                  minHeight: "46px",
+                  padding: "0.5rem",
+                  fontWeight: 800,
+                  fontSize: "clamp(0.6rem, 3vw, 0.8rem)",
+                  overflowWrap: "anywhere",
+                }}
+                onMouseEnter={onEnter}
+                onMouseLeave={onLeave}
+              >
+                {d.icon && (
+                  <img src={d.icon} alt="" width={24} height={24} style={{ flexShrink: 0 }} />
+                )}
+                {d.label}
+              </a>
+            ))}
+            </div>
+          </div>
+        </details>
+      );
+    }
     return (
       <a
         key={i}
@@ -260,8 +378,12 @@ const LinkPage = () => {
           to { opacity: 1; transform: translateY(0); }
         }
         .jc-follower-badge { animation: jcFollowerRise 0.35s ease-out 0.18s both; }
+        .jc-link-panel summary::-webkit-details-marker { display: none; }
+        .jc-link-chevron { transition: transform 0.2s ease; }
+        .jc-link-panel[open] .jc-link-chevron { transform: rotate(180deg); }
         @media (prefers-reduced-motion: reduce) {
           .jc-link-card, .jc-follower-badge { animation: none; }
+          .jc-link-chevron { transition: none; }
         }
       `}</style>
       <CircuitBg />
