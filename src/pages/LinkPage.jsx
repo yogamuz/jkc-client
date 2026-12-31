@@ -429,7 +429,7 @@ const LinkPage = () => {
             <Skel w={96} h={96} r={999} />
           ) : (
             <img
-              src={site?.avatar || "/logo-jokicalm-kucing-transparan.png"}
+              src={site?.avatar || "/favicon-jokicalm.png"}
               alt="JOKICALM"
               width={96}
               height={96}
