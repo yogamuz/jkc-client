@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import ConfirmModal from "../components/ui/ConfirmModal";
-import { Plus, Trash2, ArrowUp, ArrowDown, Camera, Eye, EyeOff, ExternalLink, Link2, Link2Off, CircleCheck, ChevronDown } from "lucide-react";
+import { Plus, Trash2, ArrowUp, ArrowDown, Camera, Eye, EyeOff, ExternalLink, Link2, Link2Off, CircleCheck, ChevronDown, Lock, LockOpen } from "lucide-react";
 import CircuitBg from "../components/ui/CircuitBg";
 import CornerGlow from "../components/ui/CornerGlow";
 import { useWorkersColors, glow } from "../components/DataPages/workers.utils";
@@ -18,6 +18,7 @@ import LinkAccentPicker from "../components/ui/LinkAccentPicker";
 import { getLinkAccentColor } from "../constants/linkAccents";
 
 const mono = { fontFamily: "'Courier New', monospace" };
+const LINK_ORDER_LOCK_KEY = "joki_link_order_locked";
 const LINK_SUBTEXT_MAX_LENGTH = 120;
 const LINK_DESCRIPTION_MAX_LENGTH = 300;
 
@@ -95,6 +96,14 @@ const SiteSettingsPage = () => {
   const [linkStatus, setLinkStatus] = useState(null);
   // tombol link yang sedang dibuka (index); null = semua tertutup
   const [openLink, setOpenLink] = useState(null);
+  // kunci urutan: tombol naik/turun tidak bisa diklik; tersimpan per browser
+  const [orderLocked, setOrderLocked] = useState(() => {
+    try {
+      return localStorage.getItem(LINK_ORDER_LOCK_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
   // section yang sedang dibuka; default semua tertutup
   const [openSections, setOpenSections] = useState({ profile: false, pricelist: false });
   const savedFields = useRef({});
@@ -192,11 +201,10 @@ const SiteSettingsPage = () => {
         setError("Sebagian tombol tidak valid dan tidak tersimpan. Daftar dimuat ulang dari server.");
         return;
       }
+      // dihitung di luar setForm: React bisa menjalankan updater dua kali, k jadi kelewatan
       let k = 0;
-      setForm((f) => ({
-        ...f,
-        links: nextLinks.map((l) => (l.savedIndex == null ? l : { ...l, savedIndex: k++ })),
-      }));
+      const ordered = nextLinks.map((l) => (l.savedIndex == null ? l : { ...l, savedIndex: k++ }));
+      setForm((f) => ({ ...f, links: ordered }));
     } catch (err) {
       setOpenLink(null);
       setForm((f) => ({ ...f, links: previousLinks }));
@@ -213,13 +221,22 @@ const SiteSettingsPage = () => {
     }
     setDeleteTarget({ kind: "link", index: i });
   };
+  const toggleOrderLock = () => {
+    const next = !orderLocked;
+    setOrderLocked(next);
+    try {
+      localStorage.setItem(LINK_ORDER_LOCK_KEY, next ? "1" : "0");
+    } catch {
+      // abaikan: kunci tetap berlaku selama halaman terbuka
+    }
+  };
   const moveLink = (i, dir) => {
     const j = i + dir;
-    if (j < 0 || j >= form.links.length) return;
+    if (orderLocked || j < 0 || j >= form.links.length) return;
     const previous = form.links;
     const next = [...previous];
     [next[i], next[j]] = [next[j], next[i]];
-    setOpenLink(j);
+    setOpenLink(openLink === i ? j : openLink === j ? i : openLink);
     setForm((f) => ({ ...f, links: next }));
     const order = (list) => list.filter((l) => l.savedIndex != null).map((l) => l.savedIndex).join(",");
     // cuma kirim ke server kalau urutan tombol yang tersimpan berubah
@@ -480,7 +497,7 @@ const SiteSettingsPage = () => {
     </div>
   );
   // Judul kartu yang bisa ditutup (arsip) supaya halaman tidak panjang
-  const archiveHeader = (title, isOpen, onToggle, item, saved, iconUrl) => (
+  const archiveHeader = (title, isOpen, onToggle, item, saved, iconUrl, hasOwnChevron) => (
     <button
       type="button"
       aria-expanded={isOpen}
@@ -495,7 +512,7 @@ const SiteSettingsPage = () => {
       </span>
       <span style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", flexShrink: 0 }}>
         {JSON.stringify(item) !== JSON.stringify(saved) && <span style={{ color: C.yellow }}>Belum disimpan</span>}
-        <ChevronDown size={14} aria-hidden="true" style={{ transform: isOpen ? "rotate(180deg)" : "none" }} />
+        {!hasOwnChevron && <ChevronDown size={14} aria-hidden="true" style={{ transform: isOpen ? "rotate(180deg)" : "none" }} />}
       </span>
     </button>
   );
@@ -758,14 +775,62 @@ const SiteSettingsPage = () => {
 
             {/* ── Tombol link: satu kartu per tombol ── */}
             <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-              <div style={section}>Tombol link</div>
+              <div style={{ ...section, display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
+                <span>Tombol link</span>
+                <button
+                  type="button"
+                  title={orderLocked ? "Buka kunci urutan" : "Kunci urutan"}
+                  aria-pressed={orderLocked}
+                  onClick={toggleOrderLock}
+                  style={{ ...dashedBtn, alignSelf: "auto", ...(orderLocked && { color: C.yellow, border: `1px dashed ${C.yellow}` }) }}
+                >
+                  {orderLocked ? <Lock size={12} aria-hidden="true" /> : <LockOpen size={12} aria-hidden="true" />}
+                  URUTAN
+                </button>
+              </div>
               <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "0.6rem" }}>
               {form.links.map((l, i) => (
                 <div
                   key={i}
                   style={{ ...panel, padding: openLink === i ? "0 1.25rem 1.25rem" : "0 1.25rem", gap: "0.6rem", opacity: l.isVisible ? 1 : 0.6 }}
                 >
-                  {archiveHeader(`#${i + 1} - ${l.label || "tanpa nama"}`, openLink === i, () => setOpenLink(openLink === i ? null : i), l, savedLinks.current[l.savedIndex], l.iconUrl)}
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      {archiveHeader(`#${i + 1} - ${l.label || "tanpa nama"}`, openLink === i, () => setOpenLink(openLink === i ? null : i), l, savedLinks.current[l.savedIndex], l.iconUrl, true)}
+                    </div>
+                    <div className="jc-join" style={{ "--jc-join-border": C.border, flexShrink: 0 }}>
+                      <button
+                        type="button"
+                        title="Naik"
+                        aria-label={`Naikkan ${l.label || i + 1}`}
+                        disabled={saving || orderLocked || i === 0}
+                        onClick={() => moveLink(i, -1)}
+                        style={{ ...iconBtn(), minHeight: 28, opacity: orderLocked || i === 0 ? 0.35 : 1 }}
+                      >
+                        <ArrowUp size={13} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Turun"
+                        aria-label={`Turunkan ${l.label || i + 1}`}
+                        disabled={saving || orderLocked || i === form.links.length - 1}
+                        onClick={() => moveLink(i, 1)}
+                        style={{ ...iconBtn(), minHeight: 28, opacity: orderLocked || i === form.links.length - 1 ? 0.35 : 1 }}
+                      >
+                        <ArrowDown size={13} aria-hidden="true" />
+                      </button>
+                    </div>
+                    {/* hanya untuk klik mouse/sentuh; keyboard memakai judul kartu */}
+                    <button
+                      type="button"
+                      aria-hidden="true"
+                      tabIndex={-1}
+                      onClick={() => setOpenLink(openLink === i ? null : i)}
+                      style={{ ...iconBtn(openLink === i ? C.cyan : C.text), border: "none", padding: "0 4px", minHeight: 28 }}
+                    >
+                      <ChevronDown size={14} style={{ transform: openLink === i ? "rotate(180deg)" : "none" }} />
+                    </button>
+                  </div>
                   {openLink === i && (
                   <>
                   <div style={{ display: "flex", gap: "0.4rem" }}>
@@ -852,6 +917,7 @@ const SiteSettingsPage = () => {
                       buttonAccent={getLinkAccentColor(l.accentColor, i, theme === "light")}
                     />
                   </div>
+                  <div style={hint}>Ikon rank: ketik :epic: :legend: :mawi: :honor: :glory: :imo: :grandmaster:</div>
                   <div style={{ ...hint, textAlign: "right" }}>
                     {l.subtext.length}/{LINK_SUBTEXT_MAX_LENGTH}
                   </div>
@@ -911,24 +977,6 @@ const SiteSettingsPage = () => {
                         style={{ ...iconBtn(C.cyan), minHeight: 28 }}
                       >
                         <CircleCheck size={15} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        title="Naik"
-                        disabled={saving}
-                        onClick={() => moveLink(i, -1)}
-                        style={iconBtn()}
-                      >
-                        <ArrowUp size={13} />
-                      </button>
-                      <button
-                        type="button"
-                        title="Turun"
-                        disabled={saving}
-                        onClick={() => moveLink(i, 1)}
-                        style={iconBtn()}
-                      >
-                        <ArrowDown size={13} />
                       </button>
                       <button
                         type="button"

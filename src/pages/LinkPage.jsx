@@ -19,6 +19,7 @@ import usePageMeta from "../hooks/usePageMeta";
 import { PAGE_META } from "../constants/seo";
 import PublicNav from "../components/PublicRates/PublicNav";
 import { PRICE_LINE, getDonateLinks, safeUrl } from "../components/PublicRates/linkPanel.utils";
+import TierCodeText from "../components/PublicRates/TierCodeText";
 import { getPublicSite, trackLinkClick } from "../services/siteService";
 import { Skeleton as Skel } from "../components/ui/Skeleton";
 
@@ -178,7 +179,7 @@ const LinkPage = () => {
             color: getLinkSubtextColor(l.subtextColor, isLight, buttonAccent),
           }}
         >
-          {l.subtext}
+          <TierCodeText text={l.subtext} />
         </span>
       )}
     </>
